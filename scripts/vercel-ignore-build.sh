@@ -9,6 +9,14 @@
 #
 # git diff needs .git in the build, so never list .git in .vercelignore.
 
+# Settings-only changes (new env vars such as Stripe price IDs) need a build
+# too, but leave no diff. Set FORCE_VERCEL_BUILD=1 on the project, redeploy,
+# then remove it.
+if [ "${FORCE_VERCEL_BUILD:-}" = "1" ]; then
+  echo "FORCE_VERCEL_BUILD=1; building."
+  exit 1
+fi
+
 base="${VERCEL_GIT_PREVIOUS_SHA:-}"
 if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
   echo "No previous deployment in this clone (VERCEL_GIT_PREVIOUS_SHA='${base}'); building."
