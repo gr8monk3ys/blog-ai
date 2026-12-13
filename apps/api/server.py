@@ -90,8 +90,6 @@ from app.routes import (
     research_router,
     seo_router,
     social_router,
-    sso_admin_router,
-    sso_router,
     streaming_router,
     subscription_router,
     templates_marketing_router,
@@ -99,7 +97,6 @@ from app.routes import (
     usage_router,
     webhooks_router,
     websocket_router,
-    workflows_router,
     zapier_router,
 )
 
@@ -404,9 +401,6 @@ The API supports versioning via URL path. Current version: `v1`
         {"name": "payments", "description": "Subscription and billing management"},
         {"name": "conversations", "description": "Conversation history management"},
         {"name": "social", "description": "Social media scheduling and publishing"},
-        {"name": "sso", "description": "Single Sign-On authentication (SAML/OIDC)"},
-        {"name": "Workflows", "description": "Workflow automation for chaining generation steps into reusable pipelines"},
-        {"name": "sso-admin", "description": "SSO configuration and administration"},
         {"name": "debug", "description": "Debug and development endpoints"},
     ],
     contact={
@@ -593,11 +587,8 @@ app.include_router(tools_router)
 app.include_router(usage_router)
 app.include_router(webhooks_router)
 app.include_router(websocket_router)
-app.include_router(workflows_router)
 app.include_router(zapier_router)
 app.include_router(social_router)
-app.include_router(sso_router)
-app.include_router(sso_admin_router)
 
 if ENABLE_KNOWLEDGE_BASE:
     from app.routes.knowledge import router as knowledge_router  # noqa: WPS433
@@ -649,11 +640,8 @@ api_v1_router.include_router(templates_marketing_router)
 api_v1_router.include_router(tools_router)
 api_v1_router.include_router(usage_router)
 api_v1_router.include_router(webhooks_router)
-api_v1_router.include_router(workflows_router)
 api_v1_router.include_router(zapier_router)
 api_v1_router.include_router(social_router)
-api_v1_router.include_router(sso_router)
-api_v1_router.include_router(sso_admin_router)
 
 if ENABLE_KNOWLEDGE_BASE:
     from app.routes.knowledge import router as knowledge_router  # noqa: WPS433

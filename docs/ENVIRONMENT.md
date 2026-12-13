@@ -64,12 +64,11 @@ entry.
 
 ## Known stale entries
 
-`.env.example` still lists variables nothing reads: `SSO_ENABLED`, `SSO_*`, `OIDC_*`,
-`SAML_SP_SLO_URL`, `SAML_CLOCK_SKEW_SECONDS`, `SAML_DEBUG_MODE`, `SAML_DIGEST_ALGORITHM`,
-`SAML_SIGNATURE_ALGORITHM`, `UVICORN_WORKERS`, `WEBHOOK_TIMEOUT_SECONDS`, `WEBHOOK_MAX_RETRIES`,
-`PERFORMANCE_TRACKING_ENABLED`, `PERFORMANCE_EVENT_RETENTION_DAYS`. `bun run env:check` lists
-them under "in an example file but not read by any code"; they are kept there only until the
-SSO/webhook code either reads them or is removed. `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` was
+`.env.example` still lists variables nothing reads: `UVICORN_WORKERS`, `WEBHOOK_TIMEOUT_SECONDS`,
+`WEBHOOK_MAX_RETRIES`, `PERFORMANCE_TRACKING_ENABLED`, `PERFORMANCE_EVENT_RETENTION_DAYS`.
+`bun run env:check` lists them under "in an example file but not read by any code"; they are kept
+there only until the webhook code either reads them or is removed. The SSO, SAML and OIDC variables
+went with the SSO code. `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` was
 dropped: the web app has no Stripe.js and never read it.
 
 ## Reference (generated)
@@ -106,6 +105,7 @@ dropped: the web app has no Stripe.js and never read it.
 | Variable | Kind | Read by | Meaning |
 |----------|------|---------|---------|
 | `ANALYZE` | dev only | web build | =true runs the bundle analyzer (`bun run analyze`). |
+| `BACKEND_DEV_ORIGIN` | dev only | web build | API origin the dev server rewrites /api/backend to (default http://127.0.0.1:8000). |
 | `BLOG_ADMIN_KEY` | optional | web runtime | Shared secret protecting /api/blog-posts/* (x-admin-key or Bearer). Unset: those routes are closed. |
 | `CI` | platform | web build | Set by GitHub Actions; enables the production-build env checks together with VERCEL. |
 | `CLERK_SECRET_KEY` | required | web runtime | Clerk secret (sk_test_/sk_live_) for proxy.ts and route handlers. Clerk is disabled unless both keys are present. |
@@ -129,11 +129,10 @@ dropped: the web app has no Stripe.js and never read it.
 |----------|------|---------|---------|
 | `ALLOWED_ORIGINS` | required | API | Comma-separated CORS origins; production: https://blog-ai.vivancedata.com. |
 | `ANTHROPIC_API_KEY` | optional | API | Claude provider. Configured in production. |
-| `ANTHROPIC_MODEL` | optional | API | Claude model. Defaults to `claude-sonnet-5-5`. |
 | `ANTHROPIC_EFFORT` | optional | API | How much Claude thinks: `low` (default), `medium` or `high`. Empty sends none, for older models. |
+| `ANTHROPIC_MODEL` | optional | API | Claude model. Defaults to `claude-sonnet-5-5`. |
 | `API_BASE_URL` | optional | API | Legacy alias of PUBLIC_API_URL read by the extension route. |
 | `API_KEY_STORAGE_PATH` | optional | API | JSON file of issued API keys (scripts/create_api_key.py); used only without `DATABASE_URL` (else the `api_keys` table). Ephemeral on Vercel. |
-| `APP_BASE_URL` | optional | API | Public web origin used for SSO redirects and emails. |
 | `APP_ENV` | optional | API | Legacy alias consulted by src/utils/logging; prefer ENVIRONMENT. |
 | `BACKEND_PORT` | dev only | API | Local listen port when PORT is unset (default 8000). |
 | `BLOGAI_API_KEY` | dev only | API | scripts/smoke_test.py: API key for authenticated probes. |
@@ -143,6 +142,7 @@ dropped: the web app has no Stripe.js and never read it.
 | `BOOK_SECTION_WORKERS` | optional | API | Parallel section writers for book generation. |
 | `BUFFER_ACCESS_TOKEN` | optional | API | Buffer publishing (covers Facebook/Instagram, which have no direct OAuth here). |
 | `CHROMA_PERSIST_PATH` | optional | API | Chroma on-disk path. |
+| `CLERK_AUTHORIZED_PARTIES` | optional | API | Comma-separated frontend origins; when set, the token `azp` must match one. |
 | `CLERK_JWKS_URL` | required | API | Clerk JWKS endpoint used to verify the web app's Bearer tokens. |
 | `CLERK_JWT_AUDIENCE` | optional | API | Expected `aud`, when the Clerk template sets one. |
 | `CLERK_JWT_ISSUER` | required | API | Expected `iss` of Clerk session tokens. |
@@ -213,12 +213,6 @@ dropped: the web app has no Stripe.js and never read it.
 | `REQUEST_LOGGING_ENABLED` | optional | API | Per-request access log. |
 | `RESEARCH_CACHE_MAX_ENTRIES` | optional | API | Research result cache size. |
 | `RESEARCH_CACHE_TTL_SECONDS` | optional | API | Research result cache TTL. |
-| `SAML_SP_ACS_URL` | optional | API | SAML assertion consumer URL. |
-| `SAML_SP_CERT` | optional | API | SAML SP certificate (PEM string). |
-| `SAML_SP_CERT_PATH` | optional | API | SAML SP certificate file. |
-| `SAML_SP_ENTITY_ID` | optional | API | SAML SP entity id (default a placeholder https://api.example.com URL). |
-| `SAML_SP_KEY_PATH` | optional | API | SAML SP private key file. |
-| `SAML_SP_PRIVATE_KEY` | optional | API | SAML SP private key (PEM string). |
 | `SEC_API_API_KEY` | optional | API | Declared in config.py; no code path reads it beyond has_any_research_api. |
 | `SECURITY_CSP_POLICY` | optional | API | Content-Security-Policy for API HTML responses (/docs). |
 | `SECURITY_ENABLED` | optional | API | Security headers middleware. |

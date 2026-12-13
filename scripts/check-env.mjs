@@ -206,6 +206,7 @@ const ENV_VARS = {
   CI: { scope: ['web-build'], platform: true, note: 'Set by GitHub Actions; enables the production-build env checks together with VERCEL.' },
   NODE_ENV: { scope: ['web-build', 'web-runtime'], platform: true, note: 'Set by Next.js.' },
   NEXT_RUNTIME: { scope: ['web-runtime'], platform: true, note: 'nodejs | edge, set by Next.js (instrumentation.ts).' },
+  BACKEND_DEV_ORIGIN: { scope: ['web-build'], dev: true, note: 'API origin the dev server rewrites /api/backend to (default http://127.0.0.1:8000).' },
 
   // --- API: LLM providers ---
   OPENAI_API_KEY: {
@@ -219,7 +220,8 @@ const ENV_VARS = {
     note: 'Gemini provider. Not configured in production; the google-genai package is not in uv.lock (requirements-gemini.txt).',
   },
   OPENAI_MODEL: { scope: ['api'], note: 'Default OpenAI model.' },
-  ANTHROPIC_MODEL: { scope: ['api'], note: 'Default Anthropic model.' },
+  ANTHROPIC_MODEL: { scope: ['api'], note: 'Claude model. Defaults to `claude-sonnet-5-5`.' },
+  ANTHROPIC_EFFORT: { scope: ['api'], note: 'How much Claude thinks: `low` (default), `medium` or `high`. Empty sends none, for older models.' },
   GEMINI_MODEL: { scope: ['api'], note: 'Default Gemini model.' },
   LLM_API_TIMEOUT: { scope: ['api'], note: 'Seconds per provider call.' },
   LLM_STREAMING_TIMEOUT: { scope: ['api'], note: 'Seconds for a streaming generation.' },
@@ -291,8 +293,8 @@ const ENV_VARS = {
     scope: ['api'],
     note: 'Shared rate limits, bulk jobs, caches. Not configured in production (health reports redis disconnected).',
   },
-  CONVERSATION_STORAGE_DIR: { scope: ['api'], note: 'File fallback for conversations, used only without DATABASE_URL. Ephemeral on Vercel.' },
-  API_KEY_STORAGE_PATH: { scope: ['api'], note: 'JSON file of issued API keys (scripts/create_api_key.py), used only without DATABASE_URL. Ephemeral on Vercel.' },
+  CONVERSATION_STORAGE_DIR: { scope: ['api'], note: 'File fallback for conversations, used only without `DATABASE_URL` (else the `conversations` table). Ephemeral on Vercel.' },
+  API_KEY_STORAGE_PATH: { scope: ['api'], note: 'JSON file of issued API keys (scripts/create_api_key.py); used only without `DATABASE_URL` (else the `api_keys` table). Ephemeral on Vercel.' },
   USAGE_STORAGE_DIR: { scope: ['api'], note: 'File-based usage counters without DATABASE_URL. Ephemeral on Vercel.' },
   SUPABASE_URL: { scope: ['api'], note: 'Deprecated supabase-py fallback; unused when DATABASE_URL is set.' },
   SUPABASE_KEY: { scope: ['api'], note: 'Deprecated supabase-py fallback.' },
@@ -307,6 +309,7 @@ const ENV_VARS = {
   },
   CLERK_JWT_ISSUER: { scope: ['api'], required: true, note: 'Expected `iss` of Clerk session tokens.' },
   CLERK_JWT_AUDIENCE: { scope: ['api'], note: 'Expected `aud`, when the Clerk template sets one.' },
+  CLERK_AUTHORIZED_PARTIES: { scope: ['api'], note: 'Comma-separated frontend origins; when set, the token `azp` must match one.' },
 
   // --- API: billing ---
   STRIPE_SECRET_KEY: { scope: ['api'], note: 'Enables payments (/health features.payments). Live in production.' },
@@ -340,7 +343,6 @@ const ENV_VARS = {
   WEBHOOK_SECRET: { scope: ['api'], note: 'HMAC secret for outbound webhooks (optional; per-subscription secrets otherwise).' },
   PUBLIC_API_URL: { scope: ['api'], note: 'Absolute API URL embedded in webhook/Zapier payloads.' },
   API_BASE_URL: { scope: ['api'], note: 'Legacy alias of PUBLIC_API_URL read by the extension route.' },
-  APP_BASE_URL: { scope: ['api'], note: 'Public web origin used for SSO redirects and emails.' },
 
   // --- API: knowledge base ---
   ENABLE_KNOWLEDGE_BASE: { scope: ['api'], note: 'Mounts the knowledge-base router. Default false; pair with NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE.' },
@@ -359,14 +361,6 @@ const ENV_VARS = {
   CHROMA_PERSIST_PATH: { scope: ['api'], note: 'Chroma on-disk path.' },
   VOYAGE_API_KEY: { scope: ['api'], note: 'Voyage embeddings.' },
   COHERE_API_KEY: { scope: ['api'], note: 'Cohere embeddings.' },
-
-  // --- API: SSO (routers are always mounted; SAML defaults are placeholders) ---
-  SAML_SP_ENTITY_ID: { scope: ['api'], note: 'SAML SP entity id (default a placeholder https://api.example.com URL).' },
-  SAML_SP_ACS_URL: { scope: ['api'], note: 'SAML assertion consumer URL.' },
-  SAML_SP_CERT: { scope: ['api'], note: 'SAML SP certificate (PEM string).' },
-  SAML_SP_CERT_PATH: { scope: ['api'], note: 'SAML SP certificate file.' },
-  SAML_SP_PRIVATE_KEY: { scope: ['api'], note: 'SAML SP private key (PEM string).' },
-  SAML_SP_KEY_PATH: { scope: ['api'], note: 'SAML SP private key file.' },
 
   // --- API: social publishing ---
   SOCIAL_SCHEDULER_ENABLED: { scope: ['api'], note: 'In-process scheduler (in-memory; src/social/worker.py is never launched).' },

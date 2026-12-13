@@ -81,68 +81,6 @@ class TestSocialMediaSmoke:
 
 
 # ============================================================================
-# 3. Workflows
-# ============================================================================
-
-
-class TestWorkflowsSmoke:
-    """Smoke tests for /api/v1/workflows/* endpoints."""
-
-    def test_create_workflow_requires_auth(self, client):
-        """POST /api/v1/workflows without auth must return 401."""
-        response = client.post(
-            "/api/v1/workflows",
-            json={
-                "name": "Test Workflow",
-                "steps": [{"type": "research", "name": "Step 1"}],
-            },
-        )
-        assert response.status_code == 401, (
-            f"Expected 401, got {response.status_code}: {response.text}"
-        )
-
-    def test_list_presets_is_public(self, client):
-        """GET /api/v1/workflows/presets should be accessible (no auth required)."""
-        response = client.get("/api/v1/workflows/presets")
-        # The presets endpoint has no auth dependency, so it should return 200
-        assert response.status_code == 200, (
-            f"Expected 200, got {response.status_code}: {response.text}"
-        )
-        data = response.json()
-        assert isinstance(data, list), f"Expected list, got {type(data)}"
-
-    def test_list_step_types_is_public(self, client):
-        """GET /api/v1/workflows/step-types should be accessible (no auth required)."""
-        response = client.get("/api/v1/workflows/step-types")
-        assert response.status_code == 200, (
-            f"Expected 200, got {response.status_code}: {response.text}"
-        )
-        data = response.json()
-        assert isinstance(data, list), f"Expected list, got {type(data)}"
-        assert len(data) > 0, "Expected at least one step type"
-
-    def test_execute_workflow_requires_auth(self, client):
-        """POST /api/v1/workflows/{id}/execute without auth must return 401."""
-        response = client.post(
-            "/api/v1/workflows/some-workflow-id/execute",
-            json={
-                "variables": {"topic": "Test"},
-                "provider": "openai",
-            },
-        )
-        assert response.status_code == 401, (
-            f"Expected 401, got {response.status_code}: {response.text}"
-        )
-
-    def test_workflow_status_requires_auth(self, client):
-        """GET /api/v1/workflows/{id}/status without auth must return 401."""
-        response = client.get("/api/v1/workflows/some-execution-id/status")
-        assert response.status_code == 401, (
-            f"Expected 401, got {response.status_code}: {response.text}"
-        )
-
-
-# ============================================================================
 # 4. Zapier
 # ============================================================================
 
