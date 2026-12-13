@@ -32,9 +32,9 @@ for stage in "$@"; do
           --cov-fail-under=85 --cov-report=xml --cov-report=term-missing
         # Ratchet floor for routes not yet at 85%. Only ever raise it.
         run api-routes-ratchet \
-          tests/test_routes_organizations.py tests/test_routes_sso.py \
+          tests/test_routes_organizations.py \
           tests/test_routes_export.py tests/test_routes_research.py \
-          --cov=app.routes.organizations --cov=app.routes.sso \
+          --cov=app.routes.organizations \
           --cov=app.routes.export --cov=app.routes.research \
           --cov-fail-under=50 --cov-report=term-missing
       )

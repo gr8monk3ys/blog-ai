@@ -658,10 +658,6 @@ def require_feature(feature_name: str) -> Callable:
                 OrganizationPlanTier.BUSINESS,
                 OrganizationPlanTier.ENTERPRISE,
             ],
-            "sso": [
-                OrganizationPlanTier.BUSINESS,
-                OrganizationPlanTier.ENTERPRISE,
-            ],
             "custom_templates": [
                 OrganizationPlanTier.PRO,
                 OrganizationPlanTier.BUSINESS,
