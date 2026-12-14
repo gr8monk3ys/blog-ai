@@ -256,5 +256,27 @@ class TestDeleteSampleEndpoint(unittest.TestCase):
         self.assertEqual(response.status_code, 405)
 
 
+class TestTrainEndpointTierGate(unittest.TestCase):
+    """POST /brand-voice/train is gated at the Creator (starter) plan."""
+
+    def setUp(self):
+        from server import app
+        from app.middleware import require_starter_tier
+        from fastapi import HTTPException
+
+        def deny():
+            raise HTTPException(status_code=403, detail="Starter plan required")
+
+        app.dependency_overrides[require_starter_tier] = deny
+        self.addCleanup(app.dependency_overrides.pop, require_starter_tier, None)
+        self.client = TestClient(app)
+        self.client.headers.update({"X-API-Key": "test-key"})
+
+    def test_train_requires_starter_tier(self):
+        response = self.client.post("/brand-voice/train", json={"profile_id": "profile-1"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()["detail"], "Starter plan required")
+
+
 if __name__ == "__main__":
     unittest.main()

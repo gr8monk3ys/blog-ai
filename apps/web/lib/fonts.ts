@@ -1,33 +1,32 @@
 import localFont from 'next/font/local'
 
-// Three voices, all self-hosted from the @fontsource packages so the build
-// never fetches a font. Fraunces speaks (headings, the wordmark), Instrument
-// Sans reads (body), IBM Plex Mono catalogues (the wall label). See
-// DESIGN.md → Typography. The packages are hoisted to the workspace root
+// Self-hosted from the @fontsource packages so the build never fetches a
+// font. One family, Schibsted Grotesk, carries both the display and body
+// voices from the same variable file (the browser fetches it once); IBM Plex
+// Mono is kept for code and data. See DESIGN.md → Typography. The packages are hoisted to the workspace root
 // node_modules by Bun, hence the three `..`; tests/lib/fonts.test.ts checks
 // that every file below exists.
 
 export const fontDisplay = localFont({
-  src: '../../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2',
-  weight: '100 900',
+  src: '../../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2',
+  weight: '400 900',
   style: 'normal',
   display: 'swap',
   // Preloaded, unlike the sibling sites: the home h1 is the LCP element and
-  // is set in this face, and the file is 37 KB. Without the preload the font
+  // is set in this face. Without the preload the font
   // was only requested once the CSS applied (384 ms, after a 378 ms FCP on
   // the CI runner) and the swap moved everything under the hero — 0.117 CLS
   // on desktop, which is what held the home performance score at the floor.
   preload: true,
   variable: '--font-display',
-  fallback: ['ui-serif', 'Georgia', 'serif'],
-  // Belt and braces for a load that still misses first paint: a
-  // metric-adjusted Times New Roman (size-adjust, ascent/descent overrides).
-  adjustFontFallback: 'Times New Roman',
+  fallback: ['ui-sans-serif', 'system-ui', 'Helvetica Neue', 'Arial', 'sans-serif'],
+  // A load that misses first paint swaps from a metric-adjusted Arial.
+  adjustFontFallback: 'Arial',
 })
 
 export const fontBody = localFont({
-  src: '../../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2',
-  weight: '400 700',
+  src: '../../../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2',
+  weight: '400 900',
   style: 'normal',
   display: 'swap',
   variable: '--font-body',

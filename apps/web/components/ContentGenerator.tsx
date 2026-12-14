@@ -204,7 +204,7 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
         setError('Please sign in to generate content.')
       } else if (status === 403) {
         setErrorKind('forbidden')
-        setError('This feature requires a Pro plan.')
+        setError('This feature requires the Team plan.')
       } else if (status === 429) {
         setErrorKind('rate-limit')
         // Try to parse Retry-After header from the error data

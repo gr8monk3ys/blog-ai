@@ -21,10 +21,9 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.9.2",
-    "@fontsource-variable/fraunces": "^5.3.0",
-    "@fontsource-variable/instrument-sans": "^5.3.0",
-    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/schibsted-grotesk": "^5.3.0",
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.1.1",
     "@neondatabase/serverless": "^1.0.2",

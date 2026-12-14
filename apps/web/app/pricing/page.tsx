@@ -5,7 +5,7 @@ import { loadPricingTiers } from './tiers'
 export const metadata: Metadata = {
   title: 'Pricing',
   description:
-    'Compare plans for Blog AI and choose the right tier for content generation limits, features, and billing options.',
+    'Blog AI is priced by the post: Free with 3 posts, Creator at $29 for 20 posts and one trained voice, Team at $99 for 60 posts and five voices.',
 }
 
 export default async function PricingPage() {

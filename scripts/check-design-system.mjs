@@ -172,7 +172,7 @@ const RULES = {
   },
   'serif-speaks': {
     title: 'Display font outside a heading',
-    doc: 'DESIGN.md → Typography → The Serif Speaks Rule: Fraunces on h1–h6, the type-scale utilities and the wordmark only. Mark a deliberate exception with data-voice="display".',
+    doc: 'DESIGN.md → Typography: the display cut belongs to h1–h6, the type-scale utilities, the wordmark and the manual numerals. Mark a deliberate display use (a numeral, a price, a score) with data-voice="display".',
   },
   'tiny-font': {
     title: 'Literal font size below the 12px label step',

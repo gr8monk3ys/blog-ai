@@ -62,30 +62,33 @@ class VoiceTrainer:
                 )
                 analyses.append(analysis)
 
-        # Aggregate analyses
-        vocabulary = self._aggregate_vocabulary(analyses)
-        sentences = self._aggregate_sentences(analyses)
-        tone = self._aggregate_tone(analyses)
-        style = self._aggregate_style(analyses)
+        fingerprint = self.fingerprint_from_analyses(profile_id, analyses)
+        fingerprint.voice_summary = self._generate_voice_summary(
+            fingerprint.vocabulary_profile,
+            fingerprint.sentence_patterns,
+            fingerprint.tone_distribution,
+            fingerprint.style_metrics,
+            samples,
+        )
+        return fingerprint
 
-        # Calculate training quality
+    def fingerprint_from_analyses(
+        self,
+        profile_id: str,
+        analyses: List[SampleAnalysis],
+    ) -> VoiceFingerprint:
+        """Aggregate analyses into a fingerprint, without the LLM voice summary."""
         quality_scores = [a.quality_score for a in analyses]
         training_quality = sum(quality_scores) / len(quality_scores) if quality_scores else 0.0
-
-        # Generate voice summary using LLM
-        voice_summary = self._generate_voice_summary(
-            vocabulary, sentences, tone, style, samples
-        )
 
         return VoiceFingerprint(
             id="",  # Will be set by database
             profile_id=profile_id,
-            vocabulary_profile=vocabulary,
-            sentence_patterns=sentences,
-            tone_distribution=tone,
-            style_metrics=style,
-            voice_summary=voice_summary,
-            sample_count=len(samples),
+            vocabulary_profile=self._aggregate_vocabulary(analyses),
+            sentence_patterns=self._aggregate_sentences(analyses),
+            tone_distribution=self._aggregate_tone(analyses),
+            style_metrics=self._aggregate_style(analyses),
+            sample_count=len(analyses),
             training_quality=round(training_quality, 3),
         )
 

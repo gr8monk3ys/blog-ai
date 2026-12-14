@@ -56,6 +56,8 @@ export const API_ENDPOINTS = {
   // Versioned endpoints (recommended for new integrations)
   generateBlog: `${API_V1_BASE_URL}/generate-blog`,
   generateBook: `${API_V1_BASE_URL}/generate-book`,
+  // Signed-out voice check on the home page (no API key).
+  publicVoiceCheck: `${API_V1_BASE_URL}/public/voice-check`,
   conversation: (id: string) => `${API_V1_BASE_URL}/conversations/${id}`,
   // WebSocket remains at root level (version negotiation via protocol)
   websocket: (conversationId: string) => `${WS_BASE_URL}/ws/conversation/${conversationId}`,

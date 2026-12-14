@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from '../../hooks/useTheme'
 import Home from '../../app/HomePageClient'
 
@@ -72,10 +72,10 @@ describe('HomePageClient hero CTA', () => {
   it('renders the signed-out CTA while Clerk is still loading', () => {
     renderHome()
 
-    const startFree = screen.getAllByRole('link', { name: /start free/i })
+    const startFree = screen.getAllByRole('link', { name: /start free — 3 posts/i })
     expect(startFree.length).toBeGreaterThan(0)
     expect(startFree[0]).toHaveAttribute('href', '/sign-up')
-    expect(screen.getByRole('link', { name: /view plans/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /see plans/i })).toHaveAttribute(
       'href',
       '/pricing'
     )
@@ -86,8 +86,10 @@ describe('HomePageClient hero CTA', () => {
 
     renderHome()
 
-    expect(screen.getByRole('link', { name: /view plans/i })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /start generating/i })).toBeNull()
+    expect(
+      screen.getAllByRole('link', { name: /start free — 3 posts/i })[0]
+    ).toHaveAttribute('href', '/sign-up')
+    expect(screen.queryByRole('link', { name: /write a post/i })).toBeNull()
   })
 
   it('swaps to the authenticated CTA once Clerk reports a session', () => {
@@ -98,11 +100,10 @@ describe('HomePageClient hero CTA', () => {
     renderHome()
 
     expect(
-      screen.getAllByRole('link', { name: /start generating/i })[0]
+      screen.getAllByRole('link', { name: /write a post/i })[0]
     ).toHaveAttribute('href', '/generate')
-    // "View Plans" is unique to the signed-out hero (the pricing section keeps
-    // its own "Start Free" tier button, so that label is not a hero signal).
-    expect(screen.queryByRole('link', { name: /view plans/i })).toBeNull()
+    // "See plans" stays for everyone, so the signed-out signal is the free offer.
+    expect(screen.queryByRole('link', { name: /start free/i })).toBeNull()
   })
 })
 
@@ -111,16 +112,19 @@ describe('HomePageClient plans ledger', () => {
     vi.unstubAllEnvs()
   })
 
-  it('does not sell research while web research is off', () => {
-    vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', '')
-    renderHome()
-    expect(screen.queryByText('Research mode')).toBeNull()
-    expect(screen.queryByText('Fact-checking')).toBeNull()
-  })
+  it('shows the Research stage in the procedure only once web research is on', () => {
+    const researchStage = () =>
+      within(
+        screen.getByRole('region', { name: 'Every post goes through the same procedure' })
+      ).queryByRole('heading', { level: 3, name: 'Research' })
 
-  it('lists research once web research is on', () => {
+    vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', '')
+    const { unmount } = renderHome()
+    expect(researchStage()).toBeNull()
+    unmount()
+
     vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
     renderHome()
-    expect(screen.getByText('Research mode')).toBeInTheDocument()
+    expect(researchStage()).toBeInTheDocument()
   })
 })

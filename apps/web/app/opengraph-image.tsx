@@ -7,18 +7,17 @@ import { MARK_PATH } from '../components/brand/Logo'
 
 // Node.js runtime, not edge: nothing here is request-dependent, so Next
 // prerenders the card at build time and no function ships for it.
-export const alt = 'Blog AI — Brand-Consistent AI Content'
+export const alt = 'Blog AI — write your voice down once. Every post meets the standard.'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
 // The notebook's stationery, as literal values: @vercel/og renders no CSS
-// variables. Paper #f9f8f5, ink #1a1f23, muted #606976, hairline #e2dbd5,
-// Iron Gall #2a3f79 — the same tokens as app/globals.css.
-const PAPER = '#f9f8f5'
-const INK = '#1a1f23'
-const INK_MUTED = '#606976'
-const HAIRLINE = '#e2dbd5'
-const IRON_GALL = '#2a3f79'
+// variables. Page #ffffff, ink #0d0d0d, muted #5c5c5c, ultramarine #2432ff —
+// the same tokens as app/globals.css.
+const PAGE = '#ffffff'
+const INK = '#0d0d0d'
+const INK_MUTED = '#5c5c5c'
+const FIELD = '#2432ff'
 
 // @vercel/og needs a static TTF/WOFF, not the variable woff2 the pages use.
 // The @fontsource packages are hoisted to the workspace root by Bun, so the
@@ -33,98 +32,92 @@ function fontFile(relative: string): string {
 }
 
 export default async function Image() {
-  const [displayFont, monoFont] = await Promise.all([
-    readFile(fontFile('@fontsource/fraunces/files/fraunces-latin-700-normal.woff')),
-    readFile(fontFile('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff')),
+  const [displayFont, bodyFont] = await Promise.all([
+    readFile(fontFile('@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-800-normal.woff')),
+    readFile(fontFile('@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-600-normal.woff')),
   ])
 
+  // A page of the standards manual: running head, the 1.0 numeral and the
+  // headline on white, and the ultramarine field as a full-height band.
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: '72px 80px',
-          backgroundColor: PAPER,
-          color: INK,
-        }}
-      >
-        {/* Wall label: the mono kicker above the title. */}
+      <div style={{ width: '100%', height: '100%', display: 'flex', backgroundColor: PAGE, color: INK }}>
         <div
           style={{
+            flex: 1,
             display: 'flex',
-            alignItems: 'center',
-            gap: 18,
-            fontFamily: 'IBM Plex Mono',
-            fontSize: 20,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            color: INK_MUTED,
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            padding: '56px 64px',
           }}
         >
-          {/* The paragraph mark. Satori serialises inline SVG, so the evenodd
-              cut-out shows the paper through the pilcrow. */}
-          <svg width={28} height={28} viewBox="0 0 24 24">
-            <path fill={IRON_GALL} fillRule="evenodd" d={MARK_PATH} />
-          </svg>
-          <span>A manuscript in progress</span>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div
             style={{
-              display: 'flex', // Satori: any node with several children must be flex
-              fontFamily: 'Fraunces',
-              fontSize: 112,
-              fontWeight: 700,
-              lineHeight: 1.02,
-              letterSpacing: '-3px',
-              color: INK,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 16,
+              paddingBottom: 18,
+              borderBottom: `2px solid ${INK}`,
+              fontFamily: 'Schibsted Grotesk',
+              fontWeight: 600,
+              fontSize: 22,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
             }}
           >
-            Blog&nbsp;<span style={{ color: IRON_GALL }}>AI</span>
+            <svg width={30} height={30} viewBox="0 0 24 24">
+              <path fill={FIELD} fillRule="evenodd" d={MARK_PATH} />
+            </svg>
+            <span>Blog AI — Voice standards</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <div
+              style={{
+                fontFamily: 'Schibsted Grotesk Display',
+                fontSize: 120,
+                fontWeight: 800,
+                lineHeight: 0.85,
+                letterSpacing: '-6px',
+                color: FIELD,
+              }}
+            >
+              1.0
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                marginTop: 28,
+                fontFamily: 'Schibsted Grotesk Display',
+                fontSize: 64,
+                fontWeight: 800,
+                lineHeight: 1,
+                letterSpacing: '-2px',
+                maxWidth: 760,
+              }}
+            >
+              Write your voice down once. Every post meets the standard.
+            </div>
           </div>
           <div
             style={{
-              marginTop: 28,
-              fontSize: 32,
-              lineHeight: 1.4,
-              maxWidth: 900,
+              display: 'flex',
+              fontFamily: 'Schibsted Grotesk',
+              fontWeight: 600,
+              fontSize: 22,
               color: INK_MUTED,
             }}
           >
-            Train your brand voice once, run repeatable SEO content workflows, and generate
-            publish-ready drafts faster.
+            Free voice check · 3 posts free
           </div>
         </div>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderTop: `1px solid ${HAIRLINE}`,
-            paddingTop: 24,
-            fontFamily: 'IBM Plex Mono',
-            fontSize: 20,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            color: INK_MUTED,
-          }}
-        >
-          <span>Brand voice · SEO workflows · Drafts</span>
-          <span>Free to start</span>
-        </div>
+        <div style={{ width: 220, height: '100%', backgroundColor: FIELD, display: 'flex' }} />
       </div>
     ),
     {
       ...size,
       fonts: [
-        { name: 'Fraunces', data: displayFont, weight: 700, style: 'normal' },
-        { name: 'IBM Plex Mono', data: monoFont, weight: 500, style: 'normal' },
+        { name: 'Schibsted Grotesk Display', data: displayFont, weight: 800, style: 'normal' },
+        { name: 'Schibsted Grotesk', data: bodyFont, weight: 600, style: 'normal' },
       ],
     }
   )

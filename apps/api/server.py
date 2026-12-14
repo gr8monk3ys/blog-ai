@@ -97,6 +97,7 @@ from app.routes import (
     templates_marketing_router,
     tools_router,
     usage_router,
+    voice_check_router,
     webhooks_router,
     websocket_router,
     workflows_router,
@@ -648,6 +649,7 @@ api_v1_router.include_router(subscription_router)
 api_v1_router.include_router(templates_marketing_router)
 api_v1_router.include_router(tools_router)
 api_v1_router.include_router(usage_router)
+api_v1_router.include_router(voice_check_router)
 api_v1_router.include_router(webhooks_router)
 api_v1_router.include_router(workflows_router)
 api_v1_router.include_router(zapier_router)

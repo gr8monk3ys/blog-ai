@@ -46,8 +46,8 @@ export const metadata: Metadata = {
 // --background in :root and .dark; DESIGN.md → Colors → Neutral).
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f9f8f5' },
-    { media: '(prefers-color-scheme: dark)', color: '#111317' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0d0d0d' },
   ],
 }
 

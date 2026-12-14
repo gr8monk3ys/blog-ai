@@ -3,10 +3,10 @@ import HomePageClient from './HomePageClient'
 
 export const metadata: Metadata = {
   title: {
-    absolute: 'Blog AI — Brand-Consistent AI Content',
+    absolute: 'Blog AI — Posts in your brand voice, checked before you publish',
   },
   description:
-    'Train your brand voice, run repeatable SEO content workflows, and generate publish-ready drafts faster.',
+    'Blog AI learns your brand voice from your own writing, drafts every post in stages with it, and scores each draft against it. Check a draft free.',
 }
 
 export default function HomePage() {

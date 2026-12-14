@@ -43,15 +43,15 @@ export default function GlobalError({
   }, [error])
 
   // Inline styles: Tailwind and globals.css are not available in global error.
-  // Paper #f9f8f5, Ink #1a1f23, Ink Muted #606976, Hairline #e2dbd5, Iron
-  // Gall #2a3f79 — the light tokens from DESIGN.md.
+  // The light tokens from DESIGN.md: page #ffffff, ink #0d0d0d, muted
+  // #5c5c5c, hairline #dbdbdb, ultramarine #2432ff.
   const styles = {
     body: {
       margin: 0,
       padding: '1rem',
-      fontFamily: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-      background: '#f9f8f5',
-      color: '#1a1f23',
+      fontFamily: "'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif",
+      background: '#ffffff',
+      color: '#0d0d0d',
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -64,15 +64,15 @@ export default function GlobalError({
     },
     label: {
       margin: 0,
-      fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontFamily: "'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif",
       fontSize: '0.72rem',
       fontWeight: 500,
       letterSpacing: '0.16em',
       textTransform: 'uppercase' as const,
-      color: '#606976',
+      color: '#5c5c5c',
     },
     title: {
-      fontFamily: "Fraunces, ui-serif, Georgia, serif",
+      fontFamily: "'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif",
       fontSize: 'clamp(1.9rem, 3.6vw, 3.2rem)',
       fontWeight: 700,
       lineHeight: 1.12,
@@ -81,7 +81,7 @@ export default function GlobalError({
       marginBottom: 0,
     },
     message: {
-      color: '#606976',
+      color: '#5c5c5c',
       fontSize: '1.125rem',
       lineHeight: 1.65,
       marginTop: '1rem',
@@ -89,9 +89,9 @@ export default function GlobalError({
       maxWidth: '36rem',
     },
     errorId: {
-      fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontFamily: "'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif",
       fontSize: '0.8rem',
-      color: '#606976',
+      color: '#5c5c5c',
       marginTop: '1.5rem',
       wordBreak: 'break-all' as const,
     },
@@ -108,23 +108,23 @@ export default function GlobalError({
       justifyContent: 'center',
       height: '3rem',
       padding: '0 2rem',
-      borderRadius: '0.875rem',
+      borderRadius: 0,
       fontSize: '1rem',
       fontWeight: 500,
       fontFamily: 'inherit',
       cursor: 'pointer',
-      background: '#2a3f79',
+      background: '#2432ff',
       color: '#ffffff',
       border: '1px solid rgba(42, 63, 121, 0.42)',
       boxShadow: '0 1px 0 rgba(42, 63, 121, 0.25)',
     },
     link: {
-      fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      fontFamily: "'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif",
       fontSize: '0.72rem',
       fontWeight: 500,
       letterSpacing: '0.16em',
       textTransform: 'uppercase' as const,
-      color: '#2a3f79',
+      color: '#2432ff',
       textDecoration: 'underline',
       textUnderlineOffset: '4px',
     },

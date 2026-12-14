@@ -797,7 +797,7 @@ class TestPricingTierConfiguration:
 
         assert free_config.name == "Free"
         assert free_config.price_monthly == 0
-        assert free_config.generations_per_month == 5
+        assert free_config.generations_per_month == 3
 
     def test_starter_tier_limits(self):
         """Test STARTER tier generation limits."""
@@ -805,9 +805,10 @@ class TestPricingTierConfiguration:
 
         starter_config = payments.PRICING_TIERS[payments.SubscriptionTier.STARTER]
 
-        assert starter_config.name == "Starter"
-        assert starter_config.price_monthly == 1900  # $19.00
-        assert starter_config.generations_per_month == 50
+        assert starter_config.name == "Creator"
+        assert starter_config.price_monthly == 2900  # $29.00
+        assert starter_config.price_yearly == 29000  # $290.00
+        assert starter_config.generations_per_month == 20
 
     def test_pro_tier_limits(self):
         """Test PRO tier generation limits."""
@@ -815,9 +816,10 @@ class TestPricingTierConfiguration:
 
         pro_config = payments.PRICING_TIERS[payments.SubscriptionTier.PRO]
 
-        assert pro_config.name == "Pro"
-        assert pro_config.price_monthly == 4900  # $49.00
-        assert pro_config.generations_per_month == 200
+        assert pro_config.name == "Team"
+        assert pro_config.price_monthly == 9900  # $99.00
+        assert pro_config.price_yearly == 99000  # $990.00
+        assert pro_config.generations_per_month == 60
 
     def test_business_tier_limits(self):
         """Test BUSINESS tier generation limits."""
@@ -833,10 +835,9 @@ class TestPricingTierConfiguration:
         """Test get_tier_generation_limit function."""
         payments = get_payment_types()
 
-        assert payments.get_tier_generation_limit(payments.SubscriptionTier.FREE) == 5
-        assert payments.get_tier_generation_limit(payments.SubscriptionTier.STARTER) == 50
-        assert payments.get_tier_generation_limit(payments.SubscriptionTier.PRO) == 200
-        assert payments.get_tier_generation_limit(payments.SubscriptionTier.BUSINESS) == 1000
+        for tier, config in payments.PRICING_TIERS.items():
+            assert payments.get_tier_generation_limit(tier) == config.generations_per_month
+        assert len(payments.PRICING_TIERS) == len(payments.SubscriptionTier)
 
 
 # =============================================================================

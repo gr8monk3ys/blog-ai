@@ -6,6 +6,7 @@ import { Bars3Icon, XMarkIcon, SunIcon, MoonIcon, ComputerDesktopIcon } from '@h
 import { useTheme } from '../hooks/useTheme'
 import { SignedIn, SignedOut, UserButton } from '../lib/clerk-ui'
 import { Logo } from './brand/Logo'
+import PostsLeft from './PostsLeft'
 
 interface NavLink {
   href: string
@@ -37,18 +38,24 @@ const navLinks: NavLink[] = [
 ].filter((link) => link.flag !== false)
 
 const publicLinks = navLinks.filter((link) => !link.authRequired)
+
+/** Signed out, the running head is the manual's chapter tabs. */
+const chapterLinks: NavLink[] = [
+  { href: '/#check', label: '1.0 Check', authRequired: false },
+  { href: '/#standard-title', label: '2.0 Standard', authRequired: false },
+  { href: '/#pipeline-title', label: '3.0 Procedure', authRequired: false },
+  { href: '/pricing', label: '5.0 Pricing', authRequired: false },
+  { href: '/blog', label: 'Blog', authRequired: false },
+]
 const authLinks = navLinks.filter((link) => link.authRequired)
 
 const THEME_CYCLE = ['light', 'dark', 'system'] as const
 
 /**
- * The header sheet (DESIGN.md → Components → Navigation): sticky, 72px, 90%
- * paper with a 12px blur, a 40% hairline beneath and the one structural
- * shadow — all four in the `header-sheet` utility in globals.css, so the one
- * glass surface and one of the two sanctioned shadows live in one place. The
- * paragraph mark at the left; nav links in the body sans with the ink
- * underline; the theme toggle and the sign-in control in a round hairline
- * pill at the right, the sign-in button being the header's `cta-primary`.
+ * The running head (DESIGN.md → Components → Navigation): sticky, 72px, a
+ * solid page band with a 2px rule beneath (`header-sheet`). Signed out it
+ * carries the manual's chapter tabs and Start free; signed in (and in a build
+ * without Clerk, where every route is public) the app nav.
  */
 export default function SiteHeader(): React.ReactElement {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -67,7 +74,7 @@ export default function SiteHeader(): React.ReactElement {
     <Link
       key={link.href}
       href={link.href}
-      className="ink-underline py-1 text-sm text-foreground transition-colors hover:text-primary"
+      className="ink-underline whitespace-nowrap py-1 text-sm text-foreground transition-colors hover:text-primary"
     >
       {link.label}
     </Link>
@@ -86,8 +93,14 @@ export default function SiteHeader(): React.ReactElement {
   )
 
   const signInLink = (href: string): React.ReactElement => (
-    <Link href={href} className="cta-primary h-9 rounded-full px-4 text-sm">
-      Sign In
+    <Link href={href} className="cta-secondary hidden h-9 px-4 text-sm sm:inline-flex">
+      Sign in
+    </Link>
+  )
+
+  const startFreeLink = (href: string): React.ReactElement => (
+    <Link href={href} className="cta-primary ml-1 h-9 px-3 text-sm sm:px-4">
+      Start free
     </Link>
   )
 
@@ -99,23 +112,23 @@ export default function SiteHeader(): React.ReactElement {
             <Logo size={18} />
           </Link>
 
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-5 lg:gap-7 md:flex" aria-label="Primary">
             {isClerkConfigured ? (
               <>
-                {publicLinks.map(renderNavLink)}
-                <SignedIn>{authLinks.map(renderNavLink)}</SignedIn>
+                <SignedOut>{chapterLinks.map(renderNavLink)}</SignedOut>
+                <SignedIn>{[...publicLinks, ...authLinks].map(renderNavLink)}</SignedIn>
               </>
             ) : (
               navLinks.map(renderNavLink)
             )}
           </nav>
 
-          {/* The round hairline pill: theme, then the account control. */}
-          <div className="flex items-center gap-1 rounded-full border border-border bg-card p-1">
+          {/* Theme, the posts meter or sign-in, then the account control. */}
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={cycleTheme}
-              className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+              className="inline-flex size-9 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
               aria-label={themeLabel}
               title={themeLabel}
             >
@@ -133,18 +146,25 @@ export default function SiteHeader(): React.ReactElement {
             {isClerkConfigured ? (
               <>
                 <SignedIn>
+                  <PostsLeft />
                   <span className="inline-flex size-9 items-center justify-center">
                     <UserButton afterSignOutUrl="/" />
                   </span>
                 </SignedIn>
-                <SignedOut>{signInLink('/sign-in')}</SignedOut>
+                <SignedOut>
+                  {signInLink('/sign-in')}
+                  {startFreeLink('/sign-up')}
+                </SignedOut>
               </>
             ) : (
-              signInLink('/auth')
+              <>
+                {signInLink('/auth')}
+                {startFreeLink('/auth')}
+              </>
             )}
             <button
               type="button"
-              className="inline-flex size-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted hover:text-primary md:hidden"
+              className="inline-flex size-9 items-center justify-center text-foreground transition-colors hover:bg-muted hover:text-primary md:hidden"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -169,11 +189,15 @@ export default function SiteHeader(): React.ReactElement {
           <ul className="mx-auto max-w-7xl divide-y divide-border/60 px-4 py-2 sm:px-6">
             {isClerkConfigured ? (
               <>
-                {publicLinks.map(renderMobileNavLink)}
-                <SignedIn>{authLinks.map(renderMobileNavLink)}</SignedIn>
+                <SignedOut>
+                  {[...chapterLinks, { href: '/sign-in', label: 'Sign in', authRequired: false }].map(
+                    renderMobileNavLink
+                  )}
+                </SignedOut>
+                <SignedIn>{[...publicLinks, ...authLinks].map(renderMobileNavLink)}</SignedIn>
               </>
             ) : (
-              navLinks.map(renderMobileNavLink)
+              [...navLinks, { href: '/auth', label: 'Sign in', authRequired: false }].map(renderMobileNavLink)
             )}
           </ul>
         </nav>

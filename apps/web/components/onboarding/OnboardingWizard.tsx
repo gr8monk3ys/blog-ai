@@ -24,6 +24,7 @@ import {
   type FirstContentType,
 } from '../../types/onboarding'
 import { markOnboardingComplete } from '../../lib/onboarding'
+import { takeVoiceSample } from '../../lib/voice-sample'
 
 /* -------------------------------------------------------------------------- */
 /*  Constants                                                                  */
@@ -85,6 +86,12 @@ function useOnboardingWizardView({
   })
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+
+  /* The sample from the home page's voice check, if the visitor came from it. */
+  useEffect(() => {
+    const sample = takeVoiceSample()
+    if (sample) setFormData((prev) => ({ ...prev, sampleWriting: prev.sampleWriting || sample }))
+  }, [])
 
   /* Focus the first interactive element on each step change. */
   const stepContainerRef = useRef<HTMLDivElement>(null)

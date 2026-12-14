@@ -73,10 +73,11 @@ describe('PricingPage current tier', () => {
 describe('PricingPage checkout availability', () => {
   const starter = {
     id: 'starter' as const,
-    name: 'Starter',
-    price_monthly: 19,
-    price_yearly: 190,
-    features: ['50 generations per month'],
+    name: 'Creator',
+    price_monthly: 29,
+    price_yearly: 290,
+    generations_per_month: 20,
+    features: ['1 trained brand voice'],
   }
 
   const servePricing = (tiers: unknown[]) =>
@@ -87,7 +88,7 @@ describe('PricingPage checkout availability', () => {
     )
 
   const starterCard = () =>
-    screen.getByRole('heading', { level: 2, name: 'Starter' }).closest('div.flex-col') as HTMLElement
+    screen.getByRole('heading', { level: 3, name: 'Creator' }).closest('div.flex-col') as HTMLElement
 
   beforeEach(() => {
     Object.assign(auth, { configured: false, isLoaded: true })
@@ -103,14 +104,14 @@ describe('PricingPage checkout availability', () => {
 
     const button = await within(starterCard()).findByRole('button', { name: 'Checkout unavailable' })
     expect(button).toBeDisabled()
-    expect(within(starterCard()).getByText(/online checkout is not set up for this plan yet/i)).toBeInTheDocument()
+    expect(within(starterCard()).getByText(/online checkout isn.t set up for this plan yet/i)).toBeInTheDocument()
   })
 
   it('offers checkout when the plan has a Stripe price', async () => {
     servePricing([{ ...starter, stripe_price_id_monthly: 'price_m', stripe_price_id_yearly: 'price_y' }])
     render(<PricingPage initialTiers={[starter]} />, { wrapper: ThemeProvider })
 
-    const button = await within(starterCard()).findByRole('button', { name: 'Choose Starter' })
+    const button = await within(starterCard()).findByRole('button', { name: 'Choose Creator' })
     expect(button).toBeEnabled()
     expect(within(starterCard()).queryByText(/checkout unavailable/i)).toBeNull()
   })

@@ -81,7 +81,7 @@ export const TIER_DISPLAY: Record<UsageTier, {
     badgeColor: 'bg-gray-500',
   },
   starter: {
-    name: 'Starter',
+    name: 'Creator',
     color: 'text-amber-700 dark:text-amber-300',
     bgColor: 'bg-amber-100 dark:bg-amber-900',
     planBgColor: 'bg-amber-100 dark:bg-amber-900/20',
@@ -89,7 +89,7 @@ export const TIER_DISPLAY: Record<UsageTier, {
     badgeColor: 'bg-amber-600',
   },
   pro: {
-    name: 'Pro',
+    name: 'Team',
     color: 'text-indigo-700 dark:text-indigo-300',
     bgColor: 'bg-indigo-100 dark:bg-indigo-900',
     planBgColor: 'bg-indigo-100 dark:bg-indigo-900/20',

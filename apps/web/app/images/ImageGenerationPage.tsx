@@ -68,7 +68,7 @@ export default function ImageGenerationPage() {
           AI Image Generation
         </h1>
         <p className="text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto">
-          Image generation is available on the Pro plan. Upgrade to generate custom images for your blog posts and social media.
+          Image generation is available on the Team plan. Upgrade to generate custom images for your blog posts and social media.
         </p>
         <Link
           href="/pricing"

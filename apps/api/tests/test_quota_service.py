@@ -74,20 +74,20 @@ class TestQuotaCheckAllows(unittest.IsolatedAsyncioTestCase):
 
             mock_quota = usage_types.UserQuota(
                 user_id="test-user",
-                tier=usage_types.SubscriptionTier.FREE,  # 5 monthly, 2 daily
+                tier=usage_types.SubscriptionTier.FREE,
                 period_start=period_start,
                 period_end=period_end,
             )
             service._get_user_quota = AsyncMock(return_value=mock_quota)
 
             # Mock _get_usage_count: first call is monthly (2), second is daily (1)
-            # FREE tier has 5 monthly and 2 daily limit
+            # FREE tier has 3 monthly and 2 daily limit
             call_count = 0
             async def mock_usage(*args, **kwargs):
                 nonlocal call_count
                 call_count += 1
                 if call_count == 1:
-                    return (2, 100)  # Monthly usage: 2 (under 5)
+                    return (2, 100)  # Monthly usage: 2 (under 3)
                 else:
                     return (1, 50)   # Daily usage: 1 (under 2)
             service._get_usage_count = mock_usage
@@ -113,21 +113,21 @@ class TestQuotaCheckAllows(unittest.IsolatedAsyncioTestCase):
 
             mock_quota = usage_types.UserQuota(
                 user_id="test-user",
-                tier=usage_types.SubscriptionTier.FREE,  # 5 monthly, 2 daily
+                tier=usage_types.SubscriptionTier.FREE,
                 period_start=period_start,
                 period_end=period_end,
             )
             service._get_user_quota = AsyncMock(return_value=mock_quota)
 
-            # Mock usage: monthly at 4 (one below 5), daily at 1 (one below 2)
+            free = usage_types.get_tier_config(usage_types.SubscriptionTier.FREE)
             call_count = 0
             async def mock_usage(*args, **kwargs):
                 nonlocal call_count
                 call_count += 1
                 if call_count == 1:
-                    return (4, 400)  # Monthly usage: 4 (one below 5)
+                    return (free.monthly_limit - 1, 400)
                 else:
-                    return (1, 100)  # Daily usage: 1 (one below 2)
+                    return (free.daily_limit - 1, 100)
             service._get_usage_count = mock_usage
 
             result = await service.check_quota("test-user")
@@ -164,22 +164,22 @@ class TestQuotaCheckRaises(unittest.IsolatedAsyncioTestCase):
 
             mock_quota = usage_types.UserQuota(
                 user_id="test-user",
-                tier=usage_types.SubscriptionTier.FREE,  # 5 monthly limit
+                tier=usage_types.SubscriptionTier.FREE,
                 period_start=period_start,
                 period_end=period_end,
             )
             service._get_user_quota = AsyncMock(return_value=mock_quota)
 
-            # Mock usage at 5 (at limit)
-            service._get_usage_count = AsyncMock(return_value=(5, 500))
+            monthly_limit = usage_types.get_tier_config(usage_types.SubscriptionTier.FREE).monthly_limit
+            service._get_usage_count = AsyncMock(return_value=(monthly_limit, 500))
 
             with self.assertRaises(quota_module.QuotaExceeded) as context:
                 await service.check_quota("test-user")
 
             exception = context.exception
             self.assertEqual(exception.tier, usage_types.SubscriptionTier.FREE)
-            self.assertEqual(exception.current_usage, 5)
-            self.assertEqual(exception.quota_limit, 5)
+            self.assertEqual(exception.current_usage, monthly_limit)
+            self.assertEqual(exception.quota_limit, monthly_limit)
             self.assertIn("exceeded", exception.message.lower())
 
     async def test_check_quota_raises_when_well_over_limit(self):
@@ -199,13 +199,13 @@ class TestQuotaCheckRaises(unittest.IsolatedAsyncioTestCase):
 
             mock_quota = usage_types.UserQuota(
                 user_id="test-user",
-                tier=usage_types.SubscriptionTier.STARTER,  # 50 monthly limit
+                tier=usage_types.SubscriptionTier.STARTER,
                 period_start=period_start,
                 period_end=period_end,
             )
             service._get_user_quota = AsyncMock(return_value=mock_quota)
 
-            # Mock usage at 100 (double the limit)
+            # Mock usage at 100 (well over the limit)
             service._get_usage_count = AsyncMock(return_value=(100, 10000))
 
             with self.assertRaises(quota_module.QuotaExceeded) as context:
@@ -213,7 +213,10 @@ class TestQuotaCheckRaises(unittest.IsolatedAsyncioTestCase):
 
             exception = context.exception
             self.assertEqual(exception.current_usage, 100)
-            self.assertEqual(exception.quota_limit, 50)
+            self.assertEqual(
+                exception.quota_limit,
+                usage_types.get_tier_config(usage_types.SubscriptionTier.STARTER).monthly_limit,
+            )
 
     async def test_check_quota_raises_when_daily_limit_exceeded(self):
         """check_quota should raise QuotaExceeded when daily limit is exceeded."""
@@ -531,11 +534,11 @@ class TestQuotaExceededError(unittest.TestCase):
             # Test the _get_next_tier_name helper
             self.assertEqual(
                 service._get_next_tier_name(usage_types.SubscriptionTier.FREE),
-                "Starter"
+                "Creator"
             )
             self.assertEqual(
                 service._get_next_tier_name(usage_types.SubscriptionTier.STARTER),
-                "Pro"
+                "Team"
             )
             self.assertEqual(
                 service._get_next_tier_name(usage_types.SubscriptionTier.PRO),

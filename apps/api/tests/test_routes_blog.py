@@ -911,6 +911,35 @@ class TestBlogSEOAndFactCheck:
             assert response.status_code == 403
             mock_gen.assert_not_called()
 
+    @pytest.mark.parametrize(
+        "gated_option",
+        [("research", True), ("brand_profile_id", "123e4567-e89b-12d3-a456-426614174000")],
+    )
+    def test_starter_options_are_refused_before_any_generation(
+        self, client, mock_dependencies, gated_option
+    ):
+        """Research and brand voice need the Creator (starter) plan, checked before generation."""
+        from fastapi import HTTPException
+
+        field, value = gated_option
+        denied = AsyncMock(side_effect=HTTPException(status_code=403, detail="Starter plan required"))
+        with patch("app.routes.blog.require_starter_tier", denied), \
+             patch("app.routes.blog.generate_blog_post") as mock_gen:
+
+            response = client.post(
+                "/generate-blog",
+                json={
+                    "topic": "Test Topic",
+                    field: value,
+                    "conversation_id": "test-conv-gated",
+                },
+                headers={"X-API-Key": "test-key"},
+            )
+
+            assert response.status_code == 403
+            denied.assert_awaited_once()
+            mock_gen.assert_not_called()
+
     def test_generate_blog_with_fact_check(self, client, sample_blog_post, mock_dependencies):
         """Test blog generation with fact-checking enabled."""
         from src.types.fact_check import (

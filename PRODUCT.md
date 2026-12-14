@@ -75,10 +75,14 @@ per-operation rate limits. Brand voice is trained from the user's own samples an
   remix into social formats, AI images (DALL-E 3, Stability), export (JSON, CSV, Markdown,
   ZIP), Zapier-compatible webhooks with HMAC signing (`app/_home/data.ts`, `types/tools.ts`,
   `docs/API.md`).
-- Usage tiers in code: Free, Starter, Pro, Business (`types/usage.ts`). The Business tier
-  is filtered out of the public pricing page ("We don't sell the Business/Agency tier yet",
-  `app/pricing/PricingPageClient.tsx`). Live prices come from the API; the home page
-  hard-codes $0 / $19 / $49 per month **(inferred to be current; verify against Stripe)**.
+- Business model (owner decision, 2026-11-20): self-serve SaaS priced by the post. Free
+  $0 / 3 posts a month; Creator (tier id `starter`) $29 / 20 posts, 1 trained voice;
+  Team (tier id `pro`) $99 / 60 posts, 5 voices, bulk, SEO loop. Every generation counts
+  as one post; voice checks never count. Business stays off the public page. Prices live
+  in three API tables kept equal by `apps/api/tests/test_tier_tables_agree.py` and in
+  `apps/web/app/pricing/tiers.ts`; Stripe prices for $29/$99 do not exist yet.
+- Acquisition: a signed-out voice check on the home page (`POST /api/v1/public/voice-check`,
+  5 a day per IP) whose sample carries through sign-up into onboarding.
 - Stack constraints: Next.js 16 with React 19; Node 22.x (Node 24 broke the Vercel
   build); Bun 1.4.3 pinned; per-request CSP nonce in `apps/web/proxy.ts`; class-based dark mode
   with a FOUC-guard script in `app/layout.tsx`; Sentry on client, server and edge.
@@ -90,12 +94,13 @@ per-operation rate limits. Brand voice is trained from the user's own samples an
 ## Brand Commitments
 
 - Name: "Blog AI". Title pattern "Blog AI — Brand-Consistent AI Content".
-- Mark: a sparkles icon (`public/icon.svg`, Heroicons `SparklesIcon` in the header).
+- Mark: a square ultramarine plate with a pilcrow cut out (`components/brand/Logo.tsx`,
+  static assets from `scripts/generate-brand.mjs`).
 - Voice **(inferred from copy)**: direct, operational, anti-generic. Copy talks about
   workflows, standards and reuse ("Stop restarting from prompts and pasting between
   tools"), not about magic. Headlines are sentence-case statements.
-- Existing visual system: amber primary, Inter body, Source Serif 4 display, light cream
-  canvas with an optional dark theme. Recorded in DESIGN.md; not a product decision here.
+- Visual system: the brand standards manual (white page, ultramarine field, Schibsted
+  Grotesk), chosen by the owner on 2026-11-20. Recorded in DESIGN.md.
 
 ## Evidence on Hand
 

@@ -10,12 +10,12 @@ import { Select } from '../../../components/ui/Select'
 import { Textarea } from '../../../components/ui/Textarea'
 
 describe('Logo', () => {
-  it('the mark is decorative unless titled, and takes the ink from the theme', () => {
+  it('the mark is decorative unless titled, and fills with the field in both themes', () => {
     const { container, rerender } = render(<LogoMark />)
     const svg = container.querySelector('svg')!
     expect(svg).toHaveAttribute('aria-hidden', 'true')
     expect(svg.querySelector('path')).toHaveAttribute('d', MARK_PATH)
-    expect(svg.querySelector('path')).toHaveAttribute('fill', 'hsl(var(--primary))')
+    expect(svg.querySelector('path')).toHaveAttribute('fill', 'hsl(var(--field))')
     expect(svg.querySelector('path')).toHaveAttribute('fill-rule', 'evenodd')
 
     rerender(<LogoMark title="Blog AI" />)

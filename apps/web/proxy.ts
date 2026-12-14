@@ -94,7 +94,8 @@ function buildCspHeader(nonce: string): string {
       'https://*.clerk.com',
       clerkDomain ? `https://${clerkDomain}` : '',
       clerkDomain ? `wss://${clerkDomain}` : '',
-      isDev ? 'ws://localhost:* wss://localhost:*' : '',
+      // lib/api.ts falls back to http://localhost:8000 when NEXT_PUBLIC_API_URL is unset.
+      isDev ? 'http://localhost:* ws://localhost:* wss://localhost:*' : '',
       process.env.NEXT_PUBLIC_API_URL || '',
       // Sentry browser SDK. The US-region ingest host is
       // `<org>.ingest.us.sentry.io`; without this every envelope is refused

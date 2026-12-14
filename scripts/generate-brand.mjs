@@ -38,17 +38,17 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'apps', 'web', 'public')
 const BRAND = join(PUBLIC, 'brand')
 const DOCS = join(ROOT, 'docs', 'brand')
-const FONT = join(ROOT, 'node_modules/@fontsource/fraunces/files/fraunces-latin-700-normal.woff')
+const FONT = join(ROOT, 'node_modules/@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-800-normal.woff')
 
 /* ------------------------------------------------------------------ tokens */
 
 // DESIGN.md → Colors. Literal because an SVG file has no CSS variables.
-const IRON_GALL = '#2a3f79'
-const IRON_GALL_NIGHT = '#a0b2e3'
-const PAPER = '#f9f8f5'
-const NIGHT = '#111317'
-const INK = '#1a1f23'
-const NIGHT_INK = '#fafafa'
+const FIELD = '#2432ff'
+const FIELD_NIGHT = '#2432ff'
+const PAPER = '#ffffff'
+const NIGHT = '#0d0d0d'
+const INK = '#0d0d0d'
+const NIGHT_INK = '#f5f5f5'
 
 /* -------------------------------------------------------------------- mark */
 
@@ -59,8 +59,8 @@ const MARK_PATH =
 const PILCROW_PATH = MARK_PATH.slice(MARK_PATH.indexOf('M9.6'))
 const MARK_UNITS = 24
 
-// Fraunces 700: sCapHeight 1400 / unitsPerEm 2000.
-const CAP_HEIGHT = 0.7
+// Schibsted Grotesk 800: sCapHeight 1440 / unitsPerEm 2048.
+const CAP_HEIGHT = 0.703
 const TRACKING = -0.02
 
 const markPath = (fill) => `<path fill="${fill}" fill-rule="evenodd" d="${MARK_PATH}"/>`
@@ -76,13 +76,13 @@ function markSvg(fill) {
  * reads the same on a light and a dark tab strip.
  */
 function faviconSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARK_UNITS} ${MARK_UNITS}"><path fill="${PAPER}" d="${PILCROW_PATH}"/>${markPath(IRON_GALL)}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARK_UNITS} ${MARK_UNITS}"><path fill="${PAPER}" d="${PILCROW_PATH}"/>${markPath(FIELD)}</svg>`
 }
 
 /** The mark on a paper ground with `padding` (fraction of the side) around it. No transparency. */
 function appIconSvg(padding) {
   const inner = 1 - padding * 2
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="${PAPER}"/><g transform="translate(${padding} ${padding}) scale(${inner / MARK_UNITS})">${markPath(IRON_GALL)}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="${PAPER}"/><g transform="translate(${padding} ${padding}) scale(${inner / MARK_UNITS})">${markPath(FIELD)}</g></svg>`
 }
 
 /* ---------------------------------------------------------------- wordmark */
@@ -193,8 +193,8 @@ function contactSheet(font) {
   const W = 1200
   const H = 760
   const rows = [
-    { y: 0, bg: PAPER, mark: IRON_GALL, ink: INK, label: INK },
-    { y: H / 2, bg: NIGHT, mark: IRON_GALL_NIGHT, ink: NIGHT_INK, label: NIGHT_INK },
+    { y: 0, bg: PAPER, mark: FIELD, ink: INK, label: INK },
+    { y: H / 2, bg: NIGHT, mark: FIELD_NIGHT, ink: NIGHT_INK, label: NIGHT_INK },
   ]
   const parts = []
   for (const row of rows) {
@@ -243,32 +243,32 @@ async function main() {
   const font = await loadFont()
 
   const svgs = {
-    'mark.svg': markSvg(IRON_GALL),
-    'mark-dark.svg': markSvg(IRON_GALL_NIGHT),
+    'mark.svg': markSvg(FIELD),
+    'mark-dark.svg': markSvg(FIELD_NIGHT),
     'mark-mono.svg': markSvg('#000'),
     'logo-horizontal.svg': lockupSvg(font, {
       variant: 'horizontal',
-      markFill: IRON_GALL,
+      markFill: FIELD,
       inkFill: INK,
-      accentFill: IRON_GALL,
+      accentFill: FIELD,
     }),
     'logo-horizontal-dark.svg': lockupSvg(font, {
       variant: 'horizontal',
-      markFill: IRON_GALL_NIGHT,
+      markFill: FIELD_NIGHT,
       inkFill: NIGHT_INK,
-      accentFill: IRON_GALL_NIGHT,
+      accentFill: FIELD_NIGHT,
     }),
     'logo-stacked.svg': lockupSvg(font, {
       variant: 'stacked',
-      markFill: IRON_GALL,
+      markFill: FIELD,
       inkFill: INK,
-      accentFill: IRON_GALL,
+      accentFill: FIELD,
     }),
     'logo-stacked-dark.svg': lockupSvg(font, {
       variant: 'stacked',
-      markFill: IRON_GALL_NIGHT,
+      markFill: FIELD_NIGHT,
       inkFill: NIGHT_INK,
-      accentFill: IRON_GALL_NIGHT,
+      accentFill: FIELD_NIGHT,
     }),
   }
   for (const [name, svg] of Object.entries(svgs)) {

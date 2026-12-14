@@ -141,38 +141,38 @@ PRICING_TIERS: dict[SubscriptionTier, PricingTier] = {
         tier=SubscriptionTier.FREE,
         price_monthly=0,
         price_yearly=0,
-        generations_per_month=5,
+        generations_per_month=3,
         features=[
-            "5 generations per month",
-            "Basic blog generation",
-            "Standard support",
+            "3 posts a month",
+            "Blog post generation",
+            "Free voice checks",
         ],
     ),
     SubscriptionTier.STARTER: PricingTier(
-        name="Starter",
+        name="Creator",
         tier=SubscriptionTier.STARTER,
-        price_monthly=1900,  # $19.00
-        price_yearly=19000,  # $190.00 (save ~17%)
-        generations_per_month=50,
+        price_monthly=2900,  # $29.00
+        price_yearly=29000,  # $290.00 (save ~17%)
+        generations_per_month=20,
         features=[
-            "50 generations per month",
+            "20 posts a month",
+            "1 trained brand voice",
             "Blog and book generation",
             RESEARCH_MODE_FEATURE,
-            "Priority support",
         ],
     ),
     SubscriptionTier.PRO: PricingTier(
-        name="Pro",
+        name="Team",
         tier=SubscriptionTier.PRO,
-        price_monthly=4900,  # $49.00
-        price_yearly=49000,  # $490.00 (save ~17%)
-        generations_per_month=200,
+        price_monthly=9900,  # $99.00
+        price_yearly=99000,  # $990.00 (save ~17%)
+        generations_per_month=60,
         features=[
-            "200 generations per month",
+            "60 posts a month",
+            "5 trained brand voices",
+            "Bulk generation from CSV",
+            "SEO optimisation loop",
             "All content types",
-            "Bulk generation",
-            "Brand voice training",
-            "Priority support",
         ],
     ),
     SubscriptionTier.BUSINESS: PricingTier(

@@ -62,7 +62,7 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
     SubscriptionTier.FREE: TierConfig(
         tier=SubscriptionTier.FREE,
         name="Free",
-        monthly_limit=5,
+        monthly_limit=3,
         daily_limit=2,
         features=[
             "blog_generation",
@@ -74,8 +74,8 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
     ),
     SubscriptionTier.STARTER: TierConfig(
         tier=SubscriptionTier.STARTER,
-        name="Starter",
-        monthly_limit=50,
+        name="Creator",
+        monthly_limit=20,
         daily_limit=10,
         features=[
             "blog_generation",
@@ -83,16 +83,17 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
             "basic_tools",
             "export_formats",
             "research_mode",
+            "brand_voice",
         ],
-        price_monthly=19.0,
-        price_yearly=190.0,
-        description="For individuals getting started with content creation",
+        price_monthly=29.0,
+        price_yearly=290.0,
+        description="For one person publishing in their own voice",
     ),
     SubscriptionTier.PRO: TierConfig(
         tier=SubscriptionTier.PRO,
-        name="Pro",
-        monthly_limit=200,
-        daily_limit=50,
+        name="Team",
+        monthly_limit=60,
+        daily_limit=30,
         features=[
             "blog_generation",
             "book_generation",
@@ -103,9 +104,9 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
             "remix",
             "priority_support",
         ],
-        price_monthly=49.0,
-        price_yearly=490.0,
-        description="For content creators and marketers",
+        price_monthly=99.0,
+        price_yearly=990.0,
+        description="For lean teams publishing in several voices",
     ),
     SubscriptionTier.BUSINESS: TierConfig(
         tier=SubscriptionTier.BUSINESS,

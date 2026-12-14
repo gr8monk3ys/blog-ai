@@ -1,408 +1,501 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-13T13:00:00-07:00",
+  "generatedAt": "2026-11-20T15:19:08.939Z",
   "title": "Design System: Blog AI",
   "extensions": {
     "colorMeta": {
-      "iron-gall": {
+      "ultramarine": {
         "role": "primary",
-        "displayName": "Iron Gall",
-        "canonical": "hsl(224 48% 32%)",
+        "displayName": "Standards Ultramarine",
+        "canonical": "hsl(236 100% 57%)",
         "tonalRamp": [
-          "hsl(224 48% 12%)",
-          "hsl(224 48% 20%)",
-          "hsl(224 48% 32%)",
-          "hsl(224 48% 42%)",
-          "hsl(224 48% 54%)",
-          "hsl(224 48% 66%)",
-          "hsl(224 48% 76%)",
-          "hsl(224 48% 88%)"
+          "#0f123d",
+          "#000880",
+          "#000cb3",
+          "#000fe6",
+          "#2432ff",
+          "#6670ff",
+          "#b3b8ff",
+          "#ebecfa"
         ]
       },
-      "iron-gall-dark": {
+      "ultramarine-deep": {
         "role": "primary",
-        "displayName": "Iron Gall (night)",
-        "canonical": "hsl(224 55% 76%)",
+        "displayName": "Deep Ultramarine",
+        "canonical": "hsl(236 55% 42%)",
         "tonalRamp": [
-          "hsl(224 55% 12%)",
-          "hsl(224 55% 20%)",
-          "hsl(224 55% 32%)",
-          "hsl(224 55% 44%)",
-          "hsl(224 55% 56%)",
-          "hsl(224 55% 66%)",
-          "hsl(224 55% 76%)",
-          "hsl(224 55% 88%)"
+          "#1a1b33",
+          "#1d2163",
+          "#282f8a",
+          "#343cb2",
+          "#555dce",
+          "#888edd",
+          "#c4c7ee",
+          "#eeeff6"
         ]
       },
-      "iron-gall-soft": {
-        "role": "secondary",
-        "displayName": "Iron Gall Soft",
-        "canonical": "hsl(224 35% 42%)",
+      "ultramarine-wash": {
+        "role": "primary",
+        "displayName": "Ultramarine Wash",
+        "canonical": "hsl(236 100% 97%)",
         "tonalRamp": [
-          "hsl(224 35% 14%)",
-          "hsl(224 35% 24%)",
-          "hsl(224 35% 36%)",
-          "hsl(224 35% 42%)",
-          "hsl(224 35% 52%)",
-          "hsl(224 35% 64%)",
-          "hsl(224 35% 78%)",
-          "hsl(224 35% 92%)"
+          "#0f123d",
+          "#000880",
+          "#000cb3",
+          "#000fe6",
+          "#2432ff",
+          "#6670ff",
+          "#b3b8ff",
+          "#ebecfa"
         ]
       },
-      "iron-gall-soft-dark": {
-        "role": "secondary",
-        "displayName": "Iron Gall Soft (night)",
-        "canonical": "hsl(224 35% 36%)",
+      "field": {
+        "role": "primary",
+        "displayName": "The Field",
+        "canonical": "hsl(236 100% 57%)",
         "tonalRamp": [
-          "hsl(224 35% 14%)",
-          "hsl(224 35% 24%)",
-          "hsl(224 35% 36%)",
-          "hsl(224 35% 42%)",
-          "hsl(224 35% 52%)",
-          "hsl(224 35% 64%)",
-          "hsl(224 35% 78%)",
-          "hsl(224 35% 92%)"
+          "#0f123d",
+          "#000880",
+          "#000cb3",
+          "#000fe6",
+          "#2432ff",
+          "#6670ff",
+          "#b3b8ff",
+          "#ebecfa"
         ]
       },
-      "paper": {
+      "field-ink": {
         "role": "neutral",
-        "displayName": "Paper",
-        "canonical": "hsl(38 25% 97%)",
+        "displayName": "Field Ink",
+        "canonical": "hsl(0 0% 100%)",
         "tonalRamp": [
-          "hsl(38 25% 20%)",
-          "hsl(38 25% 35%)",
-          "hsl(38 25% 50%)",
-          "hsl(38 25% 65%)",
-          "hsl(38 25% 80%)",
-          "hsl(38 25% 90%)",
-          "hsl(38 25% 94%)",
-          "hsl(38 25% 97%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "paper-card": {
+      "page-white": {
         "role": "neutral",
-        "displayName": "Paper Card",
-        "canonical": "hsl(38 25% 98%)",
+        "displayName": "Page White",
+        "canonical": "hsl(0 0% 100%)",
         "tonalRamp": [
-          "hsl(38 25% 22%)",
-          "hsl(38 25% 38%)",
-          "hsl(38 25% 54%)",
-          "hsl(38 25% 70%)",
-          "hsl(38 25% 84%)",
-          "hsl(38 25% 92%)",
-          "hsl(38 25% 96%)",
-          "hsl(38 25% 98%)"
-        ]
-      },
-      "paper-tinted": {
-        "role": "neutral",
-        "displayName": "Paper Tinted",
-        "canonical": "hsl(38 18% 92%)",
-        "tonalRamp": [
-          "hsl(38 18% 16%)",
-          "hsl(38 18% 28%)",
-          "hsl(38 18% 40%)",
-          "hsl(38 18% 54%)",
-          "hsl(38 18% 68%)",
-          "hsl(38 18% 80%)",
-          "hsl(38 18% 88%)",
-          "hsl(38 18% 92%)"
-        ]
-      },
-      "paper-warm": {
-        "role": "neutral",
-        "displayName": "Paper Warm",
-        "canonical": "hsl(32 50% 92%)",
-        "tonalRamp": [
-          "hsl(32 50% 18%)",
-          "hsl(32 50% 30%)",
-          "hsl(32 50% 42%)",
-          "hsl(32 50% 54%)",
-          "hsl(32 50% 66%)",
-          "hsl(32 50% 78%)",
-          "hsl(32 50% 86%)",
-          "hsl(32 50% 92%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "hsl(210 15% 12%)",
+        "canonical": "hsl(0 0% 5%)",
         "tonalRamp": [
-          "hsl(210 15% 12%)",
-          "hsl(210 15% 20%)",
-          "hsl(210 15% 28%)",
-          "hsl(210 15% 38%)",
-          "hsl(210 15% 50%)",
-          "hsl(210 15% 64%)",
-          "hsl(210 15% 78%)",
-          "hsl(210 15% 92%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "ink-muted": {
+      "specimen-grey": {
         "role": "neutral",
-        "displayName": "Ink Muted",
-        "canonical": "hsl(215 10% 42%)",
+        "displayName": "Specimen Grey",
+        "canonical": "hsl(0 0% 93%)",
         "tonalRamp": [
-          "hsl(215 10% 14%)",
-          "hsl(215 10% 22%)",
-          "hsl(215 10% 32%)",
-          "hsl(215 10% 42%)",
-          "hsl(215 10% 54%)",
-          "hsl(215 10% 66%)",
-          "hsl(215 10% 80%)",
-          "hsl(215 10% 92%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "caption-grey": {
+        "role": "neutral",
+        "displayName": "Caption Grey",
+        "canonical": "hsl(0 0% 36%)",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
       "hairline": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "hsl(30 18% 86%)",
+        "canonical": "hsl(0 0% 86%)",
         "tonalRamp": [
-          "hsl(30 18% 16%)",
-          "hsl(30 18% 28%)",
-          "hsl(30 18% 40%)",
-          "hsl(30 18% 52%)",
-          "hsl(30 18% 64%)",
-          "hsl(30 18% 76%)",
-          "hsl(30 18% 86%)",
-          "hsl(30 18% 94%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "night": {
+      "input-edge": {
         "role": "neutral",
-        "displayName": "Night",
-        "canonical": "hsl(220 15% 8%)",
+        "displayName": "Input Edge",
+        "canonical": "hsl(0 0% 46%)",
         "tonalRamp": [
-          "hsl(220 15% 8%)",
-          "hsl(220 15% 12%)",
-          "hsl(220 15% 18%)",
-          "hsl(220 15% 26%)",
-          "hsl(220 15% 38%)",
-          "hsl(220 15% 52%)",
-          "hsl(220 15% 70%)",
-          "hsl(220 15% 90%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "night-card": {
+      "scrim": {
         "role": "neutral",
-        "displayName": "Night Card",
-        "canonical": "hsl(220 15% 10%)",
+        "displayName": "Scrim",
+        "canonical": "hsl(0 0% 4%)",
         "tonalRamp": [
-          "hsl(220 15% 10%)",
-          "hsl(220 15% 14%)",
-          "hsl(220 15% 20%)",
-          "hsl(220 15% 28%)",
-          "hsl(220 15% 40%)",
-          "hsl(220 15% 54%)",
-          "hsl(220 15% 72%)",
-          "hsl(220 15% 90%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "night-tinted": {
-        "role": "neutral",
-        "displayName": "Night Tinted",
-        "canonical": "hsl(220 10% 16%)",
+      "destructive": {
+        "role": "status",
+        "displayName": "Destructive",
+        "canonical": "hsl(0 72% 38%)",
         "tonalRamp": [
-          "hsl(220 10% 16%)",
-          "hsl(220 10% 22%)",
-          "hsl(220 10% 30%)",
-          "hsl(220 10% 40%)",
-          "hsl(220 10% 52%)",
-          "hsl(220 10% 64%)",
-          "hsl(220 10% 78%)",
-          "hsl(220 10% 92%)"
+          "#371616",
+          "#6e1212",
+          "#9a1919",
+          "#c52020",
+          "#e04242",
+          "#ea7b7b",
+          "#f4bdbd",
+          "#f8eded"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Success",
+        "canonical": "hsl(142 76% 26%)",
+        "tonalRamp": [
+          "#153822",
+          "#0f7033",
+          "#159d47",
+          "#1cca5b",
+          "#3ee57b",
+          "#78eda3",
+          "#bcf6d1",
+          "#ecf8f1"
+        ]
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "hsl(38 92% 30%)",
+        "tonalRamp": [
+          "#3b2c11",
+          "#7a4f05",
+          "#ab6f07",
+          "#dc8f09",
+          "#f6ac2c",
+          "#f9c56c",
+          "#fce2b6",
+          "#f9f4eb"
+        ]
+      },
+      "info": {
+        "role": "status",
+        "displayName": "Info",
+        "canonical": "hsl(217 91% 40%)",
+        "tonalRamp": [
+          "#11213b",
+          "#06327a",
+          "#0846aa",
+          "#0a5adb",
+          "#2e7af5",
+          "#6da2f8",
+          "#b6d1fc",
+          "#ebf1f9"
+        ]
+      },
+      "night-page": {
+        "role": "neutral",
+        "displayName": "Night Page",
+        "canonical": "hsl(0 0% 5%)",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
       "night-ink": {
         "role": "neutral",
         "displayName": "Night Ink",
-        "canonical": "hsl(0 0% 98%)",
+        "canonical": "hsl(0 0% 96%)",
         "tonalRamp": [
-          "hsl(0 0% 10%)",
-          "hsl(0 0% 25%)",
-          "hsl(0 0% 40%)",
-          "hsl(0 0% 55%)",
-          "hsl(0 0% 70%)",
-          "hsl(0 0% 82%)",
-          "hsl(0 0% 92%)",
-          "hsl(0 0% 98%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "night-ink-muted": {
+      "night-card": {
         "role": "neutral",
-        "displayName": "Night Ink Muted",
-        "canonical": "hsl(220 10% 70%)",
+        "displayName": "Night Card",
+        "canonical": "hsl(0 0% 8%)",
         "tonalRamp": [
-          "hsl(220 10% 14%)",
-          "hsl(220 10% 24%)",
-          "hsl(220 10% 34%)",
-          "hsl(220 10% 46%)",
-          "hsl(220 10% 58%)",
-          "hsl(220 10% 70%)",
-          "hsl(220 10% 82%)",
-          "hsl(220 10% 94%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "night-ultramarine": {
+        "role": "primary",
+        "displayName": "Night Ultramarine",
+        "canonical": "hsl(236 100% 78%)",
+        "tonalRamp": [
+          "#0f123d",
+          "#000880",
+          "#000cb3",
+          "#000fe6",
+          "#2432ff",
+          "#6670ff",
+          "#b3b8ff",
+          "#ebecfa"
+        ]
+      },
+      "night-ultramarine-deep": {
+        "role": "primary",
+        "displayName": "Night Deep Ultramarine",
+        "canonical": "hsl(236 45% 36%)",
+        "tonalRamp": [
+          "#1c1d31",
+          "#23275c",
+          "#313681",
+          "#3f46a6",
+          "#6067c3",
+          "#9095d5",
+          "#c8caea",
+          "#efeff6"
+        ]
+      },
+      "night-specimen": {
+        "role": "neutral",
+        "displayName": "Night Specimen",
+        "canonical": "hsl(0 0% 13%)",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "night-caption": {
+        "role": "neutral",
+        "displayName": "Night Caption",
+        "canonical": "hsl(0 0% 70%)",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
       "night-hairline": {
         "role": "neutral",
         "displayName": "Night Hairline",
-        "canonical": "hsl(220 10% 18%)",
+        "canonical": "hsl(0 0% 20%)",
         "tonalRamp": [
-          "hsl(220 10% 18%)",
-          "hsl(220 10% 24%)",
-          "hsl(220 10% 32%)",
-          "hsl(220 10% 42%)",
-          "hsl(220 10% 54%)",
-          "hsl(220 10% 66%)",
-          "hsl(220 10% 80%)",
-          "hsl(220 10% 92%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "signal-error": {
-        "role": "semantic",
-        "displayName": "Error",
-        "canonical": "hsl(0 72% 38%)",
+      "night-input-edge": {
+        "role": "neutral",
+        "displayName": "Night Input Edge",
+        "canonical": "hsl(0 0% 52%)",
         "tonalRamp": [
-          "hsl(0 72% 14%)",
-          "hsl(0 72% 24%)",
-          "hsl(0 72% 38%)",
-          "hsl(0 72% 48%)",
-          "hsl(0 72% 58%)",
-          "hsl(0 70% 70%)",
-          "hsl(0 70% 82%)",
-          "hsl(0 70% 94%)"
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#919191",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "signal-success": {
-        "role": "semantic",
-        "displayName": "Success",
-        "canonical": "hsl(142 76% 26%)",
+      "night-wash": {
+        "role": "primary",
+        "displayName": "Night Wash",
+        "canonical": "hsl(236 40% 16%)",
         "tonalRamp": [
-          "hsl(142 76% 10%)",
-          "hsl(142 76% 18%)",
-          "hsl(142 76% 26%)",
-          "hsl(142 74% 34%)",
-          "hsl(142 71% 45%)",
-          "hsl(142 71% 58%)",
-          "hsl(142 71% 74%)",
-          "hsl(142 71% 92%)"
-        ]
-      },
-      "signal-warning": {
-        "role": "semantic",
-        "displayName": "Warning",
-        "canonical": "hsl(38 92% 30%)",
-        "tonalRamp": [
-          "hsl(38 92% 12%)",
-          "hsl(38 92% 20%)",
-          "hsl(38 92% 30%)",
-          "hsl(38 92% 40%)",
-          "hsl(38 92% 50%)",
-          "hsl(38 92% 62%)",
-          "hsl(38 92% 76%)",
-          "hsl(38 92% 92%)"
-        ]
-      },
-      "signal-info": {
-        "role": "semantic",
-        "displayName": "Info",
-        "canonical": "hsl(217 91% 40%)",
-        "tonalRamp": [
-          "hsl(217 91% 14%)",
-          "hsl(217 91% 24%)",
-          "hsl(217 91% 32%)",
-          "hsl(217 91% 40%)",
-          "hsl(217 91% 52%)",
-          "hsl(217 91% 65%)",
-          "hsl(217 91% 80%)",
-          "hsl(217 91% 94%)"
+          "#1d1e2f",
+          "#262a59",
+          "#363a7d",
+          "#454ba1",
+          "#656bbd",
+          "#9498d1",
+          "#c9cbe8",
+          "#eff0f5"
         ]
       }
     },
     "typographyMeta": {
+      "numeral-opening": {
+        "displayName": "Opening numeral",
+        "purpose": "The first chapter number on a page (1.0 home, 5.0 pricing), ultramarine, above the h1."
+      },
+      "numeral-chapter": {
+        "displayName": "Chapter numeral",
+        "purpose": "The numeral in every ruled chapter head, ultramarine, columns 1-3."
+      },
       "display": {
         "displayName": "Display",
-        "purpose": "The home masthead and nothing else. Fraunces 720, oldstyle numerals (text-display)."
+        "purpose": "The h1 and the closing-band headline (text-display)."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "One per page (text-page-title)."
+        "purpose": "Chapter titles and plan names (text-page-title)."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Section headings (text-section-title)."
+        "purpose": "Measure names, procedure stages, field panel heading (text-section-title)."
       },
       "card-title": {
-        "displayName": "Card Title",
-        "purpose": "A post's title on a draft sheet or row, a dialog title (text-card-title). A subsection step exists at 1.075rem / 560 (text-subsection)."
+        "displayName": "Card title",
+        "purpose": "FAQ questions, tier names (text-card-title)."
+      },
+      "subsection": {
+        "displayName": "Subsection",
+        "purpose": "Minor heads (text-subsection)."
+      },
+      "figure-score": {
+        "displayName": "Score figure",
+        "purpose": "The voice-check score, tabular, data-voice=\"display\"."
+      },
+      "figure-price": {
+        "displayName": "Price figure",
+        "purpose": "Plan prices, tabular, data-voice=\"display\"."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Reading text. Lead paragraphs use 1.125rem with text-pretty; descriptions 0.875-1rem in Ink Muted."
+        "purpose": "Running text, 48-60ch."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "The wall label (label-mono): kickers, dates, word counts, the catalogue line under a draft sheet, footer column heads, pricing figures. Uppercase, tracked, tabular numerals, Ink Muted."
+        "purpose": "Uppercase tracked spec line (label-mono): section references, captions, counts, Pass/Off marks."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code and data only."
       }
     },
-    "shadows": [
-      {
-        "name": "header-sheet",
-        "value": "0 8px 30px rgba(0,0,0,0.08)",
-        "purpose": "The sticky header only, so it reads as a separate sheet when content scrolls under it. One of the two sanctioned shadows."
-      },
-      {
-        "name": "cta-ledge",
-        "value": "0 1px 0 hsl(var(--primary) / 0.25)",
-        "purpose": "The primary button (cta-primary) only: a 1px ledge beneath its border so the one filled button feels pressed onto the page. Removed when disabled. No other content surface carries a shadow at rest or on hover."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
         "name": "duration-fast",
         "value": "150ms",
-        "purpose": "Button, field and link colour/border transitions (--duration-fast)."
+        "purpose": "Colour transitions on buttons and fields."
       },
       {
         "name": "duration-default",
         "value": "200ms",
-        "purpose": "Tailwind default transition duration; plate border warming (--duration-default)."
+        "purpose": "Default Tailwind transition duration."
       },
       {
         "name": "duration-slow",
         "value": "300ms",
-        "purpose": "Slow state changes (--duration-slow)."
+        "purpose": "Slow transitions."
       },
       {
-        "name": "ease-standard",
-        "value": "ease",
-        "purpose": "Every hover and focus transition on the notebook utilities."
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The link underline drawn in from the left (240ms)."
       },
       {
-        "name": "cta-press",
-        "value": "transform 100ms ease; translateY(1px) on :active",
-        "purpose": "Primary and secondary buttons press one pixel down."
+        "name": "manual-rule",
+        "value": "animation-timeline: view(); range entry 0% cover 30%",
+        "purpose": "Chapter head rule fades in."
       },
       {
-        "name": "ink-underline",
-        "value": "transform 240ms cubic-bezier(0.16, 1, 0.3, 1); scaleX(0) to scaleX(1) from the left",
-        "purpose": "A link's underline scored in under the cursor or focus ring. The site's only authored motion; none under prefers-reduced-motion."
+        "name": "manual-numeral",
+        "value": "animation-timeline: view(); range entry 10% cover 35%",
+        "purpose": "Chapter numeral rises behind a clip."
       },
       {
-        "name": "pulse-soft",
-        "value": "2s ease-in-out infinite; opacity 1 to 0.5",
-        "purpose": "Soft loading pulse."
+        "name": "manual-wipe",
+        "value": "animation-timeline: view(); range entry 0% entry 90%",
+        "purpose": "Ruled rows wipe in left to right."
       },
       {
-        "name": "reduced-motion",
-        "value": "animation-duration and transition-duration 0.01ms; loaders (animate-pulse, animate-spin) slow to 3s instead of stopping",
-        "purpose": "prefers-reduced-motion policy. 0.01ms rather than 0s so transitionend still fires."
+        "name": "manual-spine",
+        "value": "animation-timeline: view(); range cover 10% cover 70%",
+        "purpose": "3px ultramarine spine drawn down the procedure."
       },
       {
-        "name": "dialog-toast",
-        "value": "200-300ms opacity (and 95%->100% scale) via Headless UI Transition / framer-motion",
-        "purpose": "A dialog or a toast arriving. The interface, not content."
+        "name": "manual-rise",
+        "value": "animation-timeline: view(); range entry 0% entry 80%",
+        "purpose": "Closing field rises from its bottom edge."
+      },
+      {
+        "name": "score-count-up",
+        "value": "900ms, 1 - 2^(-10t)",
+        "purpose": "Voice-check score counts up; instant under reduced motion."
       }
     ],
     "breakpoints": [
@@ -419,7 +512,7 @@
         "value": "1024px"
       },
       {
-        "name": "xl",
+        "name": "container",
         "value": "1280px"
       }
     ]
@@ -429,168 +522,133 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one filled button per view (cta-primary). Iron Gall fill, white text, a 1px border of Iron Gall at 42%, the 1px ledge. Hover brightens 8%; active presses 1px down.",
-      "html": "<button class=\"ds-btn-primary\">Generate draft</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: 0.875rem; background-color: hsl(var(--primary, 224 48% 32%)); color: hsl(var(--primary-foreground, 0 0% 100%)); border: 1px solid hsl(var(--primary, 224 48% 32%) / 0.42); box-shadow: 0 1px 0 hsl(var(--primary, 224 48% 32%) / 0.25); font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: filter 150ms ease, transform 100ms ease; } .ds-btn-primary:hover { filter: brightness(1.08); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid hsl(var(--primary, 224 48% 32%)); outline-offset: 2px; } .ds-btn-primary:disabled { background-color: hsl(var(--muted, 38 18% 92%)); color: hsl(var(--muted-foreground, 215 10% 42%)); border-color: hsl(var(--border, 30 18% 86%)); box-shadow: none; filter: none; opacity: .6; pointer-events: none; }"
+      "description": "cta-primary: the one filled button per view; ultramarine block that inks to black.",
+      "html": "<button class=\"ds-btn-primary\">Start free — 3 posts</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 28px; font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; font-size: 1rem; font-weight: 650; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border: 1px solid hsl(var(--primary)); border-radius: 0; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; } .ds-btn-primary:hover { background: hsl(var(--foreground)); border-color: hsl(var(--foreground)); color: hsl(var(--background)); } .ds-btn-primary:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Every other button (cta-secondary; the outline, secondary and destructive variants). Paper Card fill, hairline, Ink text; hover tints the fill to Iron Gall at 5%, warms the border to 45% and the text to Iron Gall. Never lifts.",
-      "html": "<button class=\"ds-btn-secondary\">Open brand voice</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: 0.875rem; color: hsl(var(--foreground, 210 15% 12%)); background: hsl(var(--card, 38 25% 98%)); border: 1px solid hsl(var(--border, 30 18% 86%)); font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 100ms ease; } .ds-btn-secondary:hover { color: hsl(var(--primary, 224 48% 32%)); border-color: hsl(var(--primary, 224 48% 32%) / 0.45); background: hsl(var(--primary, 224 48% 32%) / 0.05); } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid hsl(var(--primary, 224 48% 32%)); outline-offset: 2px; } .ds-btn-secondary:disabled { color: hsl(var(--muted-foreground, 215 10% 42%)); border-color: hsl(var(--border, 30 18% 86%)); background: hsl(var(--card, 38 25% 98%)); opacity: .6; pointer-events: none; }"
+      "description": "cta-secondary: 1px ink keyline; hover fills ink.",
+      "html": "<button class=\"ds-btn-secondary\">See plans</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 28px; font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; font-size: 1rem; font-weight: 650; background: transparent; color: hsl(var(--foreground)); border: 1px solid hsl(var(--foreground)); border-radius: 0; transition: background-color 150ms ease, color 150ms ease, transform 100ms ease; } .ds-btn-secondary:hover { background: hsl(var(--foreground)); color: hsl(var(--background)); } .ds-btn-secondary:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; } .ds-btn-secondary:active { transform: translateY(1px); }"
     },
     {
-      "name": "Ghost Button",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Transparent until hovered, then Paper Card with a hairline and Iron Gall text. Toolbar and icon actions.",
-      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: 0.875rem; border: 1px solid transparent; background: transparent; color: hsl(var(--foreground, 210 15% 12%)); font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; } .ds-btn-ghost:hover { border-color: hsl(var(--border, 30 18% 86%)); background: hsl(var(--card, 38 25% 98%)); color: hsl(var(--primary, 224 48% 32%)); } .ds-btn-ghost:focus-visible { outline: 2px solid hsl(var(--primary, 224 48% 32%)); outline-offset: 2px; }"
+      "name": "Field Panel with Button",
+      "kind": "card",
+      "refersTo": "field-panel",
+      "description": "The ultramarine field owning a region, with the white block button used on it.",
+      "html": "<div class=\"ds-field\"><h2 class=\"ds-field-title\">1.1&ensp;Check a draft against your voice</h2><p class=\"ds-field-lead\">Free, no account.</p><button class=\"ds-btn-field\">Score the draft</button></div>",
+      "css": ".ds-field { background: hsl(var(--field)); color: hsl(var(--field-foreground)); padding: 32px; border-radius: 0; font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; } .ds-field-title { margin: 0; font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif; font-size: 2rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; } .ds-field-lead { margin: 12px 0 24px; opacity: 0.85; } .ds-btn-field { display: inline-flex; align-items: center; height: 48px; padding: 0 24px; border: 0; border-radius: 0; background: hsl(var(--field-foreground)); color: hsl(var(--field)); font: inherit; font-weight: 600; transition: background-color 150ms ease, color 150ms ease; } .ds-btn-field:hover { background: hsl(var(--foreground)); color: hsl(var(--background)); } .ds-btn-field:focus-visible { outline: 2px solid hsl(var(--field-foreground)); outline-offset: 2px; }"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input-field",
-      "description": "Field (input-field; components/ui/Input.tsx, Textarea.tsx, Select.tsx): Paper Card fill, hairline, 8px radius, 40px tall. Focus warms the border to Iron Gall at 50% plus the global outline; invalid fields take an Error border.",
-      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Working title\" />",
-      "css": ".ds-input { display: flex; width: 100%; max-width: 320px; height: 40px; padding: 8px 12px; border-radius: 0.5rem; background: hsl(var(--card, 38 25% 98%)); border: 1px solid hsl(var(--input, 30 18% 86%)); color: hsl(var(--foreground, 210 15% 12%)); font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; transition: border-color 150ms ease; } .ds-input::placeholder { color: hsl(var(--muted-foreground, 215 10% 42%) / 0.8); } .ds-input:focus { border-color: hsl(var(--primary, 224 48% 32%) / 0.5); } .ds-input:focus-visible { outline: 2px solid hsl(var(--primary, 224 48% 32%)); outline-offset: 2px; } .ds-input[aria-invalid=\"true\"] { border-color: hsl(var(--destructive, 0 72% 38%)); } .ds-input:disabled { opacity: .5; cursor: not-allowed; }"
+      "description": "input-field: white fill, Input Edge border, square.",
+      "html": "<input class=\"ds-input\" placeholder=\"Brand name\" />",
+      "css": ".ds-input { height: 44px; padding: 10px 12px; font: inherit; background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--input)); border-radius: 0; transition: border-color 150ms ease; } .ds-input::placeholder { color: hsl(var(--muted-foreground) / 0.8); } .ds-input:focus { border-color: hsl(var(--primary) / 0.5); } .ds-input:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; } .ds-input[aria-invalid=\"true\"] { border-color: hsl(var(--destructive)); }"
     },
     {
-      "name": "Chip / Badge",
-      "kind": "chip",
-      "refersTo": "badge-outline",
-      "description": "Fully round, 12px by 4px padding, 0.75rem semibold. The house chip is the outline: Paper Card with a hairline, Ink text, Iron Gall on hover. The filled badge is Iron Gall and reserved for a single status or count.",
-      "html": "<span class=\"ds-chip\">SEO</span> <span class=\"ds-chip ds-chip--filled\">PRO</span>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 9999px; border: 1px solid hsl(var(--border, 30 18% 86%)); background: hsl(var(--card, 38 25% 98%)); color: hsl(var(--foreground, 210 15% 12%)); font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 600; transition: color 200ms ease; } .ds-chip:hover { color: hsl(var(--primary, 224 48% 32%)); } .ds-chip--filled { border-color: transparent; background: hsl(var(--primary, 224 48% 32%)); color: hsl(var(--primary-foreground, 0 0% 100%)); } .ds-chip--filled:hover { color: hsl(var(--primary-foreground, 0 0% 100%)); }"
-    },
-    {
-      "name": "Card",
-      "kind": "card",
-      "refersTo": "card",
-      "description": "Paper Card on Paper, 1px hairline, 18px radius, 24px padding, no shadow. Title in Fraunces at Card Title; description in Ink Muted. Most text-led lists (history, templates, tools) are hairline-divided rows rather than cards.",
-      "html": "<div class=\"ds-card\"><p class=\"ds-card__label\">Template</p><h3 class=\"ds-card__title\">Product launch announcement</h3><p class=\"ds-card__desc\">A short, confident post for a new feature, in the brand voice.</p></div>",
-      "css": ".ds-card { display: flex; flex-direction: column; gap: 6px; width: 320px; padding: 24px; border-radius: 1.125rem; border: 1px solid hsl(var(--border, 30 18% 86%)); background: hsl(var(--card, 38 25% 98%)); color: hsl(var(--card-foreground, 210 15% 12%)); font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; } .ds-card__label { margin: 0; font-family: var(--font-mono, 'IBM Plex Mono'), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: hsl(var(--muted-foreground, 215 10% 42%)); font-feature-settings: 'tnum' 1; } .ds-card__title { margin: 0; font-family: var(--font-display, Fraunces), ui-serif, Georgia, serif; font-optical-sizing: auto; font-size: 1.25rem; font-weight: 620; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; } .ds-card__desc { margin: 0; font-size: 0.875rem; line-height: 1.65; color: hsl(var(--muted-foreground, 215 10% 42%)); }"
-    },
-    {
-      "name": "Wall Label",
-      "kind": "custom",
-      "refersTo": "wall-label",
-      "description": "The label-mono utility: IBM Plex Mono 500 at 0.72rem, 0.16em tracking, uppercase, tabular numerals, Ink Muted. The placard beside every piece of metadata; label-link adds the 24px (44px on touch) tap floor.",
-      "html": "<p class=\"ds-label\">1,240 words &middot; conversational &middot; 13 Oct</p> <a class=\"ds-label ds-label--link\" href=\"#\">View all</a>",
-      "css": ".ds-label { margin: 0; font-family: var(--font-mono, 'IBM Plex Mono'), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; line-height: 1.4; color: hsl(var(--muted-foreground, 215 10% 42%)); font-feature-settings: 'tnum' 1; } .ds-label--link { display: inline-flex; align-items: center; min-height: 1.5rem; min-width: 1.5rem; text-decoration: none; transition: color 150ms ease; } .ds-label--link:hover, .ds-label--link:focus-visible { color: hsl(var(--primary, 224 48% 32%)); } .ds-label--link:focus-visible { outline: 2px solid hsl(var(--primary, 224 48% 32%)); outline-offset: 2px; } @media (max-width: 767px), (hover: none) and (pointer: coarse) { .ds-label--link { min-height: 2.75rem; } }"
-    },
-    {
-      "name": "Draft Sheet",
-      "kind": "custom",
-      "refersTo": "draft-sheet",
-      "description": "The signature object: a square-cornered 3:4 plate with a 1px hairline on tinted paper (the plate utility; components/ui/Plate.tsx), a post or book preview pasted onto the page. Below it, outside the image: the title in Fraunces at Card Title, then one mono catalogue line. Hover: the title turns Iron Gall and the sheet border warms. No scale, no scrim, no rounding.",
-      "html": "<a class=\"ds-plate-entry\" href=\"#\"><div class=\"ds-plate\"><span class=\"ds-plate__initial\">¶</span><span class=\"ds-plate__slug\">draft · 1,240 words</span></div><h3 class=\"ds-plate__name\">Why brand voice beats prompt tricks</h3><p class=\"ds-plate__line\">conversational &middot; seo &middot; 13 Oct</p></a>",
-      "css": ".ds-plate-entry { display: flex; flex-direction: column; gap: 8px; width: 200px; color: hsl(var(--foreground, 210 15% 12%)); text-decoration: none; font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; } .ds-plate { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; border: 1px solid hsl(var(--border, 30 18% 86%)); border-radius: 0; background: hsl(var(--muted, 38 18% 92%)); overflow: hidden; transition: border-color 200ms ease; } .ds-plate__initial { font-family: var(--font-display, Fraunces), ui-serif, Georgia, serif; font-optical-sizing: auto; font-size: 4rem; font-weight: 650; color: hsl(var(--primary, 224 48% 32%)); } .ds-plate__slug { position: absolute; left: 12px; right: 12px; bottom: 10px; font-family: var(--font-mono, 'IBM Plex Mono'), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: hsl(var(--muted-foreground, 215 10% 42%)); } .ds-plate__name { margin: 0; font-family: var(--font-display, Fraunces), ui-serif, Georgia, serif; font-optical-sizing: auto; font-size: 1.25rem; font-weight: 620; line-height: 1.2; letter-spacing: -0.02em; transition: color 150ms ease; } .ds-plate__line { margin: 0; font-family: var(--font-mono, 'IBM Plex Mono'), ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: hsl(var(--muted-foreground, 215 10% 42%)); font-feature-settings: 'tnum' 1; } .ds-plate-entry:hover .ds-plate__name { color: hsl(var(--primary, 224 48% 32%)); } .ds-plate-entry:hover .ds-plate { border-color: hsl(var(--primary, 224 48% 32%) / 0.45); } .ds-plate-entry:focus-visible { outline: 2px solid hsl(var(--primary, 224 48% 32%)); outline-offset: 2px; }"
-    },
-    {
-      "name": "Header",
+      "name": "Running Head",
       "kind": "nav",
-      "refersTo": "wall-label",
-      "description": "The site header: sticky, 64px, 90% paper with a 12px blur, a 40% hairline beneath and the one structural shadow; <Logo> at the left, nav links in body sans with the ink underline, the sign-in button as the header cta-primary.",
-      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-brand__mark\"></span><span class=\"ds-wordmark\">Blog <span class=\"ds-wordmark__ai\">AI</span></span></a><nav class=\"ds-nav\"><a class=\"ds-nav__link\" href=\"#\">Pricing</a><a class=\"ds-nav__link\" href=\"#\">Blog</a><a class=\"ds-nav__link\" href=\"#\">Tools</a></nav></header>",
-      "css": ".ds-header { position: sticky; top: 0; display: flex; align-items: center; gap: 40px; height: 64px; padding: 0 24px; border-bottom: 1px solid hsl(var(--border, 30 18% 86%)); background: hsl(var(--background, 38 25% 97%) / 0.9); backdrop-filter: blur(12px); box-shadow: 0 8px 30px rgba(0,0,0,0.08); font-family: var(--font-body, 'Instrument Sans'), ui-sans-serif, system-ui, sans-serif; } .ds-brand { display: flex; align-items: center; gap: 10px; color: hsl(var(--foreground, 210 15% 12%)); text-decoration: none; } .ds-brand__mark { width: 12px; height: 12px; background: hsl(var(--primary, 224 48% 32%)); } .ds-wordmark { font-family: var(--font-display, Fraunces), ui-serif, Georgia, serif; font-optical-sizing: auto; font-size: 1.125rem; font-weight: 650; letter-spacing: -0.02em; } .ds-nav { display: flex; gap: 24px; } .ds-nav__link { position: relative; font-size: 0.875rem; font-weight: 500; color: hsl(var(--foreground, 210 15% 12%)); text-decoration: none; transition: color 150ms ease; } .ds-nav__link::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% + 0.62em); height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-nav__link:hover { color: hsl(var(--primary, 224 48% 32%)); } .ds-nav__link:hover::after, .ds-nav__link:focus-visible::after { transform: scaleX(1); } .ds-nav__link:focus-visible { outline: 2px solid hsl(var(--primary, 224 48% 32%)); outline-offset: 2px; } @media (prefers-reduced-motion: reduce) { .ds-nav__link::after { transition: none; } } .ds-wordmark__ai { color: hsl(var(--primary, 224 48% 32%)); }"
+      "refersTo": "running-head",
+      "description": "header-sheet: solid page band, 2px ink rule beneath, chapter-numbered links.",
+      "html": "<header class=\"ds-head\"><span class=\"ds-wordmark\">Blog <b>AI</b></span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">1.0 Check</a><a href=\"#\">2.0 Standard</a><a href=\"#\">3.0 Procedure</a></nav><a class=\"ds-head-cta\" href=\"#\">Start free</a></header>",
+      "css": ".ds-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; padding: 0 32px; background: hsl(var(--background)); color: hsl(var(--foreground)); border-bottom: 2px solid hsl(var(--foreground)); font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; } .ds-wordmark { font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.025em; } .ds-wordmark b { color: hsl(var(--primary)); font-weight: 800; } .ds-nav { display: flex; gap: 28px; } .ds-nav a { position: relative; color: hsl(var(--foreground)); text-decoration: none; font-size: 0.875rem; } .ds-nav a::after { content: ''; position: absolute; inset-inline: 0; top: calc(50% + 0.62em); height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-nav a:hover { color: hsl(var(--primary)); } .ds-nav a:hover::after, .ds-nav a:focus-visible::after, .ds-nav a[aria-current=\"page\"]::after { transform: scaleX(1); } .ds-head-cta { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 650; font-size: 0.875rem; text-decoration: none; } .ds-head-cta:hover { background: hsl(var(--foreground)); color: hsl(var(--background)); }"
     },
     {
-      "name": "Brand Mark",
+      "name": "Chapter Head",
       "kind": "custom",
-      "refersTo": "brand-mark",
-      "description": "The paragraph mark: a square Iron Gall plate with a pilcrow (¶) cut out of it in paper, one evenodd path so the ¶ is a true hole. Beside it the wordmark in Fraunces 700, Ink, with AI in Iron Gall; the mark is as tall as the wordmark capitals, 12px apart. No border, gradient, shadow or rotation. Minimum 16px for the mark, 96px for a lockup; clear space is the pilcrow bowl.",
-      "html": "<a class=\"ds-logo\" href=\"#\" aria-label=\"Blog AI\"><svg class=\"ds-logo__mark\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M0 0H24V24H0ZM9.6 3.2H18.8V5.6H16.8V20.8H14.4V5.6H12.6V20.8H10.2V13.8H9.6C6.7 13.8 4.4 11.4 4.4 8.5C4.4 5.6 6.7 3.2 9.6 3.2Z\"/></svg><span class=\"ds-logo__wordmark\">Blog <span class=\"ds-logo__ai\">AI</span></span></a>",
-      "css": ".ds-logo { display: inline-flex; align-items: center; gap: 12px; color: hsl(var(--foreground, 210 15% 12%)); text-decoration: none; } .ds-logo__mark { width: 24px; height: 24px; flex-shrink: 0; color: hsl(var(--primary, 224 48% 32%)); } .ds-logo__wordmark { font-family: var(--font-display, Fraunces), ui-serif, Georgia, serif; font-optical-sizing: auto; font-size: 34.29px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; } .ds-logo__ai { color: hsl(var(--primary, 224 48% 32%)); }"
+      "description": "The Chapter Rule: 2px rule, ultramarine numeral in cols 1-3, title in 4-12.",
+      "html": "<header class=\"ds-chapter\"><p class=\"ds-chapter-num\">2.0</p><h2 class=\"ds-chapter-title\">Your voice, measured from your own samples</h2></header>",
+      "css": ".ds-chapter { display: grid; grid-template-columns: 1fr 3fr; gap: 24px; border-top: 2px solid hsl(var(--foreground)); padding-top: 16px; font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif; } .ds-chapter-num { margin: 0; color: hsl(var(--primary)); font-size: clamp(4rem, 11vw, 9rem); font-weight: 800; line-height: 0.8; letter-spacing: -0.05em; } .ds-chapter-title { margin: 0; color: hsl(var(--foreground)); font-size: clamp(1.9rem, 3.6vw, 3.25rem); font-weight: 750; line-height: 1.04; letter-spacing: -0.03em; }"
+    },
+    {
+      "name": "Do/Don't Table",
+      "kind": "custom",
+      "description": "Voice rules as a table; the Don't column struck through in ultramarine.",
+      "html": "<table class=\"ds-dodont\"><caption>1.0.1&ensp;What the standard covers</caption><thead><tr><th>Do</th><th>Don’t</th></tr></thead><tbody><tr><td>Your words, your sentence rhythm</td><td class=\"ds-dont\">The same filler every AI writes</td></tr><tr><td>A score before you publish</td><td class=\"ds-dont\">Guessing whether it sounds like you</td></tr></tbody></table>",
+      "css": ".ds-dodont { width: 100%; border-collapse: collapse; text-align: left; font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; color: hsl(var(--foreground)); } .ds-dodont caption { text-align: left; padding-bottom: 8px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: hsl(var(--muted-foreground)); } .ds-dodont thead tr { border-top: 2px solid hsl(var(--foreground)); border-bottom: 2px solid hsl(var(--foreground)); } .ds-dodont th { padding: 8px 16px 8px 0; font-weight: 600; } .ds-dodont td { padding: 12px 16px 12px 0; border-bottom: 1px solid hsl(var(--border)); vertical-align: top; } .ds-dont { color: hsl(var(--muted-foreground)); text-decoration: line-through; text-decoration-color: hsl(var(--primary)); text-decoration-thickness: 2px; }"
+    },
+    {
+      "name": "Spec Row",
+      "kind": "custom",
+      "description": "A fact on a rule: reference caption, name, value, mark.",
+      "html": "<dl class=\"ds-spec\"><div><dt>Tone<span>how confident, warm, formal or playful it reads</span></dt><dd class=\"ds-spec-v\">84</dd><dd class=\"ds-spec-m\">Pass</dd></div><div><dt>Vocabulary<span>word length, range and the words you reach for</span></dt><dd class=\"ds-spec-v\">61</dd><dd class=\"ds-spec-m\">Off</dd></div></dl>",
+      "css": ".ds-spec { margin: 0; border-top: 1px solid hsl(var(--foreground)); font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; color: hsl(var(--foreground)); } .ds-spec > div { display: grid; grid-template-columns: 1fr auto 3rem; align-items: baseline; gap: 16px; padding: 12px 0; border-bottom: 1px solid hsl(var(--border)); } .ds-spec dt { font-weight: 600; } .ds-spec dt span { display: block; font-weight: 400; font-size: 0.875rem; color: hsl(var(--muted-foreground)); } .ds-spec dd { margin: 0; } .ds-spec-v { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; } .ds-spec-m { text-align: right; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }"
     }
   ],
   "narrative": {
-    "northStar": "The Manuscript",
-    "overview": "Blog AI is a manuscript in progress. Every post, book and template is a sheet of paper pasted into a working notebook: a square draft sheet, a title in serif, a catalogue line in mono underneath (words · tone · date). Every generated draft is the next page, and the only saturated thing on any page is the ink the editor marks it with.\n\nThe notebook is the same stationery as lscaturchio.xyz and InfiniStar, by design: warm off-white paper with a near-invisible grain, structure drawn with hairlines and space rather than boxes, a serif with personality for what the site says, a plain sans for what the reader reads, and a monospace label beside every piece of metadata. What tells the three notebooks apart is the pen. The personal site writes in forest green, InfiniStar in mulberry; Blog AI writes in Iron Gall, the blue-black ink that manuscripts were actually written in — the editor's pen on the draft.\n\nWhat Blog AI keeps that the sibling sites do not have: the draft sheet as the recurring unit of the work, hairline-divided rows for history, templates and tools, and a working surface of forms, generators and settings that the notebook language extends to.\n\nThe system deliberately is not three things. It is not the amber-on-cream SaaS it replaced: no body gradient, no radial orbs behind the hero, no glass cards, no glow or lift shadows, no sparkle pill, no sections that fade in as you scroll. It is not landing-page chrome: no three-column feature tiles, no badge pills as decoration. And it is not a palette: every Tailwind hue that used to be reached for directly is being driven to zero by a ratchet, and colour arrives through the tokens.",
+    "northStar": "The Brand Standards Manual",
+    "overview": "Blog AI is drawn as a corporate identity standards manual: the document a company writes once so every later piece of work can be checked against it. That is the product's job, so it is also the page's form. White pages, near-black type, and one ultramarine that either marks a single word or action, or owns an entire region outright. Specimen grey holds the recessed blocks. Nothing else carries colour.\n\nThe manual is numbered, and the numbering is its navigation. Chapters run 1.0 to 5.0, each opened by a heavy 2px rule and a very large ultramarine numeral, with sub-sections (1.0.1, 3.2, 5.1.3) in small tracked captions. Content sits on a 12-column grid with visible hairlines: rules are drawn, not implied. One neo-grotesque family, set big, heavy and tight for headings and figures, plain at body size. Corners are square, there are no shadows and no gradients; hierarchy comes from rule weight, type size and the field.\n\nThe world explicitly replaces the cream-paper \"manuscript\" (Iron Gall ink, Fraunces) and refuses the stock AI-writer hero: gradient, split screenshot, logo bar, three feature cards.",
     "keyCharacteristics": [
-      "One paper ground, warm off-white with a fixed 3.5% noise grain; dark mode is a night variant of the same page.",
-      "One ink, Iron Gall, spent sparingly: links, hover, selection, the focus ring, the single primary button per view.",
-      "Hairline rules and tint shifts structure the page; there are no floating cards and no decorative shadows.",
-      "Three type voices with fixed jobs: Fraunces speaks, Instrument Sans reads, IBM Plex Mono catalogues.",
-      "Squareness marks the work (draft sheets); roundness marks the interface (controls, chips).",
-      "Motion is the interface responding to the reader, never the page introducing itself."
+      "White page, near-black ink, one ultramarine (#2432ff) used as a mark or as a whole field.",
+      "Chapter numerals 1.0 to 5.0 at very large size in ultramarine, over a 2px foreground rule.",
+      "Do/Don't tables with the Don't column struck through in ultramarine.",
+      "Spec rows on hairlines: label, value, mark.",
+      "Square corners everywhere, no shadows, no gradients, no blur.",
+      "Tabular figures on numbers only.",
+      "Scroll-driven motion that draws rules and numerals in, gated on support and reduced motion."
     ],
     "rules": [
       {
-        "name": "The One Pen Rule",
-        "body": "Iron Gall is the only chromatic accent on any surface, and it marks action or emphasis, never area. If a screen has the ink in more than a few places, it has too many. No gradient anywhere, on anything.",
+        "name": "The One Field Rule",
+        "body": "Ultramarine is either a mark (a word, a numeral, a button, a strike) or a field that owns a whole region edge to edge. It is never a tint behind content, a gradient, a glow, or a half-filled card. Type on the field is always white.",
         "section": "colors"
       },
       {
-        "name": "The Sand Hairline Rule",
-        "body": "Dividers are 1px of Hairline, sand-toned, never neutral grey and never thicker. Depth of structure is expressed by more rules and more space, not by darker lines.",
+        "name": "The Token Hue Rule",
+        "body": "Colour goes through the tokens. Raw Tailwind hues (`gray-600`, `emerald-500`) are retired and ratcheted to zero; status goes through `success`, `warning`, `info` and `destructive`.",
         "section": "colors"
       },
       {
-        "name": "The Tinted Paper Rule",
-        "body": "A \"contained\" surface is the same paper at a different tint (Paper Card lighter, Paper Tinted darker), bordered by a hairline. It is never a white box on a grey page.",
-        "section": "colors"
-      },
-      {
-        "name": "The Wall Label Rule",
-        "body": "Every piece of metadata (a date, a count, a tone, a category) is set as a Label: mono, small, uppercase, tracked, muted. Metadata never borrows the body or heading voice. Every section, row and figure introduces itself with one before its title; the kicker is the house device.",
+        "name": "The One Family Rule",
+        "body": "Schibsted Grotesk carries everything. The display cut belongs to h1 to h6, the type-scale utilities, the wordmark, and numerals, prices and scores marked `data-voice=\"display\"`. Anything else in the display face fails the design check.",
         "section": "typography"
       },
       {
-        "name": "The Serif Speaks Rule",
-        "body": "Fraunces appears only where the site is speaking: h1-h6, the type-scale utilities, the wordmark, titles on draft sheets, stat numerals. Never in body copy, UI controls, generated drafts or labels. font-display on a non-heading fails the build unless the element carries data-voice=\"display\".",
+        "name": "The Tabular Numbers Rule",
+        "body": "`tabular-nums` goes on the numbers that must line up: scores, prices, post counts, comparison cells, character counters. Never globally: this family's `tnum` also spaces punctuation.",
         "section": "typography"
       },
       {
-        "name": "The Fluid Heading Rule",
-        "body": "Headings scale with clamp(), not breakpoints; weights step down the hierarchy (720 → 700 → 650 → 620 → 560) and tracking loosens as size falls. A leading-* class is honoured over a responsive text-* size, so write the line-height you mean.",
-        "section": "typography"
+        "name": "The Chapter Rule",
+        "body": "Every top-level section opens with a ruled head: a 2px foreground top rule, the chapter numeral in ultramarine in columns 1 to 3, the title in 4 to 12. The numbering is the navigation: the running head's links are the chapter numbers (\"1.0 Check\", \"2.0 Standard\", \"3.0 Procedure\").",
+        "section": "layout"
       },
       {
-        "name": "The Flat Paper Rule",
-        "body": "No shadow on any content surface, at rest or on hover. A hovered surface changes tint and border colour; it does not rise.",
+        "name": "The Spec Row Rule",
+        "body": "Lists of facts are rows on rules, not cards: a label-caption reference, a name, a value, separated by 1px rules (foreground for primary rows, Hairline for minor ones). Column heads sit between 2px rules.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Manual Rule",
+        "body": "A printed manual has no z-axis. If something needs to stand forward, give it a heavier rule or put it on the field; never a shadow, a blur or a gradient.",
         "section": "elevation"
       },
       {
-        "name": "The Two Sheets Rule",
-        "body": "The only elevated objects are the sticky header and the primary button 1px ledge. Nothing else may add a shadow without changing this file first.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Scrim Rule",
-        "body": "A modal separates with a scrim, not a shadow. overlay-scrim (hsl(var(--scrim) / var(--scrim-alpha)), ink in both themes, 25% on paper and 55% at night) is the third sanctioned separation mechanism, and the only one available to an overlay.",
-        "section": "elevation"
-      },
-      {
-        "name": "The Measure Rule",
-        "body": "Running text, including generated drafts, caps at 65-75 characters per line, measured in the DOM, not assumed from the unit.",
-        "section": "elevation"
+        "name": "The Cut Corner Rule",
+        "body": "A manual is cut, not moulded. No rounded cards, pills or soft containers.",
+        "section": "shapes"
       }
     ],
     "dos": [
-      "Do introduce every section, row and figure with a wall label before its title.",
-      "Do divide with 1px sand hairlines and 64-96px of vertical space; let whitespace and rules do the structuring.",
-      "Do spend Iron Gall on action and emphasis only: links, hover, selection, one primary button per view.",
-      "Do build text-led lists as stacked hairline-divided rows and keep previews as square draft sheets in a gallery grid.",
-      "Do route every colour through the tokens; status is text-success, text-warning, text-info, text-destructive and their -muted washes.",
-      "Do keep numerals tabular in labels and oldstyle in display, and set every date and count in mono.",
-      "Do design dark mode as the same notebook at night: cool hue-220 page, the ink lifted to 224 55% 76%, hairlines at 18% lightness.",
-      "Do give an empty section an honest empty state in the same voice: a wall label, one serif line, one primary action.",
-      "Do set generated drafts in the body sans at the reading measure; the serif is for what the site says, not what the model wrote."
+      "Do open every top-level section with the ruled chapter head: 2px foreground rule, ultramarine numeral, title from column 4.",
+      "Do let the ultramarine field own whole regions (the free check, the closing band, the recommended plan), with white type and white buttons on it.",
+      "Do set facts as spec rows on hairlines, and voice rules as Do/Don't tables with the Don't struck through in ultramarine.",
+      "Do put `tabular-nums` on every number that must line up, and mark display-face numerals, prices and scores with `data-voice=\"display\"`.",
+      "Do keep corners square (0px) and separate with rules, the specimen grey band, or the scrim.",
+      "Do gate any new motion behind `@supports` and `prefers-reduced-motion: no-preference`, ending on the resting state."
     ],
     "donts": [
-      "Don't add shadows to content surfaces at rest or on hover; the header sheet and the CTA ledge are the only elevated objects.",
-      "Don't reintroduce gradients, glow, blurred blooms, orbs or glass cards; the amber era is gone.",
-      "Don't build SaaS furniture: three-column feature tiles, pill badges as decoration, sparkle icons.",
-      "Don't use monospace as a voice. It is the label beside the work, never headings or body copy; the site is not a terminal.",
-      "Don't set Fraunces in body text, controls, drafts or labels, and don't set body copy in anything but Instrument Sans.",
-      "Don't use neutral grey for rules or muted surfaces; every neutral is warm paper (hue 30-38) in light mode and cool night (hue 220) in dark.",
-      "Don't introduce a second accent colour; Iron Gall Soft exists for secondary fills and the four signal colours are for status only.",
-      "Don't round a draft sheet or scale it on hover; squareness marks the work.",
-      "Don't define --spacing-xs..4xl tokens in @theme; in Tailwind v4 they shadow the max-w-* container scale and collapse layouts.",
-      "Don't animate content in, and don't ship a skeleton that a reader without JavaScript would keep."
+      "Don't use shadows, blur, or gradients, including on the running head.",
+      "Don't tint, wash or partially fill with ultramarine; it is a mark or a full field.",
+      "Don't apply tabular figures globally; this family's `tnum` also spaces punctuation.",
+      "Don't use rounded cards, pills or soft containers, or raw Tailwind palette hues.",
+      "Don't build the AI-writer hero: gradient, split product screenshot, logo bar, three feature cards.",
+      "Don't reintroduce the manuscript world: cream paper, Iron Gall ink, Fraunces."
     ]
   }
 }

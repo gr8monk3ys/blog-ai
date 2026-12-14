@@ -60,7 +60,7 @@ const PAIRS: Array<[string, string, number]> = [
   ['--primary', '--card', 4.5],
   ['--primary', '--muted', 4.5],
   ['--primary-foreground', '--primary', 4.5],
-  // --secondary is a fill (Iron Gall Soft), measured against its own
+  // --secondary is a fill (deep ultramarine), measured against its own
   // foreground; it only doubles as text on paper, asserted below for light.
   ['--secondary-foreground', '--secondary', 4.5],
   ['--destructive', '--background', 4.5],
@@ -96,31 +96,31 @@ describe('the ink', () => {
   const light = block(':root')
   const dark = block('.dark')
 
-  it('is Iron Gall in both themes, at the hexes DESIGN.md records', () => {
-    expect(light['--primary']).toBe('224 48% 32%')
-    expect(hex(light['--primary']!)).toBe('#2a3f79')
-    expect(dark['--primary']).toBe('224 55% 76%')
-    expect(hex(dark['--primary']!)).toBe('#a0b2e3')
-    expect(hex(light['--secondary']!)).toBe('#465a91')
-    expect(hex(dark['--secondary']!)).toBe('#3c4d7c')
+  it('is ultramarine in both themes, at the pinned hexes', () => {
+    expect(light['--primary']).toBe('236 100% 57%')
+    expect(hex(light['--primary']!)).toBe('#2432ff')
+    expect(dark['--primary']).toBe('236 100% 78%')
+    expect(hex(dark['--primary']!)).toBe('#8f96ff')
+    expect(hex(light['--secondary']!)).toBe('#3038a6')
+    expect(hex(dark['--secondary']!)).toBe('#323885')
   })
 
-  it('measures the ratios DESIGN.md records (to one decimal)', () => {
+  it('measures the pinned ratios (to one decimal)', () => {
     const r = (a: string, b: string) => Math.round(contrast(a, b) * 10) / 10
-    expect(r(light['--primary']!, light['--background']!)).toBe(9.5)
-    expect(r(light['--primary']!, light['--muted']!)).toBe(8.5)
-    expect(r(light['--primary-foreground']!, light['--primary']!)).toBe(10.1)
-    expect(r(light['--secondary']!, light['--background']!)).toBe(6.3)
-    expect(r(dark['--primary']!, dark['--background']!)).toBe(8.8)
-    expect(r(dark['--primary']!, dark['--muted']!)).toBe(7.1)
-    expect(r(dark['--primary-foreground']!, dark['--primary']!)).toBe(8.8)
+    expect(r(light['--primary']!, light['--background']!)).toBe(7.1)
+    expect(r(light['--primary']!, light['--muted']!)).toBe(6)
+    expect(r(light['--primary-foreground']!, light['--primary']!)).toBe(7.1)
+    expect(r(light['--secondary']!, light['--background']!)).toBe(9.4)
+    expect(r(dark['--primary']!, dark['--background']!)).toBe(7.4)
+    expect(r(dark['--primary']!, dark['--muted']!)).toBe(6.1)
+    expect(r(dark['--primary-foreground']!, dark['--primary']!)).toBe(7.4)
   })
 
-  it('sits on the shared paper and night neutrals', () => {
-    expect(light['--background']).toBe('38 25% 97%')
-    expect(light['--border']).toBe('30 18% 86%')
-    expect(dark['--background']).toBe('220 15% 8%')
-    expect(dark['--border']).toBe('220 10% 18%')
+  it('sits on the neutral white page and black night', () => {
+    expect(light['--background']).toBe('0 0% 100%')
+    expect(light['--border']).toBe('0 0% 86%')
+    expect(dark['--background']).toBe('0 0% 5%')
+    expect(dark['--border']).toBe('0 0% 20%')
   })
 })
 

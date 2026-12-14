@@ -431,6 +431,20 @@ DEFAULT_MAX_TRACKED_IPS = (
 DEFAULT_CLEANUP_INTERVAL = 60  # Seconds between full cleanup runs
 
 
+def client_ip(request: Request) -> str:
+    """
+    The client address to rate-limit on.
+
+    Our one proxy (Vercel) appends the peer it saw to X-Forwarded-For, so the
+    rightmost entry is the one a client cannot forge; anything to its left is
+    whatever the client sent.
+    """
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """
     IP-based rate limiting middleware to prevent abuse and control API costs.
@@ -478,6 +492,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/generate-book",
             "/api/v1/generate-blog",
             "/api/v1/generate-book",
+            "/api/v1/public/voice-check",
         }
         self.exclude_paths = exclude_paths or {
             "/",
@@ -494,11 +509,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._last_cleanup = time.time()
 
     def _get_client_ip(self, request: Request) -> str:
-        """Extract client IP, handling proxy headers."""
-        forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-        return request.client.host if request.client else "unknown"
+        return client_ip(request)
 
     def _clean_old_requests(self, ip: str, current_time: float) -> None:
         """Remove requests outside the current time window for a specific IP."""

@@ -139,13 +139,13 @@ async def generate_blog(
 
         # Paid-tier features, checked BEFORE quota so we never decrement quota
         # for gated features. Research mode is sold from the Starter plan up;
-        # brand voice is a Pro feature (see PRICING_TIERS / the pricing page).
-        # The SEO loop and fact-check are Pro too; gate them here, not after
-        # the post has been written, or a lower tier pays for a full
-        # generation with our tokens and gets a 403 instead of the draft.
-        if request.brand_profile_id or request.seo_optimize or request.fact_check:
+        # The SEO loop and fact-check are Team (pro) features; brand voice and
+        # research start at Creator (starter). Gate them here, not after the
+        # post has been written, or a lower tier pays for a full generation
+        # with our tokens and gets a 403 instead of the draft.
+        if request.seo_optimize or request.fact_check:
             await require_pro_tier(user_id)
-        elif request.research:
+        elif request.research or request.brand_profile_id:
             await require_starter_tier(user_id)
 
         # Enforce quota before doing any expensive generation work.

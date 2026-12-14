@@ -41,10 +41,20 @@ class VoiceScorer:
         content_type: ContentType = ContentType.TEXT,
     ) -> VoiceScore:
         """Score content against the voice fingerprint."""
-        # Analyze the content
         analysis = self.analyzer.analyze(content, content_type)
+        measured = self.measure(analysis, fingerprint, content)
+        measured.feedback = self._get_llm_feedback(
+            content, fingerprint, analysis, measured.overall_score
+        )
+        return measured
 
-        # Calculate component scores
+    def measure(
+        self,
+        analysis: SampleAnalysis,
+        fingerprint: VoiceFingerprint,
+        content: str,
+    ) -> VoiceScore:
+        """Component scores, deviations and suggestions, without LLM feedback."""
         vocabulary_match = self._score_vocabulary(analysis, fingerprint)
         tone_match = self._score_tone(analysis, fingerprint)
         style_match = self._score_style(analysis, fingerprint)
@@ -61,17 +71,11 @@ class VoiceScorer:
             analysis, fingerprint, content
         )
 
-        # Get detailed feedback from LLM
-        feedback = self._get_llm_feedback(
-            content, fingerprint, analysis, overall_score
-        )
-
         return VoiceScore(
             overall_score=round(overall_score, 3),
             tone_match=round(tone_match, 3),
             vocabulary_match=round(vocabulary_match, 3),
             style_match=round(style_match, 3),
-            feedback=feedback,
             deviations=deviations,
             suggestions=suggestions,
         )

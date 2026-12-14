@@ -5,17 +5,16 @@ import { cn } from '../../lib/cn'
  * The paragraph mark.
  *
  * Blog AI writes long-form prose, and the editor's mark for a paragraph is
- * the pilcrow. The mark is a square plate of Iron Gall ink — square corners,
- * because squareness marks the work — with a pilcrow (¶) cut out of it in
+ * the pilcrow. The mark is a square plate of the ultramarine field — square
+ * corners, like every block in the manual — with a pilcrow (¶) cut out of it in
  * paper: a 24-unit grid, the bowl a half-disc on the left, two stems to the
  * baseline. It was rendered and checked at 16/24/32/88/160 on paper and on
  * night; a pen-nib alternative was rejected because it read as a map pin.
  *
  * One path, `fill-rule="evenodd"`: the plate is the first subpath and the
  * pilcrow the second, so the ¶ is a true hole and whatever the mark sits on
- * shows through. The ink is `hsl(var(--primary))`, so the same element is
- * Iron Gall on paper by day and the lifted Iron Gall on night without a
- * `dark:` override. `scripts/generate-brand.mjs` carries the same path for
+ * shows through. The fill is `hsl(var(--field))`, the same ultramarine in
+ * both themes. `scripts/generate-brand.mjs` carries the same path for
  * the static assets in `public/brand/`; `tests/brand/brand-assets.test.ts`
  * keeps the two equal.
  */
@@ -23,8 +22,7 @@ export const MARK_PATH =
   'M0 0H24V24H0ZM9.6 3.2H18.8V5.6H16.8V20.8H14.4V5.6H12.6V20.8H10.2V13.8H9.6C6.7 13.8 4.4 11.4 4.4 8.5C4.4 5.6 6.7 3.2 9.6 3.2Z'
 
 /**
- * Fraunces 700's cap height as a fraction of the em (`sCapHeight` 1400 over
- * 2000 units per em). The mark's height equals the wordmark's cap height, so
+ * Schibsted Grotesk's cap height as a fraction of the em. The mark's height equals the wordmark's cap height, so
  * a wordmark set beside a mark of `size` px is `size / WORDMARK_CAP_HEIGHT`
  * px of type.
  */
@@ -51,7 +49,7 @@ export function LogoMark({ size = 24, title, className, ...rest }: LogoMarkProps
       {...rest}
     >
       {title ? <title>{title}</title> : null}
-      <path fill="hsl(var(--primary))" fillRule="evenodd" d={MARK_PATH} />
+      <path fill="hsl(var(--field))" fillRule="evenodd" d={MARK_PATH} />
     </svg>
   )
 }
@@ -70,8 +68,7 @@ export interface LogoProps {
 
 /**
  * The signature: the paragraph mark beside the name. The wordmark is live
- * text in Fraunces 700, Ink, with "AI" in Iron Gall — one phrase in ink, the
- * house device. Server-safe; no client hooks.
+ * text in the display family at 800, with "AI" in ultramarine. Server-safe; no client hooks.
  */
 export function Logo({ variant = 'horizontal', size = 24, className }: LogoProps) {
   if (variant === 'mark') {
@@ -93,10 +90,9 @@ export function Logo({ variant = 'horizontal', size = 24, className }: LogoProps
       )}
     >
       <LogoMark size={size} aria-hidden />
-      {/* The wordmark is one of the Serif Speaks Rule's named exceptions. */}
       <span
         data-voice="display"
-        className="font-display leading-none font-bold tracking-tight"
+        className="font-display leading-none font-extrabold tracking-tight"
         style={{ fontSize }}
       >
         Blog <span className="text-primary">AI</span>

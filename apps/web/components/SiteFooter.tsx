@@ -38,7 +38,7 @@ export default function SiteFooter(): React.ReactElement {
             <Logo size={16} />
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            AI-powered content generation for blogs, marketing, and more.
+            Your brand voice, written down as a standard. Every post checked against it.
           </p>
         </div>
 
@@ -69,7 +69,7 @@ export default function SiteFooter(): React.ReactElement {
         <hr className="gallery-rule" />
         <div className="flex flex-col gap-2 py-6 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
           <p>&copy; {new Date().getFullYear()} Blog AI. All rights reserved.</p>
-          <p>Powered by GPT-4, Claude &amp; Gemini</p>
+          <p>Powered by OpenAI and Anthropic models</p>
         </div>
       </div>
     </footer>

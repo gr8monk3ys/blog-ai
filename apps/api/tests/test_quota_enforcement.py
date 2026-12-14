@@ -92,13 +92,13 @@ class TestQuotaCheckAllows(unittest.IsolatedAsyncioTestCase):
             )
             service._get_user_quota = AsyncMock(return_value=mock_quota)
 
-            # FREE tier has 5 monthly and 2 daily limit
+            # FREE tier has 3 monthly and 2 daily limit
             call_count = 0
             async def mock_usage(*args, **kwargs):
                 nonlocal call_count
                 call_count += 1
                 if call_count == 1:
-                    return (2, 100)  # Monthly usage: 2 (under 5)
+                    return (2, 100)  # Monthly usage: 2 (under 3)
                 else:
                     return (1, 50)   # Daily usage: 1 (under 2)
             service._get_usage_count = mock_usage
@@ -130,14 +130,15 @@ class TestQuotaCheckAllows(unittest.IsolatedAsyncioTestCase):
             )
             service._get_user_quota = AsyncMock(return_value=mock_quota)
 
+            free = usage_types.get_tier_config(usage_types.SubscriptionTier.FREE)
             call_count = 0
             async def mock_usage(*args, **kwargs):
                 nonlocal call_count
                 call_count += 1
                 if call_count == 1:
-                    return (4, 400)  # Monthly: 4 (one below 5)
+                    return (free.monthly_limit - 1, 400)
                 else:
-                    return (1, 100)  # Daily: 1 (one below 2)
+                    return (free.daily_limit - 1, 100)
             service._get_usage_count = mock_usage
 
             result = await service.check_quota("test-user")
@@ -212,15 +213,16 @@ class TestQuotaCheckRaises(unittest.IsolatedAsyncioTestCase):
                 period_end=period_end,
             )
             service._get_user_quota = AsyncMock(return_value=mock_quota)
-            service._get_usage_count = AsyncMock(return_value=(5, 500))
+            monthly_limit = usage_types.get_tier_config(usage_types.SubscriptionTier.FREE).monthly_limit
+            service._get_usage_count = AsyncMock(return_value=(monthly_limit, 500))
 
             with self.assertRaises(quota_module.QuotaExceeded) as context:
                 await service.check_quota("test-user")
 
             exception = context.exception
             self.assertEqual(exception.tier, usage_types.SubscriptionTier.FREE)
-            self.assertEqual(exception.current_usage, 5)
-            self.assertEqual(exception.quota_limit, 5)
+            self.assertEqual(exception.current_usage, monthly_limit)
+            self.assertEqual(exception.quota_limit, monthly_limit)
             self.assertIn("exceeded", exception.message.lower())
 
     async def test_check_quota_raises_when_well_over_limit(self):
@@ -252,7 +254,10 @@ class TestQuotaCheckRaises(unittest.IsolatedAsyncioTestCase):
 
             exception = context.exception
             self.assertEqual(exception.current_usage, 100)
-            self.assertEqual(exception.quota_limit, 50)
+            self.assertEqual(
+                exception.quota_limit,
+                usage_types.get_tier_config(usage_types.SubscriptionTier.STARTER).monthly_limit,
+            )
 
     async def test_check_quota_raises_when_daily_limit_exceeded(self):
         """check_quota should raise QuotaExceeded when daily limit is exceeded."""
@@ -313,37 +318,37 @@ class TestTierSpecificLimits(unittest.IsolatedAsyncioTestCase):
         os.environ.update(self.original_env)
 
     async def test_free_tier_limits(self):
-        """Test FREE tier has 5 monthly, 2 daily limits."""
+        """Test FREE tier has 3 monthly, 2 daily limits."""
         with patch.dict(os.environ, {}, clear=True):
             usage_types = get_usage_types()
 
             config = usage_types.get_tier_config(usage_types.SubscriptionTier.FREE)
 
-            self.assertEqual(config.monthly_limit, 5)
+            self.assertEqual(config.monthly_limit, 3)
             self.assertEqual(config.daily_limit, 2)
             self.assertEqual(config.name, "Free")
 
     async def test_starter_tier_limits(self):
-        """Test STARTER tier has 50 monthly, 10 daily limits."""
+        """Test STARTER (Creator) tier has 20 monthly, 10 daily limits."""
         with patch.dict(os.environ, {}, clear=True):
             usage_types = get_usage_types()
 
             config = usage_types.get_tier_config(usage_types.SubscriptionTier.STARTER)
 
-            self.assertEqual(config.monthly_limit, 50)
+            self.assertEqual(config.monthly_limit, 20)
             self.assertEqual(config.daily_limit, 10)
-            self.assertEqual(config.name, "Starter")
+            self.assertEqual(config.name, "Creator")
 
     async def test_pro_tier_limits(self):
-        """Test PRO tier has 200 monthly, 50 daily limits."""
+        """Test PRO (Team) tier has 60 monthly, 30 daily limits."""
         with patch.dict(os.environ, {}, clear=True):
             usage_types = get_usage_types()
 
             config = usage_types.get_tier_config(usage_types.SubscriptionTier.PRO)
 
-            self.assertEqual(config.monthly_limit, 200)
-            self.assertEqual(config.daily_limit, 50)
-            self.assertEqual(config.name, "Pro")
+            self.assertEqual(config.monthly_limit, 60)
+            self.assertEqual(config.daily_limit, 30)
+            self.assertEqual(config.name, "Team")
 
     async def test_business_tier_unlimited_daily(self):
         """Test BUSINESS tier has 1000 monthly, unlimited daily."""
@@ -600,11 +605,11 @@ class TestQuotaExceededError(unittest.TestCase):
 
             self.assertEqual(
                 service._get_next_tier_name(usage_types.SubscriptionTier.FREE),
-                "Starter"
+                "Creator"
             )
             self.assertEqual(
                 service._get_next_tier_name(usage_types.SubscriptionTier.STARTER),
-                "Pro"
+                "Team"
             )
             self.assertEqual(
                 service._get_next_tier_name(usage_types.SubscriptionTier.PRO),
@@ -699,9 +704,10 @@ class TestUsageTracking(unittest.IsolatedAsyncioTestCase):
 
             self.assertEqual(stats.user_id, "test-user")
             self.assertEqual(stats.tier, usage_types.SubscriptionTier.PRO)
+            monthly_limit = usage_types.get_tier_config(usage_types.SubscriptionTier.PRO).monthly_limit
             self.assertEqual(stats.current_usage, 50)
-            self.assertEqual(stats.quota_limit, 200)
-            self.assertEqual(stats.remaining, 150)
+            self.assertEqual(stats.quota_limit, monthly_limit)
+            self.assertEqual(stats.remaining, monthly_limit - 50)
 
 
 # =============================================================================
@@ -875,8 +881,8 @@ class TestTierConfigurations:
         assert len(all_tiers) == 4
         tier_names = [t.name for t in all_tiers]
         assert "Free" in tier_names
-        assert "Starter" in tier_names
-        assert "Pro" in tier_names
+        assert "Creator" in tier_names
+        assert "Team" in tier_names
         assert "Business" in tier_names
 
 

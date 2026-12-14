@@ -42,7 +42,7 @@ describe('self-hosted fonts', () => {
     // The home h1 is the LCP element in this face; a late swap measured
     // 0.117 CLS on CI. See the comment in lib/fonts.ts.
     expect(by('fontDisplay')).toContain('preload: true')
-    expect(by('fontDisplay')).toContain("adjustFontFallback: 'Times New Roman'")
+    expect(by('fontDisplay')).toContain("adjustFontFallback: 'Arial'")
     expect(by('fontMono')).toContain('preload: false')
     expect(by('fontMono')).toContain("display: 'optional'")
   })

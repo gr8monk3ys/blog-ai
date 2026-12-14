@@ -95,7 +95,7 @@ def mock_dependencies():
     """Mock common dependencies for book route tests."""
     with patch("app.routes.book.verify_api_key") as mock_auth, \
          patch("app.routes.book.check_generation_rate_limit", new_callable=AsyncMock) as mock_rate_limit, \
-         patch("app.routes.book.require_pro_tier", new_callable=AsyncMock) as mock_pro_tier, \
+         patch("app.routes.book.require_starter_tier", new_callable=AsyncMock) as mock_starter_tier, \
          patch("app.routes.book.require_quota", new_callable=AsyncMock) as mock_quota, \
          patch("app.routes.book.increment_usage_for_operation") as mock_usage, \
          patch("app.routes.book.conversations") as mock_conv, \
@@ -103,7 +103,7 @@ def mock_dependencies():
 
         mock_auth.return_value = "test-user-id"
         mock_rate_limit.return_value = None
-        mock_pro_tier.return_value = None
+        mock_starter_tier.return_value = None
         mock_quota.return_value = "test-user-id"
         mock_usage.return_value = AsyncMock()
         mock_conv.append = MagicMock()
@@ -112,7 +112,7 @@ def mock_dependencies():
         yield {
             "auth": mock_auth,
             "rate_limit": mock_rate_limit,
-            "pro_tier": mock_pro_tier,
+            "starter_tier": mock_starter_tier,
             "quota": mock_quota,
             "usage": mock_usage,
             "conversations": mock_conv,
@@ -177,6 +177,40 @@ class TestBookGenerationSuccess:
 
             assert response.status_code == 201
             mock_gen.assert_called_once()
+
+    @pytest.mark.parametrize(
+        "gated_option",
+        [("research", True), ("brand_profile_id", "123e4567-e89b-12d3-a456-426614174000")],
+    )
+    def test_starter_options_are_refused_before_any_generation(
+        self, client, mock_dependencies, gated_option
+    ):
+        """Research and brand voice need the Creator (starter) plan, checked before generation."""
+        from fastapi import HTTPException
+
+        field, value = gated_option
+        mock_dependencies["starter_tier"].side_effect = HTTPException(
+            status_code=403, detail="Starter plan required"
+        )
+        with patch("app.routes.book.generate_book") as mock_gen, \
+             patch("app.routes.book.generate_book_with_research") as mock_research_gen:
+
+            response = client.post(
+                "/generate-book",
+                json={
+                    "title": "Test Book",
+                    "num_chapters": 2,
+                    field: value,
+                    "conversation_id": "test-conv-gated",
+                },
+                headers={"X-API-Key": "test-key"},
+            )
+
+            assert response.status_code == 403
+            mock_dependencies["starter_tier"].assert_awaited_once()
+            mock_dependencies["quota"].assert_not_called()
+            mock_gen.assert_not_called()
+            mock_research_gen.assert_not_called()
 
     def test_generate_book_with_post_processing(self, client, sample_book, mock_dependencies):
         """Test book generation with post-processing."""

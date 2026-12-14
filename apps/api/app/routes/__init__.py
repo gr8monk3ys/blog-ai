@@ -27,6 +27,7 @@ from .streaming import router as streaming_router
 from .subscription import router as subscription_router
 from .tools import router as tools_router
 from .usage import router as usage_router
+from .voice_check import router as voice_check_router
 from .webhooks import router as webhooks_router
 from .websocket import router as websocket_router
 from .workflows import router as workflows_router
@@ -62,6 +63,7 @@ __all__ = [
     "templates_marketing_router",
     "tools_router",
     "usage_router",
+    "voice_check_router",
     "webhooks_router",
     "websocket_router",
     "workflows_router",
