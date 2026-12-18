@@ -6,12 +6,13 @@ interval (default: every 24 hours at ~3 AM UTC). Designed to be started
 from server.py as a non-blocking asyncio background task.
 
 Configuration:
-    RECONCILIATION_INTERVAL_HOURS - Hours between runs (default: 24)
+    RECONCILIATION_INTERVAL_HOURS - Hours between runs (default: 24, minimum: 1)
     RECONCILIATION_ENABLED - Set to "false" to disable (default: true)
 """
 
 import asyncio
 import logging
+import math
 import os
 from datetime import datetime, timezone
 
@@ -26,12 +27,24 @@ def _env_true(name: str, default: bool = True) -> bool:
     return raw.strip().lower() in ("1", "true", "yes", "on")
 
 
+MIN_INTERVAL_HOURS = 1.0
+
+
 def _get_interval_hours() -> float:
-    """Get the reconciliation interval from env (default 24 hours)."""
+    """
+    Get the reconciliation interval from env (default 24 hours, at least 1).
+
+    Zero or a negative value used to reach asyncio.sleep, which returns at once,
+    so the loop called Stripe for every paid user back to back; NaN made
+    asyncio.sleep raise and ended the scheduler.
+    """
     try:
-        return float(os.environ.get("RECONCILIATION_INTERVAL_HOURS", "24"))
+        hours = float(os.environ.get("RECONCILIATION_INTERVAL_HOURS", "24"))
     except (ValueError, TypeError):
         return 24.0
+    if not math.isfinite(hours) or hours <= 0:
+        return 24.0
+    return max(hours, MIN_INTERVAL_HOURS)
 
 
 def _seconds_until_3am_utc() -> float:

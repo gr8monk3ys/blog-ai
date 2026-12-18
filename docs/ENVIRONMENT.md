@@ -208,7 +208,7 @@ dropped: the web app has no Stripe.js and never read it.
 | `RATE_LIMIT_GENERAL` | optional | API | General requests per minute. |
 | `RATE_LIMIT_GENERATION` | optional | API | Generation requests per minute. |
 | `RECONCILIATION_ENABLED` | optional | API | Background Stripe subscription reconciliation. |
-| `RECONCILIATION_INTERVAL_HOURS` | optional | API | Stripe subscription reconciliation interval. |
+| `RECONCILIATION_INTERVAL_HOURS` | optional | API | Stripe subscription reconciliation interval in hours (default 24, minimum 1). |
 | `REDIS_URL` | optional | API | Shared rate limits, bulk jobs, caches. Not configured in production (health reports redis disconnected). |
 | `REQUEST_LOGGING_ENABLED` | optional | API | Per-request access log. |
 | `RESEARCH_CACHE_MAX_ENTRIES` | optional | API | Research result cache size. |
