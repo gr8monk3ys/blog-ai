@@ -4,8 +4,27 @@ Pydantic models for Stripe payment integration.
 
 from enum import Enum
 from typing import Optional
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# A generous cap on redirect URLs: real ones are far shorter.
+MAX_REDIRECT_URL_LENGTH = 2048
+
+
+def require_redirect_url(value: str) -> str:
+    """
+    Accept only an absolute http(s) URL with a host, as Stripe needs for the
+    page it sends the customer back to. Whitespace and control characters are
+    refused rather than left for urlsplit to strip, so what is checked is what
+    Stripe receives.
+    """
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise ValueError("must not contain whitespace or control characters")
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("must be an absolute http(s) URL")
+    return value
 
 
 class SubscriptionTier(str, Enum):
@@ -31,15 +50,23 @@ class CheckoutSessionRequest(BaseModel):
         ...,
         description="Stripe price ID for the subscription tier",
         min_length=1,
+        max_length=255,
     )
     success_url: str = Field(
         ...,
         description="URL to redirect to after successful checkout",
+        max_length=MAX_REDIRECT_URL_LENGTH,
     )
     cancel_url: str = Field(
         ...,
         description="URL to redirect to if checkout is cancelled",
+        max_length=MAX_REDIRECT_URL_LENGTH,
     )
+
+    @field_validator("success_url", "cancel_url")
+    @classmethod
+    def check_redirect_urls(cls, value: str) -> str:
+        return require_redirect_url(value)
 
 
 class CheckoutSessionResponse(BaseModel):
@@ -56,7 +83,13 @@ class PortalSessionRequest(BaseModel):
     return_url: str = Field(
         ...,
         description="URL to redirect to when the user exits the portal",
+        max_length=MAX_REDIRECT_URL_LENGTH,
     )
+
+    @field_validator("return_url")
+    @classmethod
+    def check_return_url(cls, value: str) -> str:
+        return require_redirect_url(value)
 
 
 class PortalSessionResponse(BaseModel):
