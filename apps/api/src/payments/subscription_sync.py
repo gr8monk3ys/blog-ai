@@ -24,6 +24,11 @@ from src.db import execute as db_execute, fetch as db_fetch, fetchrow as db_fetc
 
 logger = logging.getLogger(__name__)
 
+# Stripe subscription statuses that pay for the subscription's tier. past_due
+# keeps the current tier while Stripe retries; every other status (incomplete,
+# incomplete_expired, canceled, unpaid, paused, or one Stripe adds later) is FREE.
+PAID_STATUSES = frozenset({"active", "trialing"})
+
 
 def _map_payments_tier_to_usage_tier(tier_value: str) -> UsageTier:
     """
@@ -355,12 +360,10 @@ class SubscriptionSyncService:
                     price_id = sub["items"]["data"][0]["price"]["id"]
                     stripe_tier = stripe_service.get_tier_for_price_id(price_id).value
 
-                    # 4a. Stripe says canceled/expired -> downgrade to free
-                    if stripe_status in (
-                        "canceled",
-                        "incomplete_expired",
-                        "unpaid",
-                    ):
+                    # 4a. Stripe says it is not paying (canceled, expired, unpaid,
+                    # paused, incomplete...) -> downgrade to free. past_due is
+                    # handled below, so this matches _handle_subscription_updated.
+                    if stripe_status not in PAID_STATUSES and stripe_status != "past_due":
                         if db_tier != "free":
                             summary["mismatches_found"] += 1
                             detail = {
@@ -386,7 +389,7 @@ class SubscriptionSyncService:
                             )
 
                     # 4b. Stripe says active but tier doesn't match -> update to match
-                    elif stripe_status in ("active", "trialing"):
+                    elif stripe_status in PAID_STATUSES:
                         if db_tier != stripe_tier:
                             summary["mismatches_found"] += 1
                             new_tier = _map_payments_tier_to_usage_tier(stripe_tier)
@@ -562,9 +565,16 @@ class SubscriptionSyncService:
         """
         Handle customer.subscription.created event.
 
-        Set the user's tier based on the new subscription.
+        Set the user's tier based on the new subscription. A subscription is
+        created "incomplete" when its first payment has not gone through yet;
+        that must not grant the paid tier (subscription.updated grants it once
+        the payment succeeds). A payload without a status keeps the old
+        behaviour of trusting the price.
         """
         tier_value = webhook_result.get("tier", "free")
+        status = webhook_result.get("status")
+        if status is not None and status not in PAID_STATUSES:
+            tier_value = UsageTier.FREE.value
         new_tier = _map_payments_tier_to_usage_tier(tier_value)
 
         # Update user tier in quota service (which handles Supabase)
@@ -605,7 +615,7 @@ class SubscriptionSyncService:
 
         quota_service = get_quota_service()
 
-        if status in ("active", "trialing"):
+        if status in PAID_STATUSES:
             # Subscription is active -- sync the tier from the price
             new_tier = _map_payments_tier_to_usage_tier(tier_value)
             await quota_service.set_user_tier(user_id, new_tier)
