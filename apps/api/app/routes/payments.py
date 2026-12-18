@@ -15,7 +15,7 @@ from functools import partial
 from typing import Dict
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
-from pydantic import BaseModel, Field
+from pydantic import Field
 import stripe
 
 from src.config import get_settings
@@ -151,13 +151,16 @@ async def create_checkout_session(
         )
 
 
-class OrgCheckoutRequest(BaseModel):
-    """Request model for organization-level checkout."""
+class OrgCheckoutRequest(CheckoutSessionRequest):
+    """Request model for organization-level checkout (same price and URL checks)."""
 
-    price_id: str = Field(..., description="Stripe price ID for the subscription tier")
-    success_url: str = Field(..., description="URL to redirect to after successful checkout")
-    cancel_url: str = Field(..., description="URL to redirect to if checkout is cancelled")
-    org_id: str = Field(..., description="Organization ID to associate with the subscription")
+    # Stored in Stripe metadata, whose values are capped at 500 characters.
+    org_id: str = Field(
+        ...,
+        min_length=1,
+        max_length=255,
+        description="Organization ID to associate with the subscription",
+    )
     seat_count: int = Field(default=1, ge=1, le=100, description="Number of seats to purchase")
 
 
