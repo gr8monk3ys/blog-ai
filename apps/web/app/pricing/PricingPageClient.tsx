@@ -20,7 +20,12 @@ type BillingCycle = 'monthly' | 'yearly'
 interface BillingErrorBody {
   detail?: { error?: string }
   error?: string
+  error_code?: string
 }
+
+// The API refuses a second checkout for someone already subscribed: a plan
+// change happens in the Stripe billing portal, not as another subscription.
+const ALREADY_SUBSCRIBED = 'ALREADY_SUBSCRIBED'
 
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@lscaturchio.xyz'
 
@@ -145,6 +150,26 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
     }
   }, [])
 
+  const openBillingPortal = async () => {
+    const portalResponse = await fetch(API_ENDPOINTS.payments.portal, {
+      method: 'POST',
+      headers: await getDefaultHeaders(),
+      body: JSON.stringify({
+        return_url: typeof window !== 'undefined' ? window.location.href : '',
+      }),
+    })
+
+    if (!portalResponse.ok) {
+      const portalData = (await portalResponse.json().catch(() => ({}))) as BillingErrorBody
+      throw new Error(portalData.detail?.error || portalData.error || 'Failed to open billing portal')
+    }
+
+    const portalData = (await portalResponse.json()) as { url?: string }
+    if (portalData.url && typeof window !== 'undefined') {
+      window.location.assign(portalData.url)
+    }
+  }
+
   const handleUpgrade = async (tier: UsageTier) => {
     if (tier === currentTier) return
 
@@ -163,24 +188,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
 
       // Downgrades/cancellations are handled in the Stripe customer portal.
       if (tier === 'free' && currentTier && currentTier !== 'free') {
-        const portalResponse = await fetch(API_ENDPOINTS.payments.portal, {
-          method: 'POST',
-          headers: await getDefaultHeaders(),
-          body: JSON.stringify({
-            return_url: typeof window !== 'undefined' ? window.location.href : '',
-          }),
-        })
-
-        if (!portalResponse.ok) {
-          const portalData = (await portalResponse.json().catch(() => ({}))) as BillingErrorBody
-          throw new Error(portalData.detail?.error || portalData.error || 'Failed to open billing portal')
-        }
-
-        const portalData = (await portalResponse.json()) as { url?: string }
-        if (portalData.url && typeof window !== 'undefined') {
-          window.location.assign(portalData.url)
-          return
-        }
+        await openBillingPortal()
         return
       }
 
@@ -209,6 +217,10 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
 
       if (!checkoutResponse.ok) {
         const checkoutData = (await checkoutResponse.json().catch(() => ({}))) as BillingErrorBody
+        if (checkoutResponse.status === 409 && checkoutData.error_code === ALREADY_SUBSCRIBED) {
+          await openBillingPortal()
+          return
+        }
         throw new Error(checkoutData.detail?.error || checkoutData.error || 'Failed to create checkout session')
       }
 
