@@ -17,6 +17,23 @@ interface ContentGeneratorProps {
   setLoading: (loading: boolean) => void;
 }
 
+/** The body of a 429 the API sends when the plan's generation quota is used up. */
+function quotaBody(err: unknown): { error?: unknown; error_code?: unknown } | null {
+  const data = err instanceof ApiError ? err.data : undefined
+  return data && typeof data === 'object' ? (data as { error?: unknown; error_code?: unknown }) : null
+}
+
+function isQuotaExceeded(err: unknown): boolean {
+  return quotaBody(err)?.error_code === 'QUOTA_EXCEEDED'
+}
+
+function quotaMessage(err: unknown): string {
+  const message = quotaBody(err)?.error
+  return typeof message === 'string' && message
+    ? message
+    : 'You have used all the generations your plan includes for now.'
+}
+
 function useContentGeneratorView({ conversationId, setContent, setLoading }: ContentGeneratorProps) {
   const [topic, setTopic] = useState('');
   const [keywords, setKeywords] = useState('');
@@ -205,6 +222,10 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
       } else if (status === 403) {
         setErrorKind('forbidden')
         setError('This feature requires a Pro plan.')
+      } else if (status === 429 && isQuotaExceeded(err)) {
+        // A used-up plan quota is also a 429; waiting a moment won't help.
+        setErrorKind('limit')
+        setError(quotaMessage(err))
       } else if (status === 429) {
         setErrorKind('rate-limit')
         // Try to parse Retry-After header from the error data
