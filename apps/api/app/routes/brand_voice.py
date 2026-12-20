@@ -248,12 +248,11 @@ class ScoreContentRequest(BaseModel):
     @field_validator("content")
     @classmethod
     def sanitize_content(cls, v):
-        """Sanitize content to remove dangerous HTML."""
+        """Sanitize content with nh3, like the other brand-voice requests."""
         if not v:
             raise ValueError("Content is required")
         v = str(v).strip()
-        for pattern in DANGEROUS_HTML_PATTERNS:
-            v = pattern.sub("", v)
+        v = nh3.clean(v, tags=ALLOWED_HTML_TAGS)
         if len(v) < 20:
             raise ValueError("Content must be at least 20 characters after sanitization")
         return v
