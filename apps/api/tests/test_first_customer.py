@@ -15,7 +15,7 @@ from .stripe_mock import install_mock_stripe
 
 install_mock_stripe()
 
-from src.payments import first_customer  # noqa: E402
+from src.payments import first_customer
 
 EXPECTED_BODY = (
     "Hi {name},\n"
