@@ -1060,9 +1060,19 @@ This endpoint receives events from Stripe. It does not require API key authentic
 
 The webhook handler:
 1. Validates the Stripe signature
-2. Parses the event data
-3. Updates user subscription tier in the database
-4. Returns 200 OK on success
+2. Claims the event id (an insert under the unique `stripe_webhook_events.event_id`),
+   so a repeated or concurrent delivery of one event is applied once
+3. For `customer.subscription.*` and `checkout.session.completed`, retrieves the
+   subscription from Stripe and applies its current state rather than the event
+   payload, because Stripe does not deliver events in order. Checkout grants the
+   plan only while the subscription is `active` or `trialing`
+4. Updates user subscription tier in the database
+5. Returns 200 OK on success; 503 when Stripe could not be asked for the
+   subscription (nothing is written and the claim is released, so Stripe's retry
+   is processed)
+
+`POST /api/payments/org/create-checkout-session` additionally requires the caller
+to be an owner or admin of `org_id` (403 otherwise, before Stripe is called).
 
 ### Testing Webhooks
 
