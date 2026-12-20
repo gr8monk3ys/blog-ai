@@ -488,5 +488,32 @@ class WebhookEventClaimPostgres(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.quota.grants[-1], (self.user_id, "pro"))
 
 
+    async def test_subscription_update_reaches_the_stored_row(self):
+        subscription_id = f"sub_{self.user_id}"
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO stripe_subscriptions (subscription_id, user_id, tier, status) "
+                "VALUES ($1, $2, 'pro', 'active')",
+                subscription_id,
+                self.user_id,
+            )
+
+        with patch.object(self.sync_module.logger, "error") as logged:
+            await self._service()._update_subscription_record(
+                subscription_id, "free", "canceled", True
+            )
+
+        logged.assert_not_called()
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT tier, status, cancel_at_period_end FROM stripe_subscriptions "
+                "WHERE subscription_id = $1",
+                subscription_id,
+            )
+        self.assertEqual(
+            (row["tier"], row["status"], row["cancel_at_period_end"]), ("free", "canceled", True)
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

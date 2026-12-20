@@ -90,6 +90,16 @@ BEGIN
     missing := array_append(missing, 'charge reversal columns (011_charge_reversals.sql)');
   END IF;
 
+  -- Subscription updates (012) write cancel_at_period_end.
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'stripe_subscriptions'
+      AND column_name = 'cancel_at_period_end'
+  ) THEN
+    missing := array_append(missing, 'stripe_subscriptions.cancel_at_period_end (012_subscription_cancel_at_period_end.sql)');
+  END IF;
+
   IF to_regclass('public.idx_payments_invoice_id') IS NULL THEN
     missing := array_append(missing, 'index payments(invoice_id)');
   END IF;
