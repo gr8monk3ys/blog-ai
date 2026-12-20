@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, Fragment } from 'react'
+import Link from 'next/link'
 import { Menu, Transition } from '@headlessui/react'
 import {
+  LockClosedIcon,
   ArrowDownTrayIcon,
   DocumentTextIcon,
   CodeBracketIcon,
@@ -12,6 +14,7 @@ import {
   ChevronDownIcon,
 } from '@heroicons/react/24/outline'
 import { getDefaultHeaders } from '../lib/api'
+import { usePlanFeature } from '../hooks/usePlanFeature'
 
 export type ExportFormat = 'markdown' | 'html' | 'text' | 'pdf' | 'clipboard' | 'wordpress' | 'medium'
 
@@ -106,6 +109,12 @@ function useExportMenuView({
 }: ExportMenuProps) {
   const [loading, setLoading] = useState<ExportFormat | null>(null)
   const [copied, setCopied] = useState<ExportFormat | null>(null)
+  // Downloads and publishing formats go through /export, which is Starter and
+  // up. Copying the text needs no export, so a Free user keeps that.
+  const exportsLocked = usePlanFeature('export_formats') === 'locked'
+  const downloadOptions = exportsLocked
+    ? exportOptions.filter((option) => option.id === 'clipboard')
+    : exportOptions
 
   const getFilename = (extension: string): string => {
     const sanitizedTitle = content.title
@@ -333,7 +342,7 @@ function useExportMenuView({
                 Download
               </p>
             </div>
-            {exportOptions.map((option) => (
+            {downloadOptions.map((option) => (
               <Menu.Item key={option.id}>
                 {({ active }) => (
                   <button
@@ -398,8 +407,29 @@ function useExportMenuView({
             ))}
           </div>
 
+          {exportsLocked && (
+            <div className="p-1">
+              <Menu.Item>
+                <Link
+                  href="/pricing"
+                  className="group flex w-full items-start gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors data-focus:bg-muted"
+                >
+                  <span className="shrink-0 w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
+                    <LockClosedIcon aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
+                  </span>
+                  <span className="flex-1 text-left">
+                    <span className="block font-medium">Exports are on Starter and Pro</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Upgrade to download Markdown, HTML, text or PDF, or copy for WordPress and Medium.
+                    </span>
+                  </span>
+                </Link>
+              </Menu.Item>
+            </div>
+          )}
+
           {/* Publishing options */}
-          <div className="p-1">
+          {!exportsLocked && <div className="p-1">
             <div className="px-3 py-2">
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 Copy for Publishing
@@ -468,7 +498,7 @@ function useExportMenuView({
                 )}
               </Menu.Item>
             ))}
-          </div>
+          </div>}
         </Menu.Items>
       </Transition>
     </Menu>
