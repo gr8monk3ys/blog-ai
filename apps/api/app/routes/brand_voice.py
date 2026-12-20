@@ -12,6 +12,7 @@ import logging
 import uuid
 from typing import Any, Dict, List, Optional, Set
 
+import asyncpg
 import nh3
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -346,6 +347,12 @@ async def add_sample(
             "word_count": sample.word_count,
             "message": f"Sample added. Total samples for profile: {len(samples)}",
         }
+    except asyncpg.ForeignKeyViolationError:
+        # voice_samples references (profile_id, user_id) in brand_profiles.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Brand profile not found. Save the profile before adding samples.",
+        )
     except ValidationError as e:
         logger.warning(f"Validation error adding sample: {e}")
         raise HTTPException(
