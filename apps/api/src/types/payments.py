@@ -4,8 +4,27 @@ Pydantic models for Stripe payment integration.
 
 from enum import Enum
 from typing import Optional
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# A generous cap on redirect URLs: real ones are far shorter.
+MAX_REDIRECT_URL_LENGTH = 2048
+
+
+def require_redirect_url(value: str) -> str:
+    """
+    Accept only an absolute http(s) URL with a host, as Stripe needs for the
+    page it sends the customer back to. Whitespace and control characters are
+    refused rather than left for urlsplit to strip, so what is checked is what
+    Stripe receives.
+    """
+    if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise ValueError("must not contain whitespace or control characters")
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("must be an absolute http(s) URL")
+    return value
 
 
 class SubscriptionTier(str, Enum):
@@ -31,15 +50,23 @@ class CheckoutSessionRequest(BaseModel):
         ...,
         description="Stripe price ID for the subscription tier",
         min_length=1,
+        max_length=255,
     )
     success_url: str = Field(
         ...,
         description="URL to redirect to after successful checkout",
+        max_length=MAX_REDIRECT_URL_LENGTH,
     )
     cancel_url: str = Field(
         ...,
         description="URL to redirect to if checkout is cancelled",
+        max_length=MAX_REDIRECT_URL_LENGTH,
     )
+
+    @field_validator("success_url", "cancel_url")
+    @classmethod
+    def check_redirect_urls(cls, value: str) -> str:
+        return require_redirect_url(value)
 
 
 class CheckoutSessionResponse(BaseModel):
@@ -56,7 +83,13 @@ class PortalSessionRequest(BaseModel):
     return_url: str = Field(
         ...,
         description="URL to redirect to when the user exits the portal",
+        max_length=MAX_REDIRECT_URL_LENGTH,
     )
+
+    @field_validator("return_url")
+    @classmethod
+    def check_return_url(cls, value: str) -> str:
+        return require_redirect_url(value)
 
 
 class PortalSessionResponse(BaseModel):
@@ -100,6 +133,85 @@ class SubscriptionStatus(BaseModel):
     )
 
 
+# Stripe subscription statuses that pay for the subscription's tier. Every other
+# status (past_due, incomplete, canceled, unpaid, paused...) does not grant one.
+PAID_SUBSCRIPTION_STATUSES = frozenset({"active", "trialing"})
+
+
+class AlreadySubscribed(Exception):
+    """
+    The user already has an active or trialing subscription.
+
+    Raised before a checkout session is created: a second subscription would
+    bill alongside the first, and cancelling either would then downgrade the
+    user while the other still charges. Plan changes go through the billing
+    portal instead.
+    """
+
+    def __init__(self, subscription_id: str):
+        super().__init__(f"Already subscribed ({subscription_id})")
+        self.subscription_id = subscription_id
+
+
+class LiveSubscription(BaseModel):
+    """
+    A subscription as Stripe reports it now, fetched with Subscription.retrieve.
+
+    Webhooks arrive in no guaranteed order, so a late older event carries a stale
+    status; the sync applies this state instead of the event's payload. A
+    response without an id or status fails validation and is treated as a failed
+    retrieve (the webhook errors and Stripe retries).
+    """
+
+    id: str = Field(..., min_length=1)
+    status: str = Field(..., min_length=1)
+    price_id: Optional[str] = None
+    cancel_at_period_end: bool = False
+    # Unix seconds. API versions from 2025-03-31 (basil) moved it onto the items.
+    current_period_end: Optional[int] = None
+
+    @classmethod
+    def from_stripe(cls, data: dict) -> "LiveSubscription":
+        items = (data.get("items") or {}).get("data") or []
+        price = (items[0].get("price") or {}) if items else {}
+        period_end = data.get("current_period_end") or (
+            items[0].get("current_period_end") if items else None
+        )
+        return cls(
+            id=data.get("id"),
+            status=data.get("status"),
+            price_id=price.get("id"),
+            cancel_at_period_end=bool(data.get("cancel_at_period_end")),
+            current_period_end=period_end,
+        )
+
+
+class ChargeLink(BaseModel):
+    """
+    A charge as Stripe reports it now, with the subscription invoice it paid.
+
+    Built by StripeService.retrieve_charge_link from the live charge, the
+    invoice payment that links it to an invoice, and that invoice. A charge
+    that paid no subscription invoice has no ChargeLink.
+    """
+
+    charge_id: str = Field(..., min_length=1)
+    amount: int = Field(..., ge=0)
+    amount_refunded: int = Field(0, ge=0)
+    refunded: bool = False
+    invoice_id: str = Field(..., min_length=1)
+    subscription_id: str = Field(..., min_length=1)
+    customer_id: Optional[str] = None
+    invoice_amount_paid: int = Field(0, ge=0)
+    # Unix seconds: the end of the latest service period the invoice paid for.
+    period_end: Optional[int] = None
+
+    @property
+    def fully_refunded(self) -> bool:
+        """Refunded in full, by one refund or several partial ones that add up."""
+        return self.refunded or (self.amount > 0 and self.amount_refunded >= self.amount)
+
+
 class WebhookEventType(str, Enum):
     """Stripe webhook event types we handle."""
 
@@ -109,6 +221,8 @@ class WebhookEventType(str, Enum):
     SUBSCRIPTION_DELETED = "customer.subscription.deleted"
     INVOICE_PAID = "invoice.paid"
     INVOICE_PAYMENT_FAILED = "invoice.payment_failed"
+    CHARGE_REFUNDED = "charge.refunded"
+    CHARGE_DISPUTE_CLOSED = "charge.dispute.closed"
 
 
 class WebhookResponse(BaseModel):

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '../../hooks/useTheme'
 import PricingPage from '../../app/pricing/PricingPageClient'
 import { API_ENDPOINTS } from '../../lib/api'
@@ -133,5 +133,90 @@ describe('PricingPage comparison table', () => {
   it('compares research mode when a plan lists it', () => {
     render(<PricingPage initialTiers={[tier(['Research mode'])]} />, { wrapper: ThemeProvider })
     expect(screen.getByRole('rowheader', { name: 'Research mode' })).toBeInTheDocument()
+  })
+})
+
+/**
+ * A second checkout would start a second subscription billing next to the
+ * first, so the API answers 409 ALREADY_SUBSCRIBED. The page sends the
+ * subscriber to the billing portal to change plan instead of showing an error.
+ */
+describe('PricingPage checkout for an existing subscriber', () => {
+  const pro = {
+    id: 'pro' as const,
+    name: 'Pro',
+    price_monthly: 49,
+    price_yearly: 490,
+    features: ['Bulk generation'],
+    stripe_price_id_monthly: 'price_pro_m',
+  }
+
+  const serve = (checkout: Response, portal: Response) =>
+    fetchMock.mockImplementation(async (url: unknown) => {
+      switch (String(url)) {
+        case API_ENDPOINTS.payments.pricing:
+          return new Response(JSON.stringify({ success: true, tiers: [pro] }), { status: 200 })
+        case API_ENDPOINTS.usage.stats:
+          return new Response(JSON.stringify({ tier: 'starter' }), { status: 200 })
+        case API_ENDPOINTS.payments.checkout:
+          return checkout
+        case API_ENDPOINTS.payments.portal:
+          return portal
+        default:
+          return new Response(JSON.stringify({}), { status: 200 })
+      }
+    })
+
+  const portalRequests = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url) === API_ENDPOINTS.payments.portal)
+
+  const choosePro = async () => {
+    render(<PricingPage initialTiers={[pro]} />, { wrapper: ThemeProvider })
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose Pro' }))
+  }
+
+  beforeEach(() => {
+    Object.assign(auth, { configured: true, isLoaded: true, isSignedIn: true })
+  })
+
+  afterEach(() => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({}), { status: 200 }))
+  })
+
+  it('opens the billing portal instead of a second checkout', async () => {
+    serve(
+      new Response(
+        JSON.stringify({ success: false, error: 'You already have a subscription.', error_code: 'ALREADY_SUBSCRIBED' }),
+        { status: 409 }
+      ),
+      new Response(JSON.stringify({ success: true, url: '' }), { status: 200 })
+    )
+    await choosePro()
+
+    await waitFor(() => expect(portalRequests()).toHaveLength(1))
+    expect(portalRequests()[0][1]).toMatchObject({ method: 'POST' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Choose Pro' })).toBeEnabled())
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows the portal error if the portal cannot open', async () => {
+    serve(
+      new Response(JSON.stringify({ success: false, error_code: 'ALREADY_SUBSCRIBED' }), { status: 409 }),
+      new Response(JSON.stringify({ success: false, error: 'No billing account found.' }), { status: 400 })
+    )
+    await choosePro()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No billing account found.')
+  })
+
+  it('treats any other checkout failure as an error, without the portal', async () => {
+    serve(
+      new Response(JSON.stringify({ success: false, error: 'Failed to create checkout session' }), { status: 500 }),
+      new Response(JSON.stringify({}), { status: 200 })
+    )
+    await choosePro()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to create checkout session')
+    expect(portalRequests()).toHaveLength(0)
   })
 })

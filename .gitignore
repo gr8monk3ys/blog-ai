@@ -45,6 +45,7 @@ data/
 __pycache__/
 *.py[cod]
 *$py.class
+.hypothesis/
 *.so
 .Python
 build/

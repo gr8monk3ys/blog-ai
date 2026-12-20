@@ -254,25 +254,107 @@ def test_subscription_status_still_reads_a_top_level_period_end():
     assert status.current_period_end == 1800000000
 
 
-def test_checkout_tier_is_resolved_from_a_real_subscription_object():
-    """checkout.session.completed activates the plan by fetching the subscription."""
-    from src.payments.subscription_sync import SubscriptionSyncService
+def test_live_subscription_is_read_from_a_real_subscription_object():
+    """Checkout and subscription events apply the subscription Stripe returns now."""
+    with service_on_real_sdk() as (service, stripe):
+        with patch.object(
+            stripe.Subscription,
+            "retrieve",
+            return_value=_subscription(stripe, status="trialing", cancel_at_period_end=True),
+        ) as retrieve:
+            live = asyncio.run(service.retrieve_subscription("sub_1"))
+
+    retrieve.assert_called_once_with("sub_1")
+    assert live.id == "sub_1"
+    assert live.status == "trialing"
+    assert live.cancel_at_period_end is True
+    assert live.current_period_end == 1900000000  # read from the item
+    assert service.get_tier_for_price_id(live.price_id).value == "pro"
+
+
+def test_live_subscription_still_reads_a_top_level_period_end():
+    with service_on_real_sdk() as (service, stripe):
+        with patch.object(
+            stripe.Subscription,
+            "retrieve",
+            return_value=_subscription(stripe, current_period_end=1800000000),
+        ):
+            live = asyncio.run(service.retrieve_subscription("sub_1"))
+
+    assert live.current_period_end == 1800000000
+
+
+@pytest.mark.parametrize(
+    "event_type,obj,expected",
+    [
+        (
+            "charge.refunded",
+            {"id": "ch_1", "object": "charge", "customer": "cus_1", "refunded": True},
+            {"charge_id": "ch_1"},
+        ),
+        (
+            "charge.dispute.closed",
+            {"id": "dp_1", "object": "dispute", "charge": "ch_1", "status": "lost"},
+            {"charge_id": "ch_1", "dispute_status": "lost"},
+        ),
+    ],
+)
+def test_charge_webhooks_are_parsed(event_type, obj, expected):
+    with service_on_real_sdk() as (service, stripe):
+        payload, header = signed(event(event_type, obj))
+        result = service.handle_webhook(payload, header)
+
+    assert result["event_type"] == event_type
+    assert {k: result[k] for k in expected} == expected
+
+
+def test_charge_link_is_read_from_real_charge_and_invoice_objects():
+    """Current API versions link a charge to its invoice through an invoice payment."""
+    with service_on_real_sdk() as (service, stripe):
+        charge = stripe.Charge.construct_from(
+            {"id": "ch_1", "object": "charge", "amount": 1900, "amount_refunded": 500,
+             "refunded": False, "payment_intent": "pi_1"},
+            "sk_test_dummy",
+        )
+        payments = stripe.ListObject.construct_from(
+            {"object": "list", "data": [
+                {"id": "inpay_1", "object": "invoice_payment", "invoice": "in_1"},
+            ]},
+            "sk_test_dummy",
+        )
+        invoice = stripe.Invoice.construct_from(
+            {"id": "in_1", "object": "invoice", "customer": "cus_1", "amount_paid": 1900,
+             "parent": {"subscription_details": {"subscription": "sub_1"}},
+             "lines": {"object": "list", "data": [
+                 {"id": "il_1", "object": "line_item",
+                  "period": {"start": 1700000000, "end": 1702592000}},
+             ]}},
+            "sk_test_dummy",
+        )
+        with patch.object(stripe.Charge, "retrieve", return_value=charge), patch.object(
+            stripe.InvoicePayment, "list", return_value=payments
+        ) as list_payments, patch.object(stripe.Invoice, "retrieve", return_value=invoice):
+            link = asyncio.run(service.retrieve_charge_link("ch_1"))
+
+    list_payments.assert_called_once_with(
+        payment={"type": "payment_intent", "payment_intent": "pi_1"}, limit=1
+    )
+    assert (link.invoice_id, link.subscription_id, link.customer_id) == ("in_1", "sub_1", "cus_1")
+    assert (link.amount, link.amount_refunded, link.fully_refunded) == (1900, 500, False)
+    assert link.period_end == 1702592000
+
+
+def test_live_subscription_without_a_status_is_refused():
+    """A response Stripe would never send is a failed retrieve, not a free tier."""
+    from pydantic import ValidationError
 
     with service_on_real_sdk() as (service, stripe):
-        service_module = importlib.import_module("src.payments.stripe_service")
-
-        stripe.api_key = "sk_test_dummy"
-        with (
-            patch.object(
-                stripe.Subscription, "retrieve", return_value=_subscription(stripe)
-            ),
-            patch.object(service_module, "stripe_service", service),
-        ):
-            tier = asyncio.run(
-                SubscriptionSyncService()._resolve_tier_from_subscription("sub_1")
-            )
-
-    assert tier == "pro"
+        broken = stripe.Subscription.construct_from(
+            {"id": "sub_1", "object": "subscription"}, "sk_test_dummy"
+        )
+        with patch.object(stripe.Subscription, "retrieve", return_value=broken):
+            with pytest.raises(ValidationError):
+                asyncio.run(service.retrieve_subscription("sub_1"))
 
 
 def test_user_is_found_from_a_real_customer_object():

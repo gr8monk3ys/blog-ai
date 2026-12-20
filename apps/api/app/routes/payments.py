@@ -15,14 +15,22 @@ from functools import partial
 from typing import Dict
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import Field
 import stripe
 
 from src.config import get_settings
 from src.payments import stripe_service
 from src.payments.stripe_service import card_only_checkout_params
-from src.payments.subscription_sync import sync_webhook_event
+from src.organizations import get_organization_service
+from src.payments.subscription_sync import (
+    SubscriptionStateUnavailable,
+    recorded_subscription_ids,
+    sync_webhook_event,
+)
+from src.types.organization import OrganizationRole
 from src.types.payments import (
+    AlreadySubscribed,
     CheckoutSessionRequest,
     CheckoutSessionResponse,
     PRICING_TIERS,
@@ -36,11 +44,15 @@ from src.types.payments import (
 from src.types.usage import SubscriptionTier as UsageSubscriptionTier, get_tier_config
 
 from ..auth import verify_api_key
-from ..error_handlers import sanitize_error_message
+from ..error_handlers import create_error_response, sanitize_error_message
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/payments", tags=["payments"])
+
+# Error code the web app reads to send the user to the billing portal.
+ALREADY_SUBSCRIBED = "ALREADY_SUBSCRIBED"
+
 
 def _business_tier_enabled() -> bool:
     return os.environ.get("ENABLE_BUSINESS_TIER", "").strip().lower() in ("1", "true", "yes", "on")
@@ -51,13 +63,14 @@ def _business_tier_enabled() -> bool:
     response_model=CheckoutSessionResponse,
     responses={
         400: {"description": "Invalid request or Stripe not configured"},
+        409: {"description": "Already subscribed; use the billing portal (code ALREADY_SUBSCRIBED)"},
         500: {"description": "Stripe API error"},
     },
 )
 async def create_checkout_session(
     request: CheckoutSessionRequest,
     user_id: str = Depends(verify_api_key),
-) -> CheckoutSessionResponse:
+) -> CheckoutSessionResponse | JSONResponse:
     """
     Create a Stripe checkout session for subscription purchase.
 
@@ -125,6 +138,7 @@ async def create_checkout_session(
             user_id=user_id,
             success_url=request.success_url,
             cancel_url=request.cancel_url,
+            known_subscription_ids=await recorded_subscription_ids(user_id),
         )
 
         logger.info(f"Checkout session created for user {user_id}")
@@ -137,6 +151,15 @@ async def create_checkout_session(
 
     except HTTPException:
         raise
+    except AlreadySubscribed:
+        # A second subscription would bill alongside the first; plan changes
+        # go through the billing portal. Returned directly so error_code
+        # reaches the client (the HTTPException handler replaces it).
+        return create_error_response(
+            status_code=status.HTTP_409_CONFLICT,
+            error="You already have a subscription. Change your plan in the billing portal.",
+            error_code=ALREADY_SUBSCRIBED,
+        )
     except ValueError as e:
         logger.error(f"Configuration error creating checkout session: {e}")
         raise HTTPException(
@@ -151,13 +174,51 @@ async def create_checkout_session(
         )
 
 
-class OrgCheckoutRequest(BaseModel):
-    """Request model for organization-level checkout."""
+# Roles that may buy a plan for an organization.
+ORG_BILLING_ROLES = frozenset({OrganizationRole.OWNER, OrganizationRole.ADMIN})
 
-    price_id: str = Field(..., description="Stripe price ID for the subscription tier")
-    success_url: str = Field(..., description="URL to redirect to after successful checkout")
-    cancel_url: str = Field(..., description="URL to redirect to if checkout is cancelled")
-    org_id: str = Field(..., description="Organization ID to associate with the subscription")
+
+async def _require_org_billing_role(org_id: str, user_id: str) -> None:
+    """
+    403 unless the user is an owner or admin of the organization.
+
+    Fails closed: when membership cannot be read the request is refused rather
+    than sent to Stripe, since a checkout here bills on the organization's behalf.
+    """
+    try:
+        role = await get_organization_service().get_member_role(org_id, user_id)
+    except Exception as e:
+        logger.error("Org checkout: could not read membership of %s: %s", org_id, e)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error": "Organization membership unavailable", "success": False},
+        )
+    if role not in ORG_BILLING_ROLES:
+        logger.warning(
+            "Org checkout refused: user %s is %s of org %s",
+            user_id,
+            role.value if role else "not a member",
+            org_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "Only an owner or admin can purchase for this organization",
+                "success": False,
+            },
+        )
+
+
+class OrgCheckoutRequest(CheckoutSessionRequest):
+    """Request model for organization-level checkout (same price and URL checks)."""
+
+    # Stored in Stripe metadata, whose values are capped at 500 characters.
+    org_id: str = Field(
+        ...,
+        min_length=1,
+        max_length=255,
+        description="Organization ID to associate with the subscription",
+    )
     seat_count: int = Field(default=1, ge=1, le=100, description="Number of seats to purchase")
 
 
@@ -167,8 +228,9 @@ class OrgCheckoutRequest(BaseModel):
     summary="Create an org-level Stripe checkout session",
     responses={
         400: {"description": "Invalid request or Stripe not configured"},
+        403: {"description": "Not an owner or admin of the organization"},
         500: {"description": "Stripe API error"},
-        503: {"description": "Payment processing not configured"},
+        503: {"description": "Payment processing or membership unavailable"},
     },
 )
 async def create_org_checkout_session(
@@ -196,6 +258,8 @@ async def create_org_checkout_session(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"error": "Business tier is not available", "success": False},
         )
+
+    await _require_org_billing_role(request.org_id, user_id)
 
     try:
         customer_id = await stripe_service.get_or_create_customer(user_id)
@@ -255,6 +319,7 @@ async def create_org_checkout_session(
     response_model=WebhookResponse,
     responses={
         400: {"description": "Invalid webhook signature or payload"},
+        503: {"description": "Subscription state unavailable; Stripe retries"},
     },
 )
 async def stripe_webhook(
@@ -312,6 +377,13 @@ async def stripe_webhook(
             message=f"Processed {result.get('event_type')}",
         )
 
+    except SubscriptionStateUnavailable as e:
+        # Nothing was written; a non-2xx makes Stripe deliver the event again.
+        logger.error(f"Webhook deferred, {e}: {e.__cause__}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error": "Subscription state unavailable, retry", "success": False},
+        )
     except ValueError as e:
         logger.error(f"Webhook validation error: {e}")
         raise HTTPException(

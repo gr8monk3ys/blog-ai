@@ -26,7 +26,11 @@ except Exception:  # pragma: no cover
     from stripe import SignatureVerificationError, StripeError  # type: ignore
 
 from src.types.payments import (
+    PAID_SUBSCRIPTION_STATUSES,
     PRICING_TIERS,
+    AlreadySubscribed,
+    ChargeLink,
+    LiveSubscription,
     SubscriptionInterval,
     SubscriptionStatus,
     SubscriptionTier,
@@ -89,6 +93,24 @@ def _invoice_subscription_id(invoice: dict) -> Optional[str]:
     parent = invoice.get("parent") or {}
     details = parent.get("subscription_details") or {}
     return details.get("subscription")
+
+
+def _expandable_id(value: Any) -> Optional[str]:
+    """The id of an expandable field, whether Stripe returned the id or the object."""
+    if isinstance(value, dict):
+        return value.get("id")
+    return value or None
+
+
+def _invoice_period_end(invoice: dict) -> Optional[int]:
+    """End of the latest service period an invoice's lines bill for."""
+    lines = (invoice.get("lines") or {}).get("data") or []
+    ends = [
+        (line.get("period") or {}).get("end")
+        for line in lines
+    ]
+    ends = [end for end in ends if end]
+    return max(ends) if ends else None
 
 
 def _subscription_period_end(subscription: Any) -> Optional[int]:
@@ -264,6 +286,7 @@ class StripeService:
         success_url: str,
         cancel_url: str,
         customer_email: Optional[str] = None,
+        known_subscription_ids: tuple[str, ...] = (),
     ) -> dict:
         """
         Create a Stripe checkout session for subscription.
@@ -274,15 +297,29 @@ class StripeService:
             success_url: URL to redirect on successful checkout
             cancel_url: URL to redirect on cancelled checkout
             customer_email: Optional customer email for prefill
+            known_subscription_ids: Subscriptions recorded for the user that
+                may not belong to the customer found here (Customer.search is
+                eventually consistent, so a recent customer can be missed)
 
         Returns:
             Dictionary with session_id and url
+
+        Raises:
+            AlreadySubscribed: Stripe holds an active or trialing subscription
+                for the user; no session is created.
         """
         self._ensure_configured()
 
         try:
             # Get or create customer
             customer_id = await self.get_or_create_customer(user_id, customer_email)
+
+            paying = await self._paying_subscription_id(customer_id, known_subscription_ids)
+            if paying:
+                logger.info(
+                    f"Checkout refused for user {user_id}: subscription {paying} is already paying"
+                )
+                raise AlreadySubscribed(paying)
 
             # Create checkout session (run sync Stripe call in thread pool)
             session = await asyncio.to_thread(
@@ -323,6 +360,41 @@ class StripeService:
         except StripeError as e:
             logger.error(f"Error creating checkout session: {e}")
             raise
+
+    async def _paying_subscription_id(
+        self,
+        customer_id: str,
+        known_subscription_ids: tuple[str, ...] = (),
+    ) -> Optional[str]:
+        """
+        An active or trialing subscription Stripe holds for this user, if any.
+
+        Reads the customer's subscriptions and then each recorded subscription
+        not among them. Any other Stripe error raises: checkout fails rather
+        than risk a second subscription.
+        """
+        subscriptions = await asyncio.to_thread(
+            partial(stripe.Subscription.list, customer=customer_id, status="all", limit=100)
+        )
+        seen = set()
+        for subscription in subscriptions.data:
+            seen.add(subscription.id)
+            if subscription.status in PAID_SUBSCRIPTION_STATUSES:
+                return subscription.id
+
+        for subscription_id in known_subscription_ids:
+            if subscription_id in seen:
+                continue
+            try:
+                live = await self.retrieve_subscription(subscription_id)
+            except StripeError as e:
+                # A recorded id Stripe does not know (say, from test mode) bills nothing.
+                if getattr(e, "code", None) == "resource_missing":
+                    continue
+                raise
+            if live.status in PAID_SUBSCRIPTION_STATUSES:
+                return live.id
+        return None
 
     async def create_customer_portal_session(
         self,
@@ -415,6 +487,73 @@ class StripeService:
         except StripeError as e:
             logger.error(f"Error getting subscription status: {e}")
             raise
+
+    async def retrieve_subscription(self, subscription_id: str) -> LiveSubscription:
+        """
+        The subscription's current state from Stripe.
+
+        Raises on any Stripe or validation error: callers must not fall back to
+        a webhook payload, which may be older than what Stripe holds now.
+        """
+        self._ensure_configured()
+        subscription = await asyncio.to_thread(
+            stripe.Subscription.retrieve, subscription_id
+        )
+        return LiveSubscription.from_stripe(stripe_object_to_dict(subscription))
+
+    async def retrieve_charge_link(self, charge_id: str) -> Optional[ChargeLink]:
+        """
+        A charge and the subscription invoice it paid, as Stripe holds them now.
+
+        Returns None when the charge paid no subscription invoice (a one-off
+        charge, or an invoice outside a subscription). Raises on any Stripe
+        error, so the webhook fails and Stripe retries it.
+
+        API versions from 2025-03-31 (basil) removed `charge.invoice`; the link
+        is the invoice payment recorded against the charge's payment intent.
+        Older versions still carry `charge.invoice`, which is read first.
+        """
+        self._ensure_configured()
+        charge = stripe_object_to_dict(
+            await asyncio.to_thread(stripe.Charge.retrieve, charge_id)
+        )
+
+        invoice_id = _expandable_id(charge.get("invoice"))
+        payment_intent = _expandable_id(charge.get("payment_intent"))
+        if not invoice_id and payment_intent:
+            payments = stripe_object_to_dict(
+                await asyncio.to_thread(
+                    partial(
+                        stripe.InvoicePayment.list,
+                        payment={"type": "payment_intent", "payment_intent": payment_intent},
+                        limit=1,
+                    )
+                )
+            )
+            data = payments.get("data") or []
+            if data:
+                invoice_id = _expandable_id(stripe_object_to_dict(data[0]).get("invoice"))
+        if not invoice_id:
+            return None
+
+        invoice = stripe_object_to_dict(
+            await asyncio.to_thread(stripe.Invoice.retrieve, invoice_id)
+        )
+        subscription_id = _invoice_subscription_id(invoice)
+        if not subscription_id:
+            return None
+
+        return ChargeLink(
+            charge_id=charge_id,
+            amount=charge.get("amount") or 0,
+            amount_refunded=charge.get("amount_refunded") or 0,
+            refunded=bool(charge.get("refunded")),
+            invoice_id=invoice_id,
+            subscription_id=subscription_id,
+            customer_id=_expandable_id(invoice.get("customer")),
+            invoice_amount_paid=invoice.get("amount_paid") or 0,
+            period_end=_invoice_period_end(invoice),
+        )
 
     async def get_customer_id_for_user(self, user_id: str) -> Optional[str]:
         """
@@ -526,6 +665,7 @@ class StripeService:
         elif event_type == WebhookEventType.INVOICE_PAID.value:
             result["customer_id"] = data.get("customer")
             result["subscription_id"] = _invoice_subscription_id(data)
+            result["invoice_id"] = data.get("id")
             result["amount_paid"] = data.get("amount_paid")
             logger.info(
                 f"Invoice paid for customer {result.get('customer_id')}"
@@ -537,6 +677,20 @@ class StripeService:
             result["attempt_count"] = data.get("attempt_count")
             logger.warning(
                 f"Invoice payment failed for customer {result.get('customer_id')}"
+            )
+
+        elif event_type == WebhookEventType.CHARGE_REFUNDED.value:
+            # The sync reads the charge's refunded amounts live; only its id is used.
+            result["charge_id"] = data.get("id")
+            result["customer_id"] = data.get("customer")
+            logger.info(f"Charge refunded: {result.get('charge_id')}")
+
+        elif event_type == WebhookEventType.CHARGE_DISPUTE_CLOSED.value:
+            result["charge_id"] = _expandable_id(data.get("charge"))
+            result["dispute_status"] = data.get("status")
+            logger.info(
+                f"Dispute closed on charge {result.get('charge_id')}: "
+                f"{result.get('dispute_status')}"
             )
 
         return result

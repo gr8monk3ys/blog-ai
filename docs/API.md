@@ -959,6 +959,14 @@ Create a Stripe checkout session.
 }
 ```
 
+A user who already has an `active` or `trialing` subscription gets `409` with
+`"error_code": "ALREADY_SUBSCRIBED"` and no session is created: a second
+subscription would bill alongside the first. Plan changes go through the billing
+portal, and the pricing page opens it on this response. The check reads the
+customer's subscriptions in Stripe and every recorded subscription that has not
+ended; if Stripe or the database cannot be read, checkout fails (`500`) rather
+than risk a second subscription.
+
 #### POST /api/payments/create-portal-session
 
 Create a Stripe customer portal session.
@@ -1055,14 +1063,53 @@ This endpoint receives events from Stripe. It does not require API key authentic
 | `customer.subscription.deleted` | Subscription cancelled |
 | `invoice.paid` | Payment successful |
 | `invoice.payment_failed` | Payment failed |
+| `charge.refunded` | A charge was refunded (in part or in full) |
+| `charge.dispute.closed` | A dispute on a charge was decided |
+
+The endpoint must be subscribed to every event above. `charge.refunded` and
+`charge.dispute.closed` were added in Dec 2026; an endpoint created before then
+does not receive them until they are selected in the Stripe Dashboard
+(Developers > Webhooks > the endpoint > Select events). Apply
+`db/migrations/011_charge_reversals.sql` before deploying the code that reads it.
 
 ### Webhook Payload Processing
 
 The webhook handler:
 1. Validates the Stripe signature
-2. Parses the event data
-3. Updates user subscription tier in the database
-4. Returns 200 OK on success
+2. Claims the event id (an insert under the unique `stripe_webhook_events.event_id`),
+   so a repeated or concurrent delivery of one event is applied once
+3. For `customer.subscription.*` and `checkout.session.completed`, retrieves the
+   subscription from Stripe and applies its current state rather than the event
+   payload, because Stripe does not deliver events in order. Checkout grants the
+   plan only while the subscription is `active` or `trialing`
+4. Records the subscription, then updates the user's tier in the database
+5. Returns 200 OK on success; 503 when Stripe could not be asked for the
+   subscription (nothing is written and the claim is released, so Stripe's retry
+   is processed); 500 when the tier write fails (the claim is released and
+   Stripe retries)
+
+Refunds and disputes (`docs/adr/0003-refunds-and-lost-disputes-end-paid-access.md`):
+a full refund, or a lost dispute, of the charge that paid for the subscription's
+current period moves the user to `free`; a partial refund keeps paid access and an
+open or won dispute changes nothing. The charge, its invoice and the subscription
+are read from Stripe (a charge links to its invoice through the invoice payment on
+its payment intent). The Stripe subscription is not cancelled, so it stays
+`active` there: the reversed invoice's service period is stored as
+`stripe_subscriptions.revoked_through`, and while the current period ends on or
+before it, subscription events, checkout and reconciliation grant `free`. A
+renewal paid by a newer invoice restores the plan. Refunded amounts are recorded
+on the invoice's `payments` row (`refunded_cents`, capped at `amount_cents`; a lost
+dispute sets `status = 'dispute_lost'`). A charge that paid no subscription
+invoice, or whose user is unknown, is logged and acknowledged with no change; a
+failed Stripe read answers 503 so Stripe retries.
+
+Nightly reconciliation (`RECONCILIATION_ENABLED`) compares every user on a paid
+tier, and every user with a recorded subscription whatever their tier, against
+Stripe, so a paying user left on free by a write that failed on every retry is
+repaired.
+
+`POST /api/payments/org/create-checkout-session` additionally requires the caller
+to be an owner or admin of `org_id` (403 otherwise, before Stripe is called).
 
 ### Testing Webhooks
 
