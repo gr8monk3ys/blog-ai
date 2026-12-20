@@ -439,6 +439,23 @@ class TestLegacyUsageAdminRoutes(unittest.TestCase):
         self.assertEqual(data["new_tier"], "pro")
         mock_limiter.set_user_tier.assert_called_once()
 
+    @patch("app.routes.usage.get_quota_stats", new_callable=AsyncMock)
+    @patch("app.routes.usage.get_quota_service")
+    @patch("app.routes.usage.is_database_configured", return_value=True)
+    def test_legacy_upgrade_failed_write_is_500_not_success(self, _db, mock_get_service, mock_stats):
+        # set_user_tier used to swallow the error, so this reported an upgrade
+        # that never happened.
+        mock_stats.return_value = make_quota_stats("free")
+        mock_get_service.return_value.set_user_tier = AsyncMock(
+            side_effect=ConnectionError("db write failed")
+        )
+        client = TestClient(self.app, raise_server_exceptions=False)
+        client.headers.update({"X-API-Key": "test-key"})
+
+        response = client.post("/usage/upgrade", json={"tier": "pro"})
+        self.assertEqual(response.status_code, 500)
+        self.assertFalse(response.json()["success"])
+
     @patch("app.routes.usage.get_tier_info")
     @patch("app.routes.usage.usage_limiter")
     def test_features_endpoint_returns_feature_flags(self, mock_limiter, mock_get_tier_info):
