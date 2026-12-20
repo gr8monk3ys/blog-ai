@@ -146,3 +146,34 @@ class TestBookGate:
             response = client.post("/generate-book", json=BOOK_BODY, headers=HEADERS)
         assert response.status_code == 429
         quota.assert_awaited_once()
+
+
+class TestBookResearchMode:
+    """/pricing sells Research mode from Starter up; brand voice stays Pro."""
+
+    def _post_until_quota(self, client, body):
+        from fastapi import HTTPException
+
+        with patch(
+            "app.routes.book.check_generation_rate_limit", new_callable=AsyncMock
+        ), patch(
+            "app.routes.book.require_quota",
+            new_callable=AsyncMock,
+            side_effect=HTTPException(status_code=429, detail="quota"),
+        ) as quota, patch("app.routes.book.generate_book_with_research") as generate:
+            response = client.post("/generate-book", json=body, headers=HEADERS)
+        generate.assert_not_called()
+        return response, quota
+
+    def test_starter_user_can_ask_for_research(self, client, plan_tier):
+        plan_tier("starter")
+        response, quota = self._post_until_quota(client, {**BOOK_BODY, "research": True})
+        # Reaching the quota check means every plan gate let research through.
+        assert response.status_code == 429, response.text
+        quota.assert_awaited_once()
+
+    def test_research_mode_is_on_starter_in_the_plan_list(self):
+        from src.types.usage import TIER_CONFIGS, SubscriptionTier
+
+        assert "research_mode" not in TIER_CONFIGS[SubscriptionTier.FREE].features
+        assert "research_mode" in TIER_CONFIGS[SubscriptionTier.STARTER].features

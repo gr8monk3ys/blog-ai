@@ -57,14 +57,16 @@ class TierConfig(BaseModel):
     )
 
 
-# Plan features the API enforces. /pricing lists both as Starter and up.
+# Plan features the API enforces. /pricing lists these as Starter and up.
 BOOK_GENERATION = "book_generation"
 EXPORT_FORMATS = "export_formats"
+RESEARCH_MODE = "research_mode"
 
 # How a feature is named to a user who is told to upgrade for it.
 FEATURE_NAMES: Dict[str, str] = {
     BOOK_GENERATION: "Book generation",
     EXPORT_FORMATS: "Exports",
+    RESEARCH_MODE: "Research mode",
 }
 
 # Tier configurations matching the SaaS pricing. This is the one list of which
@@ -94,7 +96,7 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
             BOOK_GENERATION,
             "basic_tools",
             EXPORT_FORMATS,
-            "research_mode",
+            RESEARCH_MODE,
         ],
         price_monthly=19.0,
         price_yearly=190.0,
@@ -111,7 +113,7 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
             EXPORT_FORMATS,
             "bulk_generation",
             "all_tools",
-            "research_mode",
+            RESEARCH_MODE,
             "brand_voice",
             "remix",
             "priority_support",
@@ -132,7 +134,7 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
             "bulk_generation",
             "batch_processing",
             "all_tools",
-            "research_mode",
+            RESEARCH_MODE,
             "brand_voice",
             "remix",
             "priority_support",

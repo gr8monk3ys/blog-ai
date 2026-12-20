@@ -22,7 +22,7 @@ from src.book.make_book import (
 from src.brand.storage import get_brand_voice_storage
 from src.config import get_default_llm_provider, get_settings
 from src.organizations import AuthorizationContext
-from src.types.usage import BOOK_GENERATION
+from src.types.usage import BOOK_GENERATION, RESEARCH_MODE
 from src.text_generation.core import (
     GenerationOptions,
     RateLimitError,
@@ -138,10 +138,13 @@ async def generate_book_endpoint(
         # This prevents a single user from overwhelming the LLM backend.
         await check_generation_rate_limit(user_id)
 
-        # Pro tier features: research mode and brand voice require an upgraded plan.
-        # Check tier BEFORE quota so we never decrement quota for gated features.
-        if request.research or request.brand_profile_id:
+        # Paid-tier features, checked BEFORE quota so we never decrement quota
+        # for gated features. Research mode is sold from the Starter plan up
+        # (TIER_CONFIGS, as on /pricing); brand voice is a Pro feature.
+        if request.brand_profile_id:
             await require_pro_tier(user_id)
+        if request.research:
+            await check_plan_feature(user_id, RESEARCH_MODE)
 
         # Enforce quota before doing any expensive generation work.
         # We call the dependency directly so we reuse the already-authenticated user_id.
