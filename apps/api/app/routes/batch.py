@@ -212,9 +212,12 @@ async def _process_enhanced_batch(
         completed = len([r for r in results if r.status == JobStatus.COMPLETED])
         failed = len([r for r in results if r.status == JobStatus.FAILED])
 
-        final_status = (
-            JobStatus.COMPLETED.value if failed == 0 else JobStatus.PARTIAL.value
-        )
+        if failed == 0:
+            final_status = JobStatus.COMPLETED.value
+        elif completed == 0:
+            final_status = JobStatus.FAILED.value
+        else:
+            final_status = JobStatus.PARTIAL.value
         await _job_store.update_job(
             job_id,
             status=final_status,
