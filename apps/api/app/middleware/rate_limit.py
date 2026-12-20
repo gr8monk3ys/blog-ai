@@ -606,18 +606,21 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if request.url.path in self.exclude_paths:
             return await call_next(request)
 
-        client_ip = self._get_client_ip(request)
+        # Determine rate limit based on endpoint. Generation and general
+        # requests are counted in separate buckets: with one shared list, the
+        # generation limit (smaller) was compared against every request the
+        # IP had made, so ordinary page loads used up "Generate".
+        is_generation = request.url.path in self.generation_endpoints
+        limit = self.generation_limit if is_generation else self.general_limit
+        bucket = "generation" if is_generation else "general"
+        client_ip = f"{self._get_client_ip(request)}|{bucket}"
         current_time = time.time()
 
         # Perform periodic cleanup of all expired entries
         self._cleanup_expired_entries(current_time)
 
-        # Clean old requests for this specific IP
+        # Clean old requests for this specific IP and bucket
         self._clean_old_requests(client_ip, current_time)
-
-        # Determine rate limit based on endpoint
-        is_generation = request.url.path in self.generation_endpoints
-        limit = self.generation_limit if is_generation else self.general_limit
 
         # Check if over limit (thread-safe read)
         with self._lock:

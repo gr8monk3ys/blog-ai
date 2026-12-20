@@ -77,3 +77,32 @@ def test_oversized_body_is_a_413_not_a_500(limited_client):
 
     assert resp.status_code == 413
     assert resp.headers.get("access-control-allow-origin") == ORIGIN
+
+
+def test_ordinary_requests_do_not_use_up_the_generation_limit():
+    """The IP limiter kept one list of request times per IP and compared the
+    generation endpoints' smaller limit (10/min in production) against it, so
+    ten page-load API calls in a minute made the next "Generate" a 429."""
+    from fastapi import FastAPI
+
+    from app.middleware.rate_limit import RateLimitMiddleware
+
+    app = FastAPI()
+
+    @app.get("/api/payments/pricing")
+    def pricing():
+        return {"ok": True}
+
+    @app.post("/api/v1/generate-blog")
+    def generate():
+        return {"ok": True}
+
+    app.add_middleware(RateLimitMiddleware, general_limit=20, generation_limit=2)
+    client = TestClient(app)
+
+    for _ in range(5):
+        assert client.get("/api/payments/pricing").status_code == 200
+
+    assert client.post("/api/v1/generate-blog").status_code == 200
+    assert client.post("/api/v1/generate-blog").status_code == 200
+    assert client.post("/api/v1/generate-blog").status_code == 429
