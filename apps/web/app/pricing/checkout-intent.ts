@@ -13,3 +13,17 @@ export function signUpPathFor(tier: UsageTier, billing: BillingCycle): string {
   const back = `/pricing?plan=${tier}&billing=${billing}`
   return `/sign-up?redirect_url=${encodeURIComponent(back)}`
 }
+
+export interface CheckoutIntent {
+  tier: 'starter' | 'pro'
+  billing: BillingCycle
+}
+
+/** The plan a visitor picked before signing up, read back from signUpPathFor's return URL. */
+export function readCheckoutIntent(search: string): CheckoutIntent | null {
+  const params = new URLSearchParams(search)
+  const tier = params.get('plan')
+  const billing = params.get('billing')
+  if (tier !== 'starter' && tier !== 'pro') return null
+  return { tier, billing: billing === 'yearly' ? 'yearly' : 'monthly' }
+}

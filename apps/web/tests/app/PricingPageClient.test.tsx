@@ -193,3 +193,52 @@ describe('PricingPage plan buttons for a signed-out visitor', () => {
     )
   })
 })
+
+describe('PricingPage after sign-up', () => {
+  const pro = {
+    id: 'pro' as const,
+    name: 'Pro',
+    price_monthly: 49,
+    price_yearly: 490,
+    features: ['200 generations per month'],
+    stripe_price_id_monthly: 'price_pro_m',
+    stripe_price_id_yearly: 'price_pro_y',
+  }
+  const checkoutBodies = () =>
+    fetchMock.mock.calls
+      .filter(([url]) => String(url) === API_ENDPOINTS.payments.checkout)
+      .map(([, init]) => JSON.parse(String((init as RequestInit).body)) as { price_id: string })
+
+  beforeEach(() => {
+    window.history.pushState({}, '', '/pricing?plan=pro&billing=yearly')
+    fetchMock.mockImplementation(async (url: unknown) =>
+      String(url) === API_ENDPOINTS.payments.pricing
+        ? new Response(JSON.stringify({ success: true, tiers: [pro] }), { status: 200 })
+        : String(url) === API_ENDPOINTS.usage.stats
+          ? new Response(JSON.stringify({ tier: 'free' }), { status: 200 })
+          : new Response(JSON.stringify({}), { status: 500 })
+    )
+  })
+
+  afterEach(() => {
+    window.history.pushState({}, '', '/')
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({}), { status: 200 }))
+  })
+
+  it('resumes checkout for the plan and cycle chosen before signing up', async () => {
+    Object.assign(auth, { isLoaded: true, isSignedIn: true })
+    render(<PricingPage initialTiers={[pro]} />, { wrapper: ThemeProvider })
+
+    await waitFor(() => expect(checkoutBodies()).toEqual([{ price_id: 'price_pro_y' }].map((b) => expect.objectContaining(b))))
+    expect(screen.getByRole('button', { name: /yearly/i })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('does not start a checkout while the visitor is still signed out', async () => {
+    Object.assign(auth, { isLoaded: true, isSignedIn: false })
+    render(<PricingPage initialTiers={[pro]} />, { wrapper: ThemeProvider })
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(checkoutBodies()).toEqual([])
+  })
+})

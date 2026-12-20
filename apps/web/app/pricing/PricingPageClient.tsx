@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useEffectEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CheckIcon, MinusIcon } from '@heroicons/react/24/outline'
@@ -13,7 +13,12 @@ import { UsageTier } from '../../types/usage'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../lib/api'
 import { RESEARCH_MODE_FEATURE, normalizePricingTiers, type PublicPricingTier } from './tiers'
 import { PRICING_FAQ } from './faq'
-import { signUpPathFor, type BillingCycle } from './checkout-intent'
+import {
+  readCheckoutIntent,
+  signUpPathFor,
+  type BillingCycle,
+  type CheckoutIntent,
+} from './checkout-intent'
 import { formatNumber } from '@/lib/format'
 
 interface BillingErrorBody {
@@ -77,6 +82,9 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
   const [upgrading, setUpgrading] = useState<UsageTier | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  // The plan picked before signing up (?plan=&billing=, see signUpPathFor),
+  // resumed once the session, the current tier and the price ids are known.
+  const [pendingIntent, setPendingIntent] = useState<CheckoutIntent | null>(null)
 
   const router = useRouter()
   const { isLoaded, isSignedIn } = useAuth()
@@ -146,10 +154,12 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
       const checkout = url.searchParams.get('checkout')
       if (checkout === 'success') setSuccess('Subscription updated successfully.')
       if (checkout === 'cancelled') setError('Checkout cancelled.')
+      setPendingIntent(readCheckoutIntent(url.search))
     }
   }, [])
 
-  const handleUpgrade = async (tier: UsageTier) => {
+
+  const handleUpgrade = async (tier: UsageTier, cycle: BillingCycle = billingCycle) => {
     if (tier === currentTier) return
 
     setUpgrading(tier)
@@ -158,7 +168,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
 
     try {
       if (!isSignedIn) {
-        router.push(signUpPathFor(tier, billingCycle))
+        router.push(signUpPathFor(tier, cycle))
         return
       }
 
@@ -189,13 +199,13 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
       }
 
       const stripePriceId =
-        billingCycle === 'monthly'
+        cycle === 'monthly'
           ? tierData.stripe_price_id_monthly
           : tierData.stripe_price_id_yearly
 
       if (!stripePriceId) {
         throw new Error(
-          billingCycle === 'yearly'
+          cycle === 'yearly'
             ? 'Yearly billing is not available for this plan yet.'
             : 'This plan is not available for checkout yet.'
         )
@@ -229,6 +239,19 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
       setUpgrading(null)
     }
   }
+
+  const resumeCheckout = useEffectEvent((intent: CheckoutIntent) => {
+    setPendingIntent(null)
+    setBillingCycle(intent.billing)
+    router.replace('/pricing')
+    void handleUpgrade(intent.tier, intent.billing)
+  })
+
+  useEffect(() => {
+    if (!pendingIntent || !authSettled || !pricingLoaded || loading) return
+    if (isClerkConfigured() && !isSignedIn) return
+    resumeCheckout(pendingIntent)
+  }, [pendingIntent, authSettled, pricingLoaded, loading, isSignedIn])
 
   const getButtonText = (tier: UsageTier) => {
     if (loading || !pricingLoaded) return 'Loading…'
