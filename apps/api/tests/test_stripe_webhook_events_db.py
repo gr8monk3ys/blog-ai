@@ -119,8 +119,12 @@ class WebhookEventClaimPostgres(unittest.IsolatedAsyncioTestCase):
             )
             await conn.execute("DELETE FROM payments WHERE user_id = $1", self.user_id)
             await conn.execute(
-                "DELETE FROM stripe_subscriptions WHERE user_id = $1", self.user_id
+                "DELETE FROM stripe_subscriptions WHERE user_id LIKE $1", self.user_id + "%"
             )
+            await conn.execute(
+                "DELETE FROM stripe_customers WHERE user_id LIKE $1", self.user_id + "%"
+            )
+            await conn.execute("DELETE FROM user_quotas WHERE user_id LIKE $1", self.user_id + "%")
 
     def _service(self):
         service = self.sync_module.SubscriptionSyncService()
@@ -237,6 +241,69 @@ class WebhookEventClaimPostgres(unittest.IsolatedAsyncioTestCase):
             sorted(ids),
             sorted(f"{s}{self.user_id}" for s in ("sub_db_active", "sub_db_past_due")),
         )
+
+    async def test_reconciliation_repairs_a_paying_user_stuck_on_free(self):
+        """
+        A tier write that failed on every webhook retry leaves a paying user on
+        free, or with no quota row at all. Reconciliation used to look only at
+        users already on a paid tier, so it never found them.
+        """
+        stuck_free = f"{self.user_id}-free"  # quota row says free
+        no_quota = f"{self.user_id}-none"  # no quota row at all
+        never_paid = f"{self.user_id}-plain"  # free with no subscription: not looked up
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO user_quotas (user_id, tier, period_start, period_end) "
+                "VALUES ($1, 'free', NOW(), NOW() + interval '30 days'), "
+                "($2, 'free', NOW(), NOW() + interval '30 days')",
+                stuck_free, never_paid,
+            )
+            for user, customer in ((stuck_free, "cus_free"), (no_quota, "cus_none")):
+                await conn.execute(
+                    "INSERT INTO stripe_customers (user_id, customer_id) VALUES ($1, $2 || $1)",
+                    user, customer,
+                )
+                await conn.execute(
+                    "INSERT INTO stripe_subscriptions (subscription_id, user_id, customer_id, tier, status) "
+                    "VALUES ($1 || '-sub', $1, $2 || $1, 'pro', 'active')",
+                    user, customer,
+                )
+
+        ours = {f"cus_free{stuck_free}", f"cus_none{no_quota}"}
+        looked_up = []
+
+        def list_subscriptions(customer, status, limit):
+            if customer not in ours:
+                # Leave every other row in this database alone.
+                raise RuntimeError("not this test's customer")
+            looked_up.append(customer)
+            sub = {"items": {"data": [{"price": {"id": "price_pro"}}]}}
+            return type("L", (), {"data": [type("S", (dict,), {"status": "active"})(sub)]})()
+
+        from src.payments.stripe_service import stripe_service
+        from src.usage.quota_service import QuotaService
+        from .stripe_mock import mock_stripe
+
+        with patch.object(
+            self.sync_module, "get_quota_service", return_value=QuotaService()
+        ), patch.object(mock_stripe.Subscription, "list", list_subscriptions), patch.object(
+            stripe_service, "_api_key", "sk_test_reconcile"
+        ), patch.object(
+            stripe_service, "get_tier_for_price_id", return_value=SubscriptionTier.PRO
+        ):
+            summary = await self._service().reconcile_subscriptions()
+
+        self.assertEqual(sorted(looked_up), sorted(ours))
+        fixed = {d["user_id"] for d in summary["details"] if d.get("applied")}
+        self.assertTrue({stuck_free, no_quota} <= fixed)
+        self.assertNotIn(never_paid, {d.get("user_id") for d in summary["details"]})
+        async with self.pool.acquire() as conn:
+            tiers = dict(await conn.fetch(
+                "SELECT user_id, tier FROM user_quotas WHERE user_id LIKE $1",
+                self.user_id + "%",
+            ))
+        self.assertEqual(tiers, {stuck_free: "pro", no_quota: "pro", never_paid: "free"})
+
 
 if __name__ == "__main__":
     unittest.main()

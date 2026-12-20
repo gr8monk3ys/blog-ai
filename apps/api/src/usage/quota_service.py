@@ -417,6 +417,11 @@ class QuotaService:
 
         Returns:
             Updated UserQuota.
+
+        Raises:
+            Exception: The database write failed. It is not swallowed: a
+                Stripe webhook that granted a tier must fail so Stripe retries
+                it, rather than succeed with the user left on the old tier.
         """
         quota = await self._get_user_quota(user_id)
 
@@ -435,11 +440,10 @@ class QuotaService:
                     self._as_utc(quota.period_start),
                     self._as_utc(quota.period_end),
                 )
-                logger.info(
-                    f"Updated tier for user {user_id[:8]}... to {tier.value}"
-                )
             except Exception as e:
-                logger.error(f"Database error updating tier: {e}")
+                logger.error(f"Database error updating tier for user {user_id[:8]}...: {e}")
+                raise
+            logger.info(f"Updated tier for user {user_id[:8]}... to {tier.value}")
         else:
             # Fallback: use file-based limiter
             from src.usage.limiter import usage_limiter, UsageTier

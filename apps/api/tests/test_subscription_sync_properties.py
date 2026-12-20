@@ -75,6 +75,10 @@ def live_subscriptions(draw, subscription_id):
     )
 
 
+class TierWriteFailed(Exception):
+    """The quota service's database write failed (it raises; it used to log and return)."""
+
+
 class FakeBilling:
     """In-memory Postgres tables, quota service and Stripe the sync service uses."""
 
@@ -85,9 +89,13 @@ class FakeBilling:
         self.grants: list = []
         self.payments: list = []
         self.failures: list = []
+        self.unwritable: set = set()  # users whose tier write fails
+        self.subscriptions: dict = {}  # subscription_id -> user_id, as recorded
 
     async def set_user_tier(self, user_id, tier):
         await asyncio.sleep(0)
+        if user_id in self.unwritable:
+            raise TierWriteFailed(user_id)
         self.grants.append((user_id, tier.value))
         self.tiers[user_id] = tier.value
 
@@ -115,6 +123,8 @@ class FakeBilling:
             self.payments.append(args)
         elif "INSERT INTO payment_failures" in query:
             self.failures.append(args)
+        elif "INSERT INTO stripe_subscriptions" in query:
+            self.subscriptions[args[0]] = args[1]
         return "OK"
 
     def snapshot(self):
@@ -158,7 +168,7 @@ def _deliver(events, billing):
         for e in events:
             try:
                 results.append(await service.sync_webhook_event(dict(e)))
-            except unavailable as exc:
+            except (unavailable, TierWriteFailed) as exc:
                 results.append(exc)
         return results
 
@@ -345,6 +355,51 @@ def test_failed_stripe_lookup_writes_nothing_and_its_retry_catches_up(
     assert outage.processed == uninterrupted.processed
 
 
+@settings(max_examples=60, deadline=None)
+@given(
+    events=webhook_events(),
+    live=live_state(),
+    stuck=st.sampled_from(sorted(USERS)),
+    before=st.sampled_from(sorted(ALLOWED_TIERS)),
+)
+def test_failed_tier_write_is_never_acknowledged_and_its_retry_catches_up(
+    events, live, stuck, before
+):
+    """
+    set_user_tier used to log a database error and return, so the webhook
+    answered 200 and Stripe never retried while the paying user stayed on free.
+    """
+    initial = {user: before for user in USERS}
+    outage = FakeBilling(initial, live)
+    outage.unwritable = {stuck}
+    results = _deliver(events, outage)
+
+    failed = [e for e, r in zip(events, results) if isinstance(r, TierWriteFailed)]
+    # Every event whose tier write failed raised (the webhook answers 5xx) and
+    # its claim was released, so Stripe's retry is processed.
+    assert all(e["user_id"] == stuck for e in failed)
+    assert outage.processed == {e["event_id"] for e in events} - {e["event_id"] for e in failed}
+    # Every other event was acknowledged and applied.
+    assert all(isinstance(r, dict) for e, r in zip(events, results) if e not in failed)
+    assert outage.tiers[stuck] == before
+    # The paying subscription is recorded even though its tier was not written,
+    # so nightly reconciliation can find the user if every retry fails too.
+    checkout_paid = [
+        e for e in failed
+        if e["event_type"] == CHECKOUT and live[e["subscription_id"]].status in PAID
+    ]
+    for e in checkout_paid:
+        assert outage.subscriptions.get(e["subscription_id"]) == stuck
+
+    # The database recovers and Stripe redelivers the failed events.
+    outage.unwritable = set()
+    _deliver(failed, outage)
+    uninterrupted = FakeBilling(initial, live)
+    _deliver(events, uninterrupted)
+    assert outage.tiers == uninterrupted.tiers == _model_tiers(events, initial, live)
+    assert outage.processed == {e["event_id"] for e in events}
+
+
 # ---------------------------------------------------------------------------
 # Idempotency: Stripe delivers at least once and may retry any event
 # ---------------------------------------------------------------------------
@@ -461,7 +516,8 @@ def reconcile_rows(draw):
         customer_id = draw(st.sampled_from([f"cus_{i}", None]))
         rows.append({
             "user_id": f"user-{i:08d}",
-            "tier": draw(st.sampled_from(["starter", "pro", "business"])),
+            # Free rows are users the query finds by their recorded subscription.
+            "tier": draw(st.sampled_from(sorted(ALLOWED_TIERS))),
             "customer_id": customer_id,
             "subscription_id": draw(st.sampled_from([f"sub_{i}", None])),
         })
@@ -475,10 +531,11 @@ def reconcile_rows(draw):
     return rows, stripe_subs
 
 
-def _reconcile(rows, stripe_subs, dry_run):
+def _reconcile(rows, stripe_subs, dry_run, unwritable=()):
     sync_module = _sync_module()
     stripe_service = importlib.import_module("src.payments.stripe_service").stripe_service
     billing = FakeBilling({r["user_id"]: r["tier"] for r in rows})
+    billing.unwritable = set(unwritable)
 
     def list_subscriptions(customer, status, limit):
         return SimpleNamespace(data=stripe_subs[customer])
@@ -540,3 +597,45 @@ def test_reconciliation_dry_run_changes_nothing_but_reports_the_same(case):
     assert dry_summary["fixed"] == 0
     assert dry_summary["mismatches_found"] == real_summary["mismatches_found"]
     assert all(d.get("applied") is False for d in dry_summary["details"])
+
+
+paid_tiers = st.sampled_from(["starter", "pro", "business"])
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    stored=st.sampled_from(sorted(ALLOWED_TIERS)),
+    status=st.sampled_from(sorted(PAID)),
+    live_tier=paid_tiers,
+)
+def test_reconciliation_repairs_a_paying_user_left_on_the_wrong_tier(stored, status, live_tier):
+    """A paying user whose tier write was lost (often still on free) is put on their plan."""
+    rows = [{"user_id": "user-00000000", "tier": stored, "customer_id": "cus_0",
+             "subscription_id": "sub_0"}]
+    stripe_subs = {"cus_0": [_Subscription(status, f"price_{live_tier}")]}
+    summary, tiers = _reconcile(rows, stripe_subs, dry_run=False)
+
+    assert tiers["user-00000000"] == live_tier
+    assert summary["mismatches_found"] == summary["fixed"] == int(stored != live_tier)
+    assert summary["errors"] == 0
+
+
+@settings(max_examples=40, deadline=None)
+@given(case=reconcile_rows(), data=st.data())
+def test_reconciliation_counts_a_failed_tier_write_as_an_error_not_a_fix(case, data):
+    rows, stripe_subs = case
+    stuck = set(data.draw(st.lists(st.sampled_from([r["user_id"] for r in rows]), unique=True)))
+    summary, tiers = _reconcile(rows, stripe_subs, dry_run=False, unwritable=stuck)
+    clean_summary, clean_tiers = _reconcile(rows, stripe_subs, dry_run=False)
+
+    for row in rows:
+        user = row["user_id"]
+        if user in stuck:
+            assert tiers[user] == row["tier"]  # nothing written
+        else:
+            assert tiers[user] == clean_tiers[user]  # the others are still repaired
+    failed_fixes = {
+        d["user_id"] for d in clean_summary["details"] if d.get("applied") and d["user_id"] in stuck
+    }
+    assert summary["errors"] == len(failed_fixes)
+    assert summary["fixed"] == clean_summary["fixed"] - len(failed_fixes)

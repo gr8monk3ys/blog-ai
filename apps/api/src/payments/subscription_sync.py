@@ -292,9 +292,11 @@ class SubscriptionSyncService:
         """
         Compare Stripe subscription status with database tiers.
 
-        Queries all users with a paid tier, looks up their Stripe subscription,
-        and downgrades or corrects any mismatches (e.g. a cancelled subscription
-        still showing as Pro in the database because a webhook was missed).
+        Queries every user with a paid tier or a recorded Stripe subscription,
+        looks up their Stripe subscription, and downgrades or corrects any
+        mismatches (e.g. a cancelled subscription still showing as Pro because
+        a webhook was missed, or a paying user left on free because the tier
+        write failed after every retry).
 
         Args:
             skip_manual_overrides: If True, skip users that have no
@@ -323,26 +325,36 @@ class SubscriptionSyncService:
         }
 
         try:
-            # 1. Query all users with a paid tier
+            # 1. Every user on a paid tier, and every user with a recorded
+            # Stripe subscription whatever their tier: a paying user whose tier
+            # write was lost sits on free (or has no quota row at all).
             rows = await db_fetch(
                 """
                 SELECT
-                    uq.user_id,
-                    uq.tier,
-                    sc.customer_id,
-                    ss.subscription_id
-                FROM user_quotas uq
-                LEFT JOIN stripe_customers sc ON sc.user_id = uq.user_id
-                LEFT JOIN stripe_subscriptions ss
-                    ON ss.user_id = uq.user_id
-                    AND ss.status NOT IN ('cancelled')
-                WHERE uq.tier != 'free'
-                ORDER BY uq.user_id
+                    u.user_id,
+                    COALESCE(uq.tier, 'free') AS tier,
+                    COALESCE(
+                        sc.customer_id,
+                        (SELECT s.customer_id FROM stripe_subscriptions s
+                         WHERE s.user_id = u.user_id AND s.customer_id IS NOT NULL
+                         ORDER BY s.updated_at DESC LIMIT 1)
+                    ) AS customer_id,
+                    (SELECT s.subscription_id FROM stripe_subscriptions s
+                     WHERE s.user_id = u.user_id AND s.status <> 'cancelled'
+                     ORDER BY s.updated_at DESC LIMIT 1) AS subscription_id
+                FROM (
+                    SELECT user_id FROM user_quotas WHERE tier <> 'free'
+                    UNION
+                    SELECT user_id FROM stripe_subscriptions
+                ) u
+                LEFT JOIN user_quotas uq ON uq.user_id = u.user_id
+                LEFT JOIN stripe_customers sc ON sc.user_id = u.user_id
+                ORDER BY u.user_id
                 """
             )
 
             if not rows:
-                logger.info("Reconciliation: no paid users found")
+                logger.info("Reconciliation: no paid or subscribed users found")
                 return summary
 
             import stripe
@@ -587,13 +599,13 @@ class SubscriptionSyncService:
 
         if live is not None and tier_value and tier_value != "free":
             new_tier = _map_payments_tier_to_usage_tier(tier_value)
-            quota_service = get_quota_service()
-            await quota_service.set_user_tier(user_id, new_tier)
-
+            # Recorded before the tier is written, so if that write keeps
+            # failing, reconciliation still finds this paying subscription.
             if self._use_db:
                 await self._store_subscription_mapping(
                     user_id, live.id, customer_id, new_tier.value, live.status
                 )
+            await get_quota_service().set_user_tier(user_id, new_tier)
 
             logger.info(
                 f"Checkout completed for user {user_id[:8]}... - "
@@ -636,25 +648,26 @@ class SubscriptionSyncService:
         """
         tier_value = webhook_result.get("tier", "free")
         status = webhook_result.get("status")
-        quota_service = get_quota_service()
 
-        if status == "past_due":
-            new_tier = _map_payments_tier_to_usage_tier(tier_value)
-            action = "grace_period_started"
-        else:
-            if status is not None and status not in PAID_STATUSES:
-                tier_value = UsageTier.FREE.value
-            new_tier = _map_payments_tier_to_usage_tier(tier_value)
-            await quota_service.set_user_tier(user_id, new_tier)
-            action = "tier_activated"
+        grace_period = status == "past_due"
+        if not grace_period and status is not None and status not in PAID_STATUSES:
+            tier_value = UsageTier.FREE.value
+        new_tier = _map_payments_tier_to_usage_tier(tier_value)
 
-        # Store subscription mapping
+        # Recorded before the tier is written, so if that write keeps failing,
+        # reconciliation still finds this subscription.
         subscription_id = webhook_result.get("subscription_id")
         customer_id = webhook_result.get("customer_id")
         if subscription_id and self._use_db:
             await self._store_subscription_mapping(
                 user_id, subscription_id, customer_id, new_tier.value, status or "active"
             )
+
+        if grace_period:
+            action = "grace_period_started"
+        else:
+            await get_quota_service().set_user_tier(user_id, new_tier)
+            action = "tier_activated"
 
         logger.info(
             f"Subscription created for user {user_id[:8]}...: {new_tier.value}"

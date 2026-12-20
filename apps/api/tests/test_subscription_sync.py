@@ -1147,6 +1147,52 @@ class TestEventClaim(unittest.IsolatedAsyncioTestCase):
         await service._record_processed_event("evt_1", None, None, None, {})
 
 
+class TestTierWriteFailure(unittest.IsolatedAsyncioTestCase):
+    """A tier write that fails fails the webhook, so Stripe retries it."""
+
+    def setUp(self):
+        self.sync_module = get_sync_module()
+
+    async def test_failed_tier_write_raises_and_releases_the_claim(self):
+        from src.types.usage import UserQuota
+        from src.usage.quota_service import QuotaService
+
+        quota = QuotaService()
+        quota._use_db = True
+        now = datetime.utcnow()
+        quota._get_user_quota = AsyncMock(return_value=UserQuota(
+            user_id="user-123", tier=SubscriptionTier.FREE, period_start=now, period_end=now,
+        ))
+        service = self.sync_module.SubscriptionSyncService()
+        service._use_db = True
+        stub_live(service, "active", price_id="price_pro")
+        execute = AsyncMock()
+        with tier_by_price(), patch.object(
+            self.sync_module, "get_quota_service", return_value=quota
+        ), patch.object(
+            self.sync_module, "db_fetchrow", AsyncMock(return_value={"event_id": "evt_1"})
+        ), patch.object(self.sync_module, "db_execute", execute), patch(
+            "src.usage.quota_service.db_execute",
+            AsyncMock(side_effect=ConnectionError("database down")),
+        ):
+            with self.assertRaises(ConnectionError):
+                await service.sync_webhook_event({
+                    "event_type": WebhookEventType.CHECKOUT_COMPLETED.value,
+                    "event_id": "evt_1",
+                    "user_id": "user-123",
+                    "customer_id": "cus_1",
+                    "subscription_id": "sub_test123",
+                })
+
+        queries = [call.args[0] for call in execute.await_args_list]
+        # The subscription was recorded first, so reconciliation can still find it...
+        self.assertTrue(any("INSERT INTO stripe_subscriptions" in q for q in queries))
+        # ...the claim was released so Stripe's retry is processed, and the event
+        # was never recorded as processed.
+        self.assertIn("DELETE FROM stripe_webhook_events WHERE event_id = $1", queries)
+        self.assertFalse(any("UPDATE stripe_webhook_events" in q for q in queries))
+
+
 class TestRecordedSubscriptionIds(unittest.IsolatedAsyncioTestCase):
     """The subscriptions checkout asks Stripe about before opening a session."""
 

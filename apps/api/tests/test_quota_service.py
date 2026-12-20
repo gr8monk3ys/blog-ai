@@ -600,6 +600,34 @@ class TestSetUserTier(unittest.IsolatedAsyncioTestCase):
             self.assertIn("test-user", args)
             self.assertIn("pro", args)
 
+    async def test_set_user_tier_raises_when_the_write_fails(self):
+        """
+        A failed write must not look like success: the Stripe webhook that
+        called it would answer 200 and never be retried, leaving a paying user
+        on the free tier.
+        """
+        with patch.dict(os.environ, {
+            "DATABASE_URL": "postgresql://test:test@localhost:5432/test",
+        }, clear=True):
+            quota_module = get_quota_module()
+            usage_types = get_usage_types()
+            service = quota_module.QuotaService()
+            service._use_db = True
+            now = datetime.utcnow()
+            service._get_user_quota = AsyncMock(return_value=usage_types.UserQuota(
+                user_id="test-user",
+                tier=usage_types.SubscriptionTier.FREE,
+                period_start=now,
+                period_end=now + timedelta(days=30),
+            ))
+
+            with patch(
+                "src.usage.quota_service.db_execute",
+                new=AsyncMock(side_effect=ConnectionError("database down")),
+            ):
+                with self.assertRaises(ConnectionError):
+                    await service.set_user_tier("test-user", usage_types.SubscriptionTier.PRO)
+
 
 class TestGetQuotaServiceSingleton(unittest.TestCase):
     """Tests for the singleton pattern."""
