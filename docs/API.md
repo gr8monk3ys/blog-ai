@@ -1063,6 +1063,14 @@ This endpoint receives events from Stripe. It does not require API key authentic
 | `customer.subscription.deleted` | Subscription cancelled |
 | `invoice.paid` | Payment successful |
 | `invoice.payment_failed` | Payment failed |
+| `charge.refunded` | A charge was refunded (in part or in full) |
+| `charge.dispute.closed` | A dispute on a charge was decided |
+
+The endpoint must be subscribed to every event above. `charge.refunded` and
+`charge.dispute.closed` were added in Dec 2026; an endpoint created before then
+does not receive them until they are selected in the Stripe Dashboard
+(Developers > Webhooks > the endpoint > Select events). Apply
+`db/migrations/011_charge_reversals.sql` before deploying the code that reads it.
 
 ### Webhook Payload Processing
 
@@ -1079,6 +1087,21 @@ The webhook handler:
    subscription (nothing is written and the claim is released, so Stripe's retry
    is processed); 500 when the tier write fails (the claim is released and
    Stripe retries)
+
+Refunds and disputes (`docs/adr/0003-refunds-and-lost-disputes-end-paid-access.md`):
+a full refund, or a lost dispute, of the charge that paid for the subscription's
+current period moves the user to `free`; a partial refund keeps paid access and an
+open or won dispute changes nothing. The charge, its invoice and the subscription
+are read from Stripe (a charge links to its invoice through the invoice payment on
+its payment intent). The Stripe subscription is not cancelled, so it stays
+`active` there: the reversed invoice's service period is stored as
+`stripe_subscriptions.revoked_through`, and while the current period ends on or
+before it, subscription events, checkout and reconciliation grant `free`. A
+renewal paid by a newer invoice restores the plan. Refunded amounts are recorded
+on the invoice's `payments` row (`refunded_cents`, capped at `amount_cents`; a lost
+dispute sets `status = 'dispute_lost'`). A charge that paid no subscription
+invoice, or whose user is unknown, is logged and acknowledged with no change; a
+failed Stripe read answers 503 so Stripe retries.
 
 Nightly reconciliation (`RECONCILIATION_ENABLED`) compares every user on a paid
 tier, and every user with a recorded subscription whatever their tier, against

@@ -118,6 +118,10 @@ _Avoid_: workspace, team account
 A subscription level: `free`, `starter`, `pro` or `business`. Frontend ids must match the backend `SubscriptionTier`.
 _Avoid_: plan (Stripe plans map onto a Tier)
 
+**Revoked period**:
+A subscription period whose payment was refunded in full or lost to a dispute (`stripe_subscriptions.revoked_through`). Stripe still calls the subscription active, but it grants the free Tier until a renewal moves past it. See `docs/adr/0003-refunds-and-lost-disputes-end-paid-access.md`.
+_Avoid_: chargeback lock, banned
+
 **Quota**:
 A user's per-Tier allowance of generations, tracked in `user_quotas` and `usage_records`.
 _Avoid_: limit, credits
