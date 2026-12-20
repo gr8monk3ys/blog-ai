@@ -53,7 +53,9 @@ USERS = {"user-aaaaaaaa": "sub_1", "user-bbbbbbbb": "sub_2"}
 
 statuses = st.sampled_from(STRIPE_STATUSES) | st.text(max_size=12)
 tier_values = st.sampled_from(sorted(ALLOWED_TIERS) + ["enterprise", "", "PRO"])
-event_types = st.sampled_from([e.value for e in WebhookEventType] + ["charge.refunded"])
+# Charge events in here carry no charge id, so they are unlinkable and change
+# nothing; test_charge_reversal_properties drives them with linked charges.
+event_types = st.sampled_from([e.value for e in WebhookEventType] + ["customer.created"])
 
 
 def _sync_module():
@@ -503,9 +505,12 @@ def test_concurrent_deliveries_record_one_payment_and_one_grant(
 
 
 class _Subscription(dict):
-    def __init__(self, status, price_id):
+    def __init__(self, status, price_id, id=None, current_period_end=None):
         super().__init__(items={"data": [{"price": {"id": price_id}}]})
         self.status = status
+        if id is not None:
+            self.id = id
+            self.current_period_end = current_period_end
 
 
 @st.composite
@@ -531,16 +536,22 @@ def reconcile_rows(draw):
     return rows, stripe_subs
 
 
-def _reconcile(rows, stripe_subs, dry_run, unwritable=()):
+def _reconcile(rows, stripe_subs, dry_run, unwritable=(), revoked=None):
     sync_module = _sync_module()
     stripe_service = importlib.import_module("src.payments.stripe_service").stripe_service
     billing = FakeBilling({r["user_id"]: r["tier"] for r in rows})
     billing.unwritable = set(unwritable)
+    revoked = dict(revoked or {})  # subscription_id -> revoked_through
 
     def list_subscriptions(customer, status, limit):
         return SimpleNamespace(data=stripe_subs[customer])
 
     async def fetch(query, *args):
+        if "revoked_through IS NOT NULL" in query:
+            return [
+                {"subscription_id": sub_id, "revoked_through": through}
+                for sub_id, through in revoked.items()
+            ]
         return rows
 
     with patch.object(sync_module, "get_quota_service", return_value=billing), patch.object(

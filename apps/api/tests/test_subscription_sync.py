@@ -261,6 +261,7 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
             "event_type": WebhookEventType.INVOICE_PAID.value,
             "user_id": "user-123",
             "subscription_id": "sub_test123",
+            "invoice_id": "in_test123",
             "amount_paid": 4900,
         }
 
@@ -270,7 +271,9 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["event_type"], "invoice.paid")
         self.assertEqual(result["amount_paid"], 4900)
         self.assertEqual(result["action"], "payment_recorded")
-        service._record_payment.assert_called_once_with("user-123", "sub_test123", 4900)
+        service._record_payment.assert_called_once_with(
+            "user-123", "sub_test123", 4900, "in_test123"
+        )
 
     async def test_route_invoice_payment_failed(self):
         """Invoice payment failed event routes to correct handler."""
@@ -670,12 +673,15 @@ class TestInvoicePaidHandler(unittest.IsolatedAsyncioTestCase):
 
         webhook_result = {
             "subscription_id": "sub_test123",
+            "invoice_id": "in_test123",
             "amount_paid": 4900,
         }
 
         result = await service._handle_invoice_paid("user-123", webhook_result)
 
-        service._record_payment.assert_called_once_with("user-123", "sub_test123", 4900)
+        service._record_payment.assert_called_once_with(
+            "user-123", "sub_test123", 4900, "in_test123"
+        )
         self.assertEqual(result["amount_paid"], 4900)
         self.assertEqual(result["action"], "payment_recorded")
 
@@ -691,7 +697,7 @@ class TestInvoicePaidHandler(unittest.IsolatedAsyncioTestCase):
 
         result = await service._handle_invoice_paid("user-123", webhook_result)
 
-        service._record_payment.assert_called_once_with("user-123", "sub_test123", 0)
+        service._record_payment.assert_called_once_with("user-123", "sub_test123", 0, None)
         self.assertEqual(result["amount_paid"], 0)
 
 

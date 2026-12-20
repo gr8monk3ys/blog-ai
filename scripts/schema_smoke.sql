@@ -76,6 +76,24 @@ BEGIN
     missing := array_append(missing, 'column stripe_subscriptions.payment_status');
   END IF;
 
+  -- Refund / lost-dispute handling (011): revocation and refunded amounts.
+  IF (
+    SELECT count(*) FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND (table_name, column_name) IN (
+        ('stripe_subscriptions', 'revoked_through'),
+        ('stripe_subscriptions', 'revoked_invoice_id'),
+        ('payments', 'invoice_id'),
+        ('payments', 'refunded_cents')
+      )
+  ) <> 4 THEN
+    missing := array_append(missing, 'charge reversal columns (011_charge_reversals.sql)');
+  END IF;
+
+  IF to_regclass('public.idx_payments_invoice_id') IS NULL THEN
+    missing := array_append(missing, 'index payments(invoice_id)');
+  END IF;
+
   IF array_length(missing, 1) > 0 THEN
     RAISE EXCEPTION E'Schema smoke FAILED — fresh-install migration is incomplete.\nMissing: %\nAdd the missing definitions to db/migrations/ (the only directory the runner applies).',
       array_to_string(missing, ', ');

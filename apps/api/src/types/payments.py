@@ -167,17 +167,49 @@ class LiveSubscription(BaseModel):
     status: str = Field(..., min_length=1)
     price_id: Optional[str] = None
     cancel_at_period_end: bool = False
+    # Unix seconds. API versions from 2025-03-31 (basil) moved it onto the items.
+    current_period_end: Optional[int] = None
 
     @classmethod
     def from_stripe(cls, data: dict) -> "LiveSubscription":
         items = (data.get("items") or {}).get("data") or []
         price = (items[0].get("price") or {}) if items else {}
+        period_end = data.get("current_period_end") or (
+            items[0].get("current_period_end") if items else None
+        )
         return cls(
             id=data.get("id"),
             status=data.get("status"),
             price_id=price.get("id"),
             cancel_at_period_end=bool(data.get("cancel_at_period_end")),
+            current_period_end=period_end,
         )
+
+
+class ChargeLink(BaseModel):
+    """
+    A charge as Stripe reports it now, with the subscription invoice it paid.
+
+    Built by StripeService.retrieve_charge_link from the live charge, the
+    invoice payment that links it to an invoice, and that invoice. A charge
+    that paid no subscription invoice has no ChargeLink.
+    """
+
+    charge_id: str = Field(..., min_length=1)
+    amount: int = Field(..., ge=0)
+    amount_refunded: int = Field(0, ge=0)
+    refunded: bool = False
+    invoice_id: str = Field(..., min_length=1)
+    subscription_id: str = Field(..., min_length=1)
+    customer_id: Optional[str] = None
+    invoice_amount_paid: int = Field(0, ge=0)
+    # Unix seconds: the end of the latest service period the invoice paid for.
+    period_end: Optional[int] = None
+
+    @property
+    def fully_refunded(self) -> bool:
+        """Refunded in full, by one refund or several partial ones that add up."""
+        return self.refunded or (self.amount > 0 and self.amount_refunded >= self.amount)
 
 
 class WebhookEventType(str, Enum):
@@ -189,6 +221,8 @@ class WebhookEventType(str, Enum):
     SUBSCRIPTION_DELETED = "customer.subscription.deleted"
     INVOICE_PAID = "invoice.paid"
     INVOICE_PAYMENT_FAILED = "invoice.payment_failed"
+    CHARGE_REFUNDED = "charge.refunded"
+    CHARGE_DISPUTE_CLOSED = "charge.dispute.closed"
 
 
 class WebhookResponse(BaseModel):

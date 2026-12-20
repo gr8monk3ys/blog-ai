@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.types.payments import LiveSubscription, SubscriptionTier, WebhookEventType
+from src.types.payments import ChargeLink, LiveSubscription, SubscriptionTier, WebhookEventType
 
 from .stripe_mock import install_mock_stripe
 
@@ -115,7 +115,7 @@ class WebhookEventClaimPostgres(unittest.IsolatedAsyncioTestCase):
     async def _cleanup(self):
         async with self.pool.acquire() as conn:
             await conn.execute(
-                "DELETE FROM stripe_webhook_events WHERE event_id = $1", self.event_id
+                "DELETE FROM stripe_webhook_events WHERE event_id LIKE $1", self.event_id + "%"
             )
             await conn.execute("DELETE FROM payments WHERE user_id = $1", self.user_id)
             await conn.execute(
@@ -303,6 +303,189 @@ class WebhookEventClaimPostgres(unittest.IsolatedAsyncioTestCase):
                 self.user_id + "%",
             ))
         self.assertEqual(tiers, {stuck_free: "pro", no_quota: "pro", never_paid: "free"})
+
+
+    # -- Refunds and lost disputes -------------------------------------------
+
+    def _link(self, invoice_id, amount_refunded, refunded=False, period_end=1_900_000_000):
+        return ChargeLink(
+            charge_id=f"ch_{invoice_id}",
+            amount=1900,
+            amount_refunded=amount_refunded,
+            refunded=refunded,
+            invoice_id=invoice_id,
+            subscription_id=self.sub_id,
+            customer_id=f"cus_{self.user_id}",
+            invoice_amount_paid=1900,
+            period_end=period_end,
+        )
+
+    @property
+    def sub_id(self):
+        return f"sub_{self.user_id}"
+
+    async def _deliver(self, service, events, links, live=None):
+        from src.payments.stripe_service import stripe_service
+
+        async def charge_link(charge_id):
+            return links[charge_id]
+
+        async def live_state(subscription_id):
+            return live
+
+        with patch.object(stripe_service, "retrieve_charge_link", charge_link), patch.object(
+            stripe_service, "retrieve_subscription", live_state
+        ), patch.object(
+            stripe_service,
+            "get_tier_for_price_id",
+            lambda price_id: SubscriptionTier(price_id.removeprefix("price_")),
+        ):
+            return [await service.sync_webhook_event(dict(e)) for e in events]
+
+    async def _payment_rows(self):
+        async with self.pool.acquire() as conn:
+            return {
+                r["invoice_id"]: (r["amount_cents"], r["refunded_cents"], r["status"])
+                for r in await conn.fetch(
+                    "SELECT invoice_id, amount_cents, refunded_cents, status "
+                    "FROM payments WHERE user_id = $1",
+                    self.user_id,
+                )
+            }
+
+    async def _record_subscription(self):
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO stripe_subscriptions (subscription_id, user_id, customer_id, tier, status) "
+                "VALUES ($1, $2, $3, 'pro', 'active')",
+                self.sub_id, self.user_id, f"cus_{self.user_id}",
+            )
+
+    async def test_refunds_land_on_the_invoice_row_and_never_exceed_the_amount_paid(self):
+        await self._record_subscription()
+        e = self.event_id
+        paid = {
+            "event_type": WebhookEventType.INVOICE_PAID.value, "user_id": self.user_id,
+            "subscription_id": self.sub_id, "amount_paid": 1900,
+        }
+        refund = {"event_type": WebhookEventType.CHARGE_REFUNDED.value}
+        links = {
+            # Each delivery carries the charge's cumulative refunded amount, as
+            # Stripe holds it when read; the last is above the charge (never
+            # sent by Stripe, but the cap must hold) and one arrives late.
+            "ch_a1": self._link("in_a", 500),
+            "ch_a2": self._link("in_a", 5000),
+            "ch_a3": self._link("in_a", 200),
+            "ch_b": self._link("in_b", 700),
+        }
+        await self._deliver(self._service(), [
+            {**paid, "event_id": f"{e}_paid_a", "invoice_id": "in_a"},
+            {**refund, "event_id": f"{e}_r1", "charge_id": "ch_a1"},
+            {**refund, "event_id": f"{e}_r2", "charge_id": "ch_a2"},
+            {**refund, "event_id": f"{e}_r3", "charge_id": "ch_a3"},
+            # The refund is processed before the invoice.paid it follows.
+            {**refund, "event_id": f"{e}_r4", "charge_id": "ch_b"},
+            {**paid, "event_id": f"{e}_paid_b", "invoice_id": "in_b"},
+        ], links, LiveSubscription(
+            id=self.sub_id, status="active", price_id="price_pro",
+            current_period_end=1_900_000_000,
+        ))
+
+        self.assertEqual(await self._payment_rows(), {
+            "in_a": (1900, 1900, "paid"),
+            "in_b": (1900, 700, "paid"),
+        })
+        # Partial refunds (in_b) and over-the-amount figures never touched access.
+        self.assertEqual(self.quota.grants, [(self.user_id, "free")])  # in_a: full refund
+
+        async with self.pool.acquire() as conn:
+            with self.assertRaises(Exception) as caught:
+                await conn.execute(
+                    "UPDATE payments SET refunded_cents = amount_cents + 1 "
+                    "WHERE user_id = $1 AND invoice_id = 'in_a'",
+                    self.user_id,
+                )
+        self.assertIn("payments_refunded_cents_within_amount", str(caught.exception))
+
+    async def test_a_lost_dispute_revokes_the_period_until_a_renewal(self):
+        """
+        Stripe still reports the subscription active after a lost dispute; the
+        subscription's own events and reconciliation must not re-grant the period.
+        """
+        await self._record_subscription()
+        from src.usage.quota_service import QuotaService
+
+        period_end = 1_900_000_000
+        live = LiveSubscription(
+            id=self.sub_id, status="active", price_id="price_pro", current_period_end=period_end
+        )
+        e = self.event_id
+        dispute = {
+            "event_type": WebhookEventType.CHARGE_DISPUTE_CLOSED.value,
+            "event_id": f"{e}_dispute", "charge_id": "ch_in_c", "dispute_status": "lost",
+        }
+        updated = {
+            "event_type": WebhookEventType.SUBSCRIPTION_UPDATED.value,
+            "user_id": self.user_id, "subscription_id": self.sub_id,
+        }
+        links = {"ch_in_c": self._link("in_c", 0, period_end=period_end)}
+        service = self._service()
+
+        results = await self._deliver(service, [
+            dispute,
+            dispute,  # redelivered
+            {**updated, "event_id": f"{e}_upd1"},
+        ], links, live)
+
+        self.assertEqual(results[0]["action"], "paid_access_revoked")
+        self.assertEqual(results[1]["reason"], "duplicate_event")
+        self.assertEqual(self.quota.grants, [(self.user_id, "free"), (self.user_id, "free")])
+        self.assertEqual(await self._payment_rows(), {"in_c": (1900, 0, "dispute_lost")})
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT EXTRACT(EPOCH FROM revoked_through)::bigint AS through, revoked_invoice_id "
+                "FROM stripe_subscriptions WHERE subscription_id = $1",
+                self.sub_id,
+            )
+            await conn.execute(
+                "INSERT INTO user_quotas (user_id, tier, period_start, period_end) "
+                "VALUES ($1, 'pro', NOW(), NOW() + interval '30 days')",
+                self.user_id,
+            )
+        self.assertEqual((row["through"], row["revoked_invoice_id"]), (period_end, "in_c"))
+
+        # Nightly reconciliation sees an active pro subscription in Stripe.
+        from src.payments.stripe_service import stripe_service
+        from .stripe_mock import mock_stripe
+
+        def list_subscriptions(customer, status, limit):
+            if customer != f"cus_{self.user_id}":
+                raise RuntimeError("not this test's customer")
+            sub = type("S", (dict,), {})(
+                {"items": {"data": [{"price": {"id": "price_pro"},
+                                     "current_period_end": period_end}]}}
+            )
+            sub.status, sub.id = "active", self.sub_id
+            return type("L", (), {"data": [sub]})()
+
+        with patch.object(
+            self.sync_module, "get_quota_service", return_value=QuotaService()
+        ), patch.object(mock_stripe.Subscription, "list", list_subscriptions), patch.object(
+            stripe_service, "_api_key", "sk_test_reconcile"
+        ), patch.object(
+            stripe_service, "get_tier_for_price_id", return_value=SubscriptionTier.PRO
+        ):
+            await service.reconcile_subscriptions()
+        async with self.pool.acquire() as conn:
+            tier = await conn.fetchval(
+                "SELECT tier FROM user_quotas WHERE user_id = $1", self.user_id
+            )
+        self.assertEqual(tier, "free")
+
+        # Stripe renews: a newer invoice pays the next period, and access returns.
+        renewed = live.model_copy(update={"current_period_end": period_end + 2_592_000})
+        await self._deliver(service, [{**updated, "event_id": f"{e}_upd2"}], links, renewed)
+        self.assertEqual(self.quota.grants[-1], (self.user_id, "pro"))
 
 
 if __name__ == "__main__":

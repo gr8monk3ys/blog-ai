@@ -29,6 +29,7 @@ from src.types.payments import (
     PAID_SUBSCRIPTION_STATUSES,
     PRICING_TIERS,
     AlreadySubscribed,
+    ChargeLink,
     LiveSubscription,
     SubscriptionInterval,
     SubscriptionStatus,
@@ -92,6 +93,24 @@ def _invoice_subscription_id(invoice: dict) -> Optional[str]:
     parent = invoice.get("parent") or {}
     details = parent.get("subscription_details") or {}
     return details.get("subscription")
+
+
+def _expandable_id(value: Any) -> Optional[str]:
+    """The id of an expandable field, whether Stripe returned the id or the object."""
+    if isinstance(value, dict):
+        return value.get("id")
+    return value or None
+
+
+def _invoice_period_end(invoice: dict) -> Optional[int]:
+    """End of the latest service period an invoice's lines bill for."""
+    lines = (invoice.get("lines") or {}).get("data") or []
+    ends = [
+        (line.get("period") or {}).get("end")
+        for line in lines
+    ]
+    ends = [end for end in ends if end]
+    return max(ends) if ends else None
 
 
 def _subscription_period_end(subscription: Any) -> Optional[int]:
@@ -482,6 +501,60 @@ class StripeService:
         )
         return LiveSubscription.from_stripe(stripe_object_to_dict(subscription))
 
+    async def retrieve_charge_link(self, charge_id: str) -> Optional[ChargeLink]:
+        """
+        A charge and the subscription invoice it paid, as Stripe holds them now.
+
+        Returns None when the charge paid no subscription invoice (a one-off
+        charge, or an invoice outside a subscription). Raises on any Stripe
+        error, so the webhook fails and Stripe retries it.
+
+        API versions from 2025-03-31 (basil) removed `charge.invoice`; the link
+        is the invoice payment recorded against the charge's payment intent.
+        Older versions still carry `charge.invoice`, which is read first.
+        """
+        self._ensure_configured()
+        charge = stripe_object_to_dict(
+            await asyncio.to_thread(stripe.Charge.retrieve, charge_id)
+        )
+
+        invoice_id = _expandable_id(charge.get("invoice"))
+        payment_intent = _expandable_id(charge.get("payment_intent"))
+        if not invoice_id and payment_intent:
+            payments = stripe_object_to_dict(
+                await asyncio.to_thread(
+                    partial(
+                        stripe.InvoicePayment.list,
+                        payment={"type": "payment_intent", "payment_intent": payment_intent},
+                        limit=1,
+                    )
+                )
+            )
+            data = payments.get("data") or []
+            if data:
+                invoice_id = _expandable_id(stripe_object_to_dict(data[0]).get("invoice"))
+        if not invoice_id:
+            return None
+
+        invoice = stripe_object_to_dict(
+            await asyncio.to_thread(stripe.Invoice.retrieve, invoice_id)
+        )
+        subscription_id = _invoice_subscription_id(invoice)
+        if not subscription_id:
+            return None
+
+        return ChargeLink(
+            charge_id=charge_id,
+            amount=charge.get("amount") or 0,
+            amount_refunded=charge.get("amount_refunded") or 0,
+            refunded=bool(charge.get("refunded")),
+            invoice_id=invoice_id,
+            subscription_id=subscription_id,
+            customer_id=_expandable_id(invoice.get("customer")),
+            invoice_amount_paid=invoice.get("amount_paid") or 0,
+            period_end=_invoice_period_end(invoice),
+        )
+
     async def get_customer_id_for_user(self, user_id: str) -> Optional[str]:
         """
         Get the Stripe customer ID for an internal user ID.
@@ -592,6 +665,7 @@ class StripeService:
         elif event_type == WebhookEventType.INVOICE_PAID.value:
             result["customer_id"] = data.get("customer")
             result["subscription_id"] = _invoice_subscription_id(data)
+            result["invoice_id"] = data.get("id")
             result["amount_paid"] = data.get("amount_paid")
             logger.info(
                 f"Invoice paid for customer {result.get('customer_id')}"
@@ -603,6 +677,20 @@ class StripeService:
             result["attempt_count"] = data.get("attempt_count")
             logger.warning(
                 f"Invoice payment failed for customer {result.get('customer_id')}"
+            )
+
+        elif event_type == WebhookEventType.CHARGE_REFUNDED.value:
+            # The sync reads the charge's refunded amounts live; only its id is used.
+            result["charge_id"] = data.get("id")
+            result["customer_id"] = data.get("customer")
+            logger.info(f"Charge refunded: {result.get('charge_id')}")
+
+        elif event_type == WebhookEventType.CHARGE_DISPUTE_CLOSED.value:
+            result["charge_id"] = _expandable_id(data.get("charge"))
+            result["dispute_status"] = data.get("status")
+            logger.info(
+                f"Dispute closed on charge {result.get('charge_id')}: "
+                f"{result.get('dispute_status')}"
             )
 
         return result

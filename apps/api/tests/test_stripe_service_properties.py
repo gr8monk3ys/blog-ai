@@ -208,6 +208,132 @@ def test_invoice_events_find_the_subscription_on_old_and_new_api_versions(
         assert result["amount_paid"] == amount
 
 
+ids = st.text(alphabet=string.ascii_letters + string.digits + "_", min_size=1, max_size=20)
+
+
+@settings(deadline=None)
+@given(invoice_id=ids, charge_id=ids, dispute_status=st.text(max_size=16), expanded=st.booleans())
+def test_charge_events_carry_the_charge_and_dispute_outcome(
+    invoice_id, charge_id, dispute_status, expanded
+):
+    paid = _handle(_module(), {}, {
+        "id": "evt_paid", "type": "invoice.paid",
+        "data": {"object": {"id": invoice_id, "customer": "cus_1", "amount_paid": 1}},
+    })
+    refunded = _handle(_module(), {}, {
+        "id": "evt_refund", "type": "charge.refunded",
+        "data": {"object": {"id": charge_id, "customer": "cus_1", "refunded": True}},
+    })
+    dispute = _handle(_module(), {}, {
+        "id": "evt_dispute", "type": "charge.dispute.closed",
+        "data": {"object": {
+            "id": "dp_1",
+            "charge": {"id": charge_id} if expanded else charge_id,
+            "status": dispute_status,
+        }},
+    })
+
+    assert paid["invoice_id"] == invoice_id
+    assert refunded["charge_id"] == charge_id
+    assert dispute["charge_id"] == charge_id
+    assert dispute["dispute_status"] == dispute_status
+
+
+class _Calls:
+    """Fake Charge / InvoicePayment / Invoice endpoints that count their calls."""
+
+    def __init__(self, charge, invoice_payments, invoices):
+        self.calls = []
+        self.Charge = SimpleNamespace(retrieve=self._wrap("charge", lambda cid: charge))
+        self.InvoicePayment = SimpleNamespace(
+            list=self._wrap("invoice_payments", lambda **kw: {"data": invoice_payments(kw)})
+        )
+        self.Invoice = SimpleNamespace(
+            retrieve=self._wrap("invoice", lambda iid: invoices[iid])
+        )
+
+    def _wrap(self, name, fn):
+        def call(*args, **kwargs):
+            self.calls.append(name)
+            return fn(*args, **kwargs)
+        return call
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    invoice_id=ids,
+    subscription_id=ids,
+    amount=st.integers(min_value=0, max_value=10**7),
+    refunded_amount=st.integers(min_value=0, max_value=10**7),
+    refunded=st.booleans(),
+    legacy=st.booleans(),
+    basil_invoice=st.booleans(),
+    period_ends=st.lists(st.integers(min_value=1, max_value=4_000_000_000), max_size=4),
+)
+def test_a_charge_links_to_its_subscription_invoice_on_old_and_new_api_versions(
+    invoice_id, subscription_id, amount, refunded_amount, refunded, legacy,
+    basil_invoice, period_ends,
+):
+    charge = {"id": "ch_1", "amount": amount, "amount_refunded": refunded_amount,
+              "refunded": refunded, "payment_intent": "pi_1"}
+    if legacy:  # before 2025-03-31 (basil) a charge carried its invoice
+        charge["invoice"] = invoice_id
+    invoice = {
+        "id": invoice_id, "customer": "cus_1", "amount_paid": amount,
+        "lines": {"data": [{"period": {"start": 0, "end": end}} for end in period_ends]},
+    }
+    if basil_invoice:
+        invoice["parent"] = {"subscription_details": {"subscription": subscription_id}}
+    else:
+        invoice["subscription"] = subscription_id
+
+    def invoice_payments(kwargs):
+        assert kwargs["payment"] == {"type": "payment_intent", "payment_intent": "pi_1"}
+        return [{"invoice": invoice_id}]
+
+    fake = _Calls(charge, invoice_payments, {invoice_id: invoice})
+    module = _module()
+    with _Patched(module, fake):
+        link = asyncio.run(_service(module, {}).retrieve_charge_link("ch_1"))
+
+    assert link.invoice_id == invoice_id
+    assert link.subscription_id == subscription_id
+    assert link.customer_id == "cus_1"
+    assert (link.amount, link.amount_refunded, link.refunded) == (amount, refunded_amount, refunded)
+    assert link.invoice_amount_paid == amount
+    assert link.period_end == (max(period_ends) if period_ends else None)
+    assert ("invoice_payments" in fake.calls) is not legacy
+
+
+@settings(max_examples=30, deadline=None)
+@given(has_payment=st.booleans())
+def test_a_charge_that_paid_no_subscription_invoice_has_no_link(has_payment):
+    charge = {"id": "ch_1", "amount": 500, "amount_refunded": 500, "refunded": True,
+              "payment_intent": "pi_1"}
+    standalone = {"id": "in_1", "customer": "cus_1", "amount_paid": 500, "lines": {"data": []}}
+    fake = _Calls(
+        charge,
+        lambda kwargs: [{"invoice": "in_1"}] if has_payment else [],
+        {"in_1": standalone},  # an invoice outside any subscription
+    )
+    module = _module()
+    with _Patched(module, fake):
+        link = asyncio.run(_service(module, {}).retrieve_charge_link("ch_1"))
+
+    assert link is None
+    assert ("invoice" in fake.calls) is has_payment
+
+
+def test_a_charge_lookup_error_propagates():
+    def down(charge_id):
+        raise ConnectionError("stripe unreachable")
+
+    fake = SimpleNamespace(Charge=SimpleNamespace(retrieve=down))
+    module = _module()
+    with _Patched(module, fake), pytest.raises(ConnectionError):
+        asyncio.run(_service(module, {}).retrieve_charge_link("ch_1"))
+
+
 # ---------------------------------------------------------------------------
 # Signature verification: only the exact signed bytes are accepted
 # ---------------------------------------------------------------------------
