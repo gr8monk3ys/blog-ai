@@ -150,6 +150,10 @@ dropped: the web app has no Stripe.js and never read it.
 | `CONVERSATION_STORAGE_DIR` | optional | API | File fallback for conversations, used only without `DATABASE_URL` (else the `conversations` table). Ephemeral on Vercel. |
 | `COPYSCAPE_API_KEY` | optional | API | Plagiarism check. |
 | `COPYSCAPE_USERNAME` | optional | API | Plagiarism check (with COPYSCAPE_API_KEY). |
+| `CUSTOMER_WELCOME_ENABLED` | optional | API | Founder thank-you email on a first paid subscription. Off unless "true". |
+| `CUSTOMER_WELCOME_FROM` | optional | API | Sender for the thank-you email, e.g. "Lorenzo <lorenzo@your-domain>"; must be a Resend-verified domain. |
+| `CUSTOMERS_SHEET_TOKEN` | optional | API | Shared token sent in the Customers sheet row body. |
+| `CUSTOMERS_SHEET_WEBHOOK_URL` | optional | API | Customers sheet webhook; one row per first paid subscription. Unset = skipped. |
 | `DATABASE_POOL_MAX_SIZE` | optional | API | asyncpg pool maximum. |
 | `DATABASE_POOL_MIN_SIZE` | optional | API | asyncpg pool minimum. |
 | `DATABASE_URL_DIRECT` | optional | API | Neon direct (non-pooled) string: migrations and long-lived container backends. On Vercel use DATABASE_URL. |
@@ -213,6 +217,7 @@ dropped: the web app has no Stripe.js and never read it.
 | `REQUEST_LOGGING_ENABLED` | optional | API | Per-request access log. |
 | `RESEARCH_CACHE_MAX_ENTRIES` | optional | API | Research result cache size. |
 | `RESEARCH_CACHE_TTL_SECONDS` | optional | API | Research result cache TTL. |
+| `RESEND_API_KEY` | optional | API | Resend key the API uses for the thank-you email. |
 | `SEC_API_API_KEY` | optional | API | Declared in config.py; no code path reads it beyond has_any_research_api. |
 | `SECURITY_CSP_POLICY` | optional | API | Content-Security-Policy for API HTML responses (/docs). |
 | `SECURITY_ENABLED` | optional | API | Security headers middleware. |
