@@ -17,6 +17,7 @@ import logging
 import time
 from typing import Any, Optional
 
+from src.payments.first_customer import notify_first_paid_subscription
 from src.types.payments import WebhookEventType
 from src.types.usage import SubscriptionTier as UsageTier
 from src.usage.quota_service import get_quota_service
@@ -196,7 +197,46 @@ class SubscriptionSyncService:
             sync_result,
         )
 
+        if event_type == WebhookEventType.CHECKOUT_COMPLETED.value:
+            await self._notify_if_first_paid_subscription(user_id, webhook_result, sync_result)
+
         return sync_result
+
+    async def _notify_if_first_paid_subscription(
+        self, user_id: str, webhook_result: dict, sync_result: dict
+    ) -> None:
+        """
+        Thank-you email and Customers sheet row for a user's first paid subscription.
+
+        Renewals (invoice.paid) and plan changes (subscription.updated) never get
+        here. A replayed event is stopped earlier by the event_id check. A user
+        with an earlier recorded checkout already had their first subscription.
+        Without a database there is no history to check, so nothing is sent.
+        Courtesy side effect: awaited so it finishes inside the request, and it
+        never raises or changes the webhook result.
+        """
+        try:
+            if (
+                webhook_result.get("mode") != "subscription"
+                or webhook_result.get("payment_status") != "paid"
+                or not self._use_db
+            ):
+                return
+            earlier = await db_fetchrow(
+                """
+                SELECT 1 FROM stripe_webhook_events
+                WHERE event_type = 'checkout.session.completed'
+                  AND user_id = $1 AND event_id <> $2
+                LIMIT 1
+                """,
+                user_id,
+                webhook_result.get("event_id") or "",
+            )
+            if earlier is not None:
+                return
+            await notify_first_paid_subscription(webhook_result, sync_result.get("tier") or "")
+        except Exception as e:
+            logger.warning(f"First paid subscription notification failed: {e}")
 
     async def reconcile_subscriptions(
         self,

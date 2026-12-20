@@ -488,6 +488,13 @@ class StripeService:
             result["customer_id"] = data.get("customer")
             result["subscription_id"] = data.get("subscription")
             result["user_id"] = data.get("metadata", {}).get("user_id")
+            result["mode"] = data.get("mode")
+            result["payment_status"] = data.get("payment_status")
+            result["amount_total"] = data.get("amount_total")
+            result["currency"] = data.get("currency")
+            customer_details = data.get("customer_details") or {}
+            result["customer_email"] = customer_details.get("email")
+            result["customer_name"] = customer_details.get("name")
             logger.info(
                 f"Checkout completed for user {result.get('user_id')}"
             )

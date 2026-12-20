@@ -117,6 +117,11 @@ def test_checkout_completed_webhook_is_parsed():
                     "customer": "cus_1",
                     "subscription": "sub_1",
                     "metadata": {"user_id": "user_1"},
+                    "mode": "subscription",
+                    "payment_status": "paid",
+                    "amount_total": 1900,
+                    "currency": "usd",
+                    "customer_details": {"email": "ada@example.com", "name": "Ada Lovelace"},
                 },
             )
         )
@@ -129,6 +134,12 @@ def test_checkout_completed_webhook_is_parsed():
         "customer_id": "cus_1",
         "subscription_id": "sub_1",
         "user_id": "user_1",
+        "mode": "subscription",
+        "payment_status": "paid",
+        "amount_total": 1900,
+        "currency": "usd",
+        "customer_email": "ada@example.com",
+        "customer_name": "Ada Lovelace",
     }
 
 
