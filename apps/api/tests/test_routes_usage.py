@@ -537,7 +537,8 @@ class TestQuotaRoutes(unittest.TestCase):
 
         response = self.client.get("/usage/quota/check")
         self.assertEqual(response.status_code, 429)
-        self.assertIn("quota_exceeded", detail_text(response))
+        self.assertEqual(response.json()["error_code"], "QUOTA_EXCEEDED")
+        self.assertIn("quota exceeded", detail_text(response))
 
     @patch("app.routes.usage.get_quota_stats", new_callable=AsyncMock)
     @patch("app.routes.usage.get_quota_service")

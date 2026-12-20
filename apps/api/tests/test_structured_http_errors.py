@@ -47,3 +47,20 @@ def test_dict_detail_keeps_its_message_and_code():
     assert body["detail"]["upgrade_url"] == "/pricing"
     assert body["detail"]["tier"] == "free"
     assert body["detail"]["reset_date"].startswith("2026-12-21")
+
+
+def test_dict_detail_message_is_scrubbed_like_a_string_detail():
+    app = FastAPI()
+    register_exception_handlers(app)
+
+    @app.post("/checkout")
+    def checkout():
+        raise HTTPException(
+            status_code=500,
+            detail={"error": "Failed to create checkout session", "success": False},
+        )
+
+    body = TestClient(app).post("/checkout").json()
+
+    assert body["error"] == "An error occurred while processing your request"
+    assert body["detail"]["error"] == body["error"]

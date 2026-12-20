@@ -502,9 +502,14 @@ async def http_exception_handler(
         safe_headers = {"Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining"}
         headers = {k: v for k, v in exc.headers.items() if k in safe_headers}
 
+    message = sanitize_error_message(detail)
+    if structured is not None:
+        # The dict is sent as is, so its message gets the same scrubbing.
+        structured["error"] = message
+
     return create_error_response(
         status_code=exc.status_code,
-        error=sanitize_error_message(detail),
+        error=message,
         error_code=error_code_value or error_code.value,
         detail=structured,
         headers=headers if headers else None,
