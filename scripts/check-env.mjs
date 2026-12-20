@@ -326,6 +326,11 @@ const ENV_VARS = {
   ENABLE_BUSINESS_TIER: { scope: ['api'], note: 'Exposes the Business tier in /api/payments plans. Default false.' },
   RECONCILIATION_ENABLED: { scope: ['api'], note: 'Background Stripe subscription reconciliation.' },
   RECONCILIATION_INTERVAL_HOURS: { scope: ['api'], note: 'Stripe subscription reconciliation interval.' },
+  CUSTOMER_WELCOME_ENABLED: { scope: ['api'], note: 'Founder thank-you email on a first paid subscription. Off unless "true".' },
+  CUSTOMER_WELCOME_FROM: { scope: ['api'], note: 'Sender for the thank-you email, e.g. "Lorenzo <lorenzo@your-domain>"; must be a Resend-verified domain.' },
+  RESEND_API_KEY: { scope: ['api'], note: 'Resend key the API uses for the thank-you email.' },
+  CUSTOMERS_SHEET_WEBHOOK_URL: { scope: ['api'], note: 'Customers sheet webhook; one row per first paid subscription. Unset = skipped.' },
+  CUSTOMERS_SHEET_TOKEN: { scope: ['api'], note: 'Shared token sent in the Customers sheet row body.' },
 
   // --- API: research / content features ---
   SERP_API_KEY: { scope: ['api'], note: 'Google SERP results (SerpAPI). Research mode needs SERP + Tavily + Metaphor; none set in production.' },
