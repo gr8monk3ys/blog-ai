@@ -18,7 +18,12 @@ os.environ["OPENAI_API_KEY"] = "sk-test-mock-key-for-unit-tests-only"
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import pytest
 from fastapi.testclient import TestClient
+
+# These tests are about what an export contains, so they act as a Starter user:
+# Free has no exports (test_plan_features.py covers that refusal).
+pytestmark = pytest.mark.usefixtures("starter_plan")
 
 
 class TestExportMarkdown(unittest.TestCase):

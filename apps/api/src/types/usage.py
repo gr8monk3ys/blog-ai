@@ -57,7 +57,21 @@ class TierConfig(BaseModel):
     )
 
 
-# Tier configurations matching the SaaS pricing
+# Plan features the API enforces. /pricing lists these as Starter and up.
+BOOK_GENERATION = "book_generation"
+EXPORT_FORMATS = "export_formats"
+RESEARCH_MODE = "research_mode"
+
+# How a feature is named to a user who is told to upgrade for it.
+FEATURE_NAMES: Dict[str, str] = {
+    BOOK_GENERATION: "Book generation",
+    EXPORT_FORMATS: "Exports",
+    RESEARCH_MODE: "Research mode",
+}
+
+# Tier configurations matching the SaaS pricing. This is the one list of which
+# plan includes which feature: the API's plan gate, GET /usage/features and the
+# file-based limiter all read it. Order matters: cheapest plan first.
 TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
     SubscriptionTier.FREE: TierConfig(
         tier=SubscriptionTier.FREE,
@@ -79,10 +93,10 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
         daily_limit=10,
         features=[
             "blog_generation",
-            "book_generation",
+            BOOK_GENERATION,
             "basic_tools",
-            "export_formats",
-            "research_mode",
+            EXPORT_FORMATS,
+            RESEARCH_MODE,
         ],
         price_monthly=19.0,
         price_yearly=190.0,
@@ -95,10 +109,11 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
         daily_limit=50,
         features=[
             "blog_generation",
-            "book_generation",
+            BOOK_GENERATION,
+            EXPORT_FORMATS,
             "bulk_generation",
             "all_tools",
-            "research_mode",
+            RESEARCH_MODE,
             "brand_voice",
             "remix",
             "priority_support",
@@ -114,11 +129,12 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
         daily_limit=-1,  # Unlimited daily
         features=[
             "blog_generation",
-            "book_generation",
+            BOOK_GENERATION,
+            EXPORT_FORMATS,
             "bulk_generation",
             "batch_processing",
             "all_tools",
-            "research_mode",
+            RESEARCH_MODE,
             "brand_voice",
             "remix",
             "priority_support",
@@ -322,6 +338,14 @@ def get_tier_config(tier: SubscriptionTier) -> TierConfig:
         TierConfig with limits and features.
     """
     return TIER_CONFIGS.get(tier, TIER_CONFIGS[SubscriptionTier.FREE])
+
+
+def lowest_tier_with(feature: str) -> TierConfig:
+    """The cheapest plan that includes a feature: the one to upgrade to."""
+    for config in TIER_CONFIGS.values():
+        if feature in config.features:
+            return config
+    raise KeyError(f"No plan includes {feature!r}")
 
 
 def get_all_tiers() -> List[TierConfig]:

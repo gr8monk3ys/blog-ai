@@ -294,7 +294,8 @@ Generate an AI-powered blog post.
 
 #### POST /generate-book
 
-Generate a full book with multiple chapters.
+Generate a full book with multiple chapters. Starter plan and up: a Free plan gets `403` with
+`error_code: "TIER_REQUIRED"`, `required_tier: "starter"` and `upgrade_url: "/pricing"`.
 
 **Request Body**:
 ```json
@@ -623,7 +624,7 @@ Get completed batch results.
 
 #### GET /batch/export/{job_id}
 
-Export batch results.
+Export batch results. Starter plan and up (Free gets `403 TIER_REQUIRED`, as under Export).
 
 **Query Parameters**:
 - `format`: `json`, `csv`, `markdown`, `zip`
@@ -726,7 +727,10 @@ Check image generation service status.
 
 ### Export
 
-Export content to various formats.
+Export content to various formats. Every `/export/*` route needs the Starter plan or higher;
+a Free plan gets `403` with `error_code: "TIER_REQUIRED"`, `feature: "export_formats"`,
+`required_tier: "starter"` and `upgrade_url: "/pricing"`. Which plan includes what is
+`TIER_CONFIGS` in `apps/api/src/types/usage.py`.
 
 #### POST /export/markdown
 

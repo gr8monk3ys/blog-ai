@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useEffectEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CheckIcon, MinusIcon } from '@heroicons/react/24/outline'
@@ -13,9 +13,13 @@ import { UsageTier } from '../../types/usage'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../lib/api'
 import { RESEARCH_MODE_FEATURE, normalizePricingTiers, type PublicPricingTier } from './tiers'
 import { PRICING_FAQ } from './faq'
+import {
+  readCheckoutIntent,
+  signUpPathFor,
+  type BillingCycle,
+  type CheckoutIntent,
+} from './checkout-intent'
 import { formatNumber } from '@/lib/format'
-
-type BillingCycle = 'monthly' | 'yearly'
 
 interface BillingErrorBody {
   detail?: { error?: string }
@@ -83,11 +87,19 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
   const [upgrading, setUpgrading] = useState<UsageTier | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  // The plan picked before signing up (?plan=&billing=, see signUpPathFor),
+  // resumed once the session, the current tier and the price ids are known.
+  const [pendingIntent, setPendingIntent] = useState<CheckoutIntent | null>(null)
 
   const router = useRouter()
   const { isLoaded, isSignedIn } = useAuth()
   const clerkUnavailable = useClerkUnavailable()
   const authSettled = isLoaded || clerkUnavailable
+  // With Clerk configured, anyone not yet known to be signed in gets a plain
+  // link to sign-up: it needs neither Clerk nor the Stripe price ids, so it
+  // works from the first paint. A signed-in visitor who clicks it before Clerk
+  // loads is sent straight back by Clerk to the same plan's checkout.
+  const offerSignUp = isClerkConfigured() && !(isLoaded && isSignedIn)
 
   const fetchPricing = async () => {
     try {
@@ -147,6 +159,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
       const checkout = url.searchParams.get('checkout')
       if (checkout === 'success') setSuccess('Subscription updated successfully.')
       if (checkout === 'cancelled') setError('Checkout cancelled.')
+      setPendingIntent(readCheckoutIntent(url.search))
     }
   }, [])
 
@@ -170,7 +183,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
     }
   }
 
-  const handleUpgrade = async (tier: UsageTier) => {
+  const handleUpgrade = async (tier: UsageTier, cycle: BillingCycle = billingCycle) => {
     if (tier === currentTier) return
 
     setUpgrading(tier)
@@ -179,7 +192,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
 
     try {
       if (!isSignedIn) {
-        router.push('/sign-in?redirect_url=/pricing')
+        router.push(signUpPathFor(tier, cycle))
         return
       }
 
@@ -193,13 +206,13 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
       }
 
       const stripePriceId =
-        billingCycle === 'monthly'
+        cycle === 'monthly'
           ? tierData.stripe_price_id_monthly
           : tierData.stripe_price_id_yearly
 
       if (!stripePriceId) {
         throw new Error(
-          billingCycle === 'yearly'
+          cycle === 'yearly'
             ? 'Yearly billing is not available for this plan yet.'
             : 'This plan is not available for checkout yet.'
         )
@@ -237,6 +250,19 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
       setUpgrading(null)
     }
   }
+
+  const resumeCheckout = useEffectEvent((intent: CheckoutIntent) => {
+    setPendingIntent(null)
+    setBillingCycle(intent.billing)
+    router.replace('/pricing')
+    void handleUpgrade(intent.tier, intent.billing)
+  })
+
+  useEffect(() => {
+    if (!pendingIntent || !authSettled || !pricingLoaded || loading) return
+    if (isClerkConfigured() && !isSignedIn) return
+    resumeCheckout(pendingIntent)
+  }, [pendingIntent, authSettled, pricingLoaded, loading, isSignedIn])
 
   const getButtonText = (tier: UsageTier) => {
     if (loading || !pricingLoaded) return 'Loading…'
@@ -398,13 +424,22 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
                     </div>
                   </dl>
 
-                  {/* While the plans are still the server-rendered ones we do
-                      not know the Stripe price ids yet, so the button stays
-                      disabled ("Loading…") until the fetch settles. A paid plan
+                  {/* A visitor not known to be signed in gets a sign-up link
+                      at once (offerSignUp). For a signed-in one, while the
+                      plans are still the server-rendered ones we do not know
+                      the Stripe price ids yet, so the button stays disabled
+                      ("Loading…") until the fetch settles. A paid plan
                       without a price id for this cycle cannot be bought online;
                       say so rather than offer a checkout that can only fail. */}
                   <div className="mt-8">
-                    {checkoutPending || stripeAvailable ? (
+                    {offerSignUp && (!pricingLoaded || stripeAvailable) ? (
+                      <Link
+                        href={signUpPathFor(tier.id, billingCycle)}
+                        className={getButtonClassName(tier.id)}
+                      >
+                        {positioning?.cta || 'Get started'}
+                      </Link>
+                    ) : checkoutPending || stripeAvailable ? (
                       <button
                         type="button"
                         onClick={() => !isCurrent && handleUpgrade(tier.id)}
@@ -532,7 +567,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
             <p className="mt-4 text-lg leading-relaxed text-muted-foreground text-pretty">
               Start with our free plan and upgrade when you need more.
             </p>
-            <Link href="/" className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
+            <Link href="/sign-up" className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
               Start Creating for Free
             </Link>
           </div>

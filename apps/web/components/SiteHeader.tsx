@@ -6,6 +6,7 @@ import { Bars3Icon, XMarkIcon, SunIcon, MoonIcon, ComputerDesktopIcon } from '@h
 import { useTheme } from '../hooks/useTheme'
 import { SignedIn, SignedOut, UserButton } from '../lib/clerk-ui'
 import { Wordmark } from './brand/Wordmark'
+import { useShowBlogInNav } from '../lib/blog-nav'
 
 interface NavLink {
   href: string
@@ -33,11 +34,10 @@ const navLinks: NavLink[] = [
   { href: '/templates', label: 'Templates', authRequired: true },
   { href: '/images', label: 'Images', authRequired: true },
   { href: '/social', label: 'Social', authRequired: true },
-  { href: '/team', label: 'Team', authRequired: true },
+  // No Team link: /team says workspaces aren't available yet (the API's
+  // organization service has no storage behind it).
 ].filter((link) => link.flag !== false)
 
-const publicLinks = navLinks.filter((link) => !link.authRequired)
-const authLinks = navLinks.filter((link) => link.authRequired)
 
 const THEME_CYCLE = ['light', 'dark', 'system'] as const
 
@@ -56,6 +56,10 @@ export default function SiteHeader(): React.ReactElement {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const isClerkConfigured = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
   const { theme, setTheme } = useTheme()
+  const showBlog = useShowBlogInNav()
+  const visibleLinks = showBlog ? navLinks : navLinks.filter((link) => link.href !== '/blog')
+  const publicLinks = visibleLinks.filter((link) => !link.authRequired)
+  const authLinks = visibleLinks.filter((link) => link.authRequired)
 
   const cycleTheme = (): void => {
     const idx = THEME_CYCLE.indexOf(theme)
@@ -108,7 +112,7 @@ export default function SiteHeader(): React.ReactElement {
                 <SignedIn>{authLinks.map(renderNavLink)}</SignedIn>
               </>
             ) : (
-              navLinks.map(renderNavLink)
+              visibleLinks.map(renderNavLink)
             )}
           </nav>
 
@@ -175,7 +179,7 @@ export default function SiteHeader(): React.ReactElement {
                 <SignedIn>{authLinks.map(renderMobileNavLink)}</SignedIn>
               </>
             ) : (
-              navLinks.map(renderMobileNavLink)
+              visibleLinks.map(renderMobileNavLink)
             )}
           </ul>
         </nav>

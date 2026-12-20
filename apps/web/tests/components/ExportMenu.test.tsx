@@ -13,6 +13,15 @@ vi.mock('../../lib/api', () => ({
   }),
 }))
 
+// Plan lookup: the tests below are about exporting, so the user is on Starter
+// (exports included) unless a test says otherwise.
+const { mockPlanAccess } = vi.hoisted(() => ({
+  mockPlanAccess: vi.fn<() => 'checking' | 'included' | 'locked'>(() => 'included'),
+}))
+vi.mock('../../hooks/usePlanFeature', () => ({
+  usePlanFeature: () => mockPlanAccess(),
+}))
+
 const sampleContent: ExportContent = {
   title: 'Test Blog Post',
   content: '# Test\n\nThis is test content.',
@@ -27,7 +36,40 @@ const sampleContent: ExportContent = {
 describe('ExportMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockPlanAccess.mockReturnValue('included')
     vi.mocked(global.fetch).mockReset()
+  })
+
+  describe('Free plan (no exports)', () => {
+    beforeEach(() => {
+      mockPlanAccess.mockReturnValue('locked')
+    })
+
+    it('shows the download and publish formats as locked, with an upgrade link to /pricing', async () => {
+      const user = userEvent.setup()
+      render(<ExportMenu content={sampleContent} />)
+
+      await user.click(screen.getByRole('button', { name: /export/i }))
+
+      expect(screen.queryByText('Markdown')).not.toBeInTheDocument()
+      expect(screen.queryByText('PDF')).not.toBeInTheDocument()
+      expect(screen.queryByText('WordPress')).not.toBeInTheDocument()
+      const upgrade = screen.getByRole('menuitem', { name: /exports are on starter and pro/i })
+      expect(upgrade).toHaveAttribute('href', '/pricing')
+    })
+
+    it('still copies to the clipboard, which needs no export', async () => {
+      const user = userEvent.setup()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+
+      render(<ExportMenu content={sampleContent} />)
+      await user.click(screen.getByRole('button', { name: /export/i }))
+      await user.click(screen.getByText('Copy to Clipboard'))
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith(sampleContent.content))
+      expect(global.fetch).not.toHaveBeenCalled()
+    })
   })
 
   describe('Rendering', () => {

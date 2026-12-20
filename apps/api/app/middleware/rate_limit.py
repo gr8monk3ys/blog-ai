@@ -61,6 +61,8 @@ from src.types.usage import SubscriptionTier
 from src.usage.quota_service import get_quota_service
 
 from ..auth import verify_api_key
+from ..error_handlers import create_error_response
+from ..exceptions import ErrorCode
 
 logger = logging.getLogger(__name__)
 
@@ -604,18 +606,21 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if request.url.path in self.exclude_paths:
             return await call_next(request)
 
-        client_ip = self._get_client_ip(request)
+        # Determine rate limit based on endpoint. Generation and general
+        # requests are counted in separate buckets: with one shared list, the
+        # generation limit (smaller) was compared against every request the
+        # IP had made, so ordinary page loads used up "Generate".
+        is_generation = request.url.path in self.generation_endpoints
+        limit = self.generation_limit if is_generation else self.general_limit
+        bucket = "generation" if is_generation else "general"
+        client_ip = f"{self._get_client_ip(request)}|{bucket}"
         current_time = time.time()
 
         # Perform periodic cleanup of all expired entries
         self._cleanup_expired_entries(current_time)
 
-        # Clean old requests for this specific IP
+        # Clean old requests for this specific IP and bucket
         self._clean_old_requests(client_ip, current_time)
-
-        # Determine rate limit based on endpoint
-        is_generation = request.url.path in self.generation_endpoints
-        limit = self.generation_limit if is_generation else self.general_limit
 
         # Check if over limit (thread-safe read)
         with self._lock:
@@ -625,9 +630,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             logger.warning(
                 f"Rate limit exceeded for IP: {client_ip}, endpoint: {request.url.path}"
             )
-            raise HTTPException(
+            # Returned, not raised: this middleware runs outside FastAPI's
+            # exception handlers, where a raised HTTPException became a 500.
+            return create_error_response(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Rate limit exceeded. Maximum {limit} requests per minute for this endpoint.",
+                error=f"Rate limit exceeded. Maximum {limit} requests per minute for this endpoint.",
+                error_code=ErrorCode.RATE_LIMIT_EXCEEDED.value,
                 headers={"Retry-After": str(self.window_seconds)},
             )
 

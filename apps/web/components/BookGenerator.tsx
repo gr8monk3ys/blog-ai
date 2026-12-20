@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { Switch } from '@headlessui/react';
 import { BookOpenIcon, LightBulbIcon, PencilIcon, AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
 import { BookGenerationOptions } from '../types/book';
@@ -8,6 +9,7 @@ import BrandVoiceSelector from './brand/BrandVoiceSelector'
 import type { BrandProfile } from '../types/brand'
 import type { LlmProviderType } from '../types/llm'
 import { useLlmConfig } from '../hooks/useLlmConfig'
+import { usePlanFeature } from '../hooks/usePlanFeature'
 
 interface BookGeneratorProps {
   conversationId: string;
@@ -29,6 +31,8 @@ function useBookGeneratorView({ conversationId, setContent, setLoading }: BookGe
   const { availableProviders, defaultProvider } = useLlmConfig()
   const [providerType, setProviderType] = useState<LlmProviderType>(defaultProvider)
   const [error, setError] = useState<string | null>(null);
+  // Books are Starter and up (see /pricing); the API refuses a Free plan.
+  const booksLocked = usePlanFeature('book_generation') === 'locked'
 
   const hasUserSelection = useRef(false)
 
@@ -166,12 +170,33 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
     }
   };
 
+  const heading = (
+    <div className="flex items-center mb-6">
+      <BookOpenIcon aria-hidden="true" className="h-5 w-5 text-amber-700 mr-2" />
+      <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Book Generator</h2>
+    </div>
+  )
+
+  if (booksLocked) {
+    return (
+      <div>
+        {heading}
+        <div className="rounded-lg border border-border bg-card p-6">
+          <p className="label-mono text-muted-foreground">Starter and Pro</p>
+          <p className="mt-2 text-sm text-foreground">
+            Book generation is on the Starter and Pro plans.
+          </p>
+          <Link href="/pricing" className="cta-primary mt-4 inline-flex h-9 items-center rounded-xs px-4 text-sm font-semibold">
+            Upgrade to Starter
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div>
-      <div className="flex items-center mb-6">
-        <BookOpenIcon aria-hidden="true" className="h-5 w-5 text-amber-700 mr-2" />
-        <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Book Generator</h2>
-      </div>
+      {heading}
       
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-4 border border-amber-100 dark:border-amber-800">

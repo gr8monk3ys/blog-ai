@@ -6,22 +6,6 @@ import type { RemixedContent, ContentFormatInfo } from '@/types/remix'
 import { QualityBadge } from './QualityBadge'
 import { ContentRenderer } from './ContentRenderer'
 
-// Format icons mapping
-const FORMAT_ICONS: Record<string, string> = {
-  twitter_thread: '(bird)',
-  linkedin_post: '(briefcase)',
-  email_newsletter: '(email)',
-  youtube_script: '(video)',
-  instagram_carousel: '(camera)',
-  podcast_notes: '(mic)',
-  facebook_post: '(book)',
-  tiktok_script: '(music)',
-  medium_article: '(pen)',
-  press_release: '(news)',
-  executive_summary: '(clipboard)',
-  slide_deck_outline: '(chart)',
-}
-
 interface ResultsPanelProps {
   results: RemixedContent[]
   formats: ContentFormatInfo[]
@@ -56,7 +40,6 @@ function ResultsPanelComponent({
   if (results.length === 0) {
     return (
       <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-12 text-center">
-        <div className="text-6xl mb-4">(refresh)</div>
         <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">
           No Remixed Content Yet
         </h3>
@@ -89,7 +72,6 @@ function ResultsPanelComponent({
                   : 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800'
               }`}
             >
-              <span>{FORMAT_ICONS[result.format] || '(doc)'}</span>
               <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
                 {formatInfo?.name || result.format}
               </span>

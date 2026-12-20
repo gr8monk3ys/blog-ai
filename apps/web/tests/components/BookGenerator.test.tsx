@@ -25,6 +25,15 @@ vi.mock('../../hooks/useLlmConfig', () => ({
   useLlmConfig: () => mockUseLlmConfig(),
 }))
 
+// Plan lookup: these tests are about making a book, so the user is on Starter
+// (books included) unless a test says otherwise.
+const { mockPlanAccess } = vi.hoisted(() => ({
+  mockPlanAccess: vi.fn<() => 'checking' | 'included' | 'locked'>(() => 'included'),
+}))
+vi.mock('../../hooks/usePlanFeature', () => ({
+  usePlanFeature: () => mockPlanAccess(),
+}))
+
 vi.mock('../../components/brand/BrandVoiceSelector', () => ({
   default: ({
     onEnabledChange,
@@ -62,7 +71,21 @@ describe('BookGenerator', () => {
       availableProviders: ['openai', 'anthropic', 'gemini'],
       defaultProvider: 'openai',
     })
+    mockPlanAccess.mockReturnValue('included')
     vi.mocked(global.fetch).mockReset()
+  })
+
+  describe('Free plan (no books)', () => {
+    it('shows the book tool as locked with an upgrade link instead of the form', () => {
+      mockPlanAccess.mockReturnValue('locked')
+      render(<BookGenerator {...defaultProps} />)
+
+      expect(screen.getByText('Book Generator')).toBeInTheDocument()
+      expect(screen.getByText(/book generation is on the starter and pro plans/i)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /upgrade to starter/i })).toHaveAttribute('href', '/pricing')
+      expect(screen.queryByLabelText(/book title/i)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /generate book/i })).not.toBeInTheDocument()
+    })
   })
 
   describe('Rendering', () => {
