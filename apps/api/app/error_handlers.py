@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Optional, Union
 
 import sentry_sdk
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError as PydanticValidationError
@@ -471,8 +472,22 @@ async def http_exception_handler(
         ErrorCode.UNKNOWN_ERROR
     )
 
-    # Get detail message
-    detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+    # Routes raise structured details too ({"error": ..., "error_code": ...,
+    # "upgrade_url": ...}). Keep them as JSON: take the message and code from
+    # the dict and pass the rest through, rather than str() the whole dict.
+    structured = None
+    if isinstance(exc.detail, dict):
+        structured = jsonable_encoder(exc.detail)
+        message = structured.get("error") or structured.get("message")
+        detail = message if isinstance(message, str) else "Request failed"
+        dict_code = structured.get("error_code")
+        if isinstance(dict_code, str) and dict_code:
+            error_code_value = dict_code
+        else:
+            error_code_value = None
+    else:
+        detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+        error_code_value = None
 
     # Log based on status code
     if exc.status_code >= 500:
@@ -490,7 +505,8 @@ async def http_exception_handler(
     return create_error_response(
         status_code=exc.status_code,
         error=sanitize_error_message(detail),
-        error_code=error_code.value,
+        error_code=error_code_value or error_code.value,
+        detail=structured,
         headers=headers if headers else None,
     )
 
