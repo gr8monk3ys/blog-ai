@@ -11,11 +11,18 @@ from typing import Optional
 
 from fastapi import Depends, HTTPException, status
 
-from src.types.usage import QuotaExceededError, SubscriptionTier
+from src.types.usage import (
+    FEATURE_NAMES,
+    QuotaExceededError,
+    SubscriptionTier,
+    get_tier_config,
+    lowest_tier_with,
+)
 from src.usage.quota_service import (
     QuotaExceeded,
     check_quota as service_check_quota,
     get_usage_stats as service_get_usage_stats,
+    get_user_tier as service_get_user_tier,
     increment_usage as service_increment_usage,
     get_quota_service,
 )
@@ -258,6 +265,42 @@ def create_quota_check_for_tier(min_tier: SubscriptionTier):
         return user_id
 
     return check_tier_and_quota
+
+
+async def check_plan_feature(user_id: str, feature: str) -> None:
+    """
+    Refuse a user whose plan does not include `feature`.
+
+    Which plan includes what is TIER_CONFIGS in src/types/usage.py. The 403
+    names the cheapest plan that has the feature, so the client can say what
+    to upgrade to. It costs no quota and runs before any generation.
+    """
+    tier = await service_get_user_tier(user_id)
+    if feature in get_tier_config(tier).features:
+        return
+    required = lowest_tier_with(feature)
+    name = FEATURE_NAMES.get(feature, feature)
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail={
+            "error": f"{name} needs the {required.name} plan or higher. Upgrade on the pricing page to use it.",
+            "error_code": "TIER_REQUIRED",
+            "feature": feature,
+            "current_tier": tier.value,
+            "required_tier": required.tier.value,
+            "upgrade_url": "/pricing",
+        },
+    )
+
+
+def require_plan_feature(feature: str):
+    """FastAPI dependency form of check_plan_feature; returns the user id."""
+
+    async def dependency(user_id: str = Depends(verify_api_key)) -> str:
+        await check_plan_feature(user_id, feature)
+        return user_id
+
+    return dependency
 
 
 # Pre-built tier check dependencies

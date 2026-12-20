@@ -18,8 +18,10 @@ from fastapi.responses import Response
 from src.organizations import AuthorizationContext
 from src.storage import get_batch_job_store
 from src.types.batch import ExportFormat, JobStatus
+from src.types.usage import EXPORT_FORMATS
 
 from ..dependencies import require_content_access
+from ..middleware import require_plan_feature
 
 router = APIRouter(prefix="/batch", tags=["batch"])
 
@@ -30,6 +32,7 @@ _job_store = get_batch_job_store()
 async def export_batch_results(
     job_id: str,
     format: ExportFormat = Query(default=ExportFormat.JSON),
+    _plan: str = Depends(require_plan_feature(EXPORT_FORMATS)),
     auth_ctx: AuthorizationContext = Depends(require_content_access),
 ) -> Response:
     """
@@ -41,7 +44,8 @@ async def export_batch_results(
     - markdown: Human-readable markdown
     - zip: All content as individual files
 
-    **Authorization:** Requires content.view permission in the organization.
+    **Authorization:** Requires a plan with exports (Starter and up) and
+    content.view permission in the organization.
     """
     # Use organization_id for scoping if available, fallback to user_id
     scope_id = auth_ctx.organization_id or auth_ctx.user_id

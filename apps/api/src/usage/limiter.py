@@ -16,6 +16,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from src.types.usage import SubscriptionTier, get_tier_config
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,16 +41,18 @@ class TierConfig:
     description: str
 
 
+def _plan_features(tier: SubscriptionTier) -> List[str]:
+    """Features come from the one plan list in src/types/usage.py."""
+    return list(get_tier_config(tier).features)
+
+
 # Tier configurations
 TIER_CONFIGS: Dict[UsageTier, TierConfig] = {
     UsageTier.FREE: TierConfig(
         name="Free",
         daily_limit=2,
         monthly_limit=5,
-        features_enabled=[
-            "blog_generation",
-            "basic_tools",
-        ],
+        features_enabled=_plan_features(SubscriptionTier.FREE),
         price_monthly=0.0,
         price_yearly=0.0,
         description="Perfect for trying out Blog AI",
@@ -57,13 +61,7 @@ TIER_CONFIGS: Dict[UsageTier, TierConfig] = {
         name="Starter",
         daily_limit=10,
         monthly_limit=50,
-        features_enabled=[
-            "blog_generation",
-            "book_generation",
-            "basic_tools",
-            "export_formats",
-            "research_mode",
-        ],
+        features_enabled=_plan_features(SubscriptionTier.STARTER),
         price_monthly=19.0,
         price_yearly=190.0,
         description="For individuals getting started with content creation",
@@ -72,16 +70,7 @@ TIER_CONFIGS: Dict[UsageTier, TierConfig] = {
         name="Pro",
         daily_limit=50,
         monthly_limit=200,
-        features_enabled=[
-            "blog_generation",
-            "book_generation",
-            "bulk_generation",
-            "all_tools",
-            "research_mode",
-            "brand_voice",
-            "remix",
-            "priority_support",
-        ],
+        features_enabled=_plan_features(SubscriptionTier.PRO),
         price_monthly=49.0,
         price_yearly=490.0,
         description="For content creators and marketers",
@@ -90,21 +79,7 @@ TIER_CONFIGS: Dict[UsageTier, TierConfig] = {
         name="Business",
         daily_limit=-1,  # Unlimited daily
         monthly_limit=1000,
-        features_enabled=[
-            "blog_generation",
-            "book_generation",
-            "bulk_generation",
-            "batch_processing",
-            "all_tools",
-            "research_mode",
-            "brand_voice",
-            "remix",
-            "priority_support",
-            "api_access",
-            "custom_integrations",
-            "dedicated_support",
-            "team_collaboration",
-        ],
+        features_enabled=_plan_features(SubscriptionTier.BUSINESS),
         price_monthly=149.0,
         price_yearly=1490.0,
         description="For teams and businesses",

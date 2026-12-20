@@ -22,6 +22,7 @@ from src.book.make_book import (
 from src.brand.storage import get_brand_voice_storage
 from src.config import get_default_llm_provider, get_settings
 from src.organizations import AuthorizationContext
+from src.types.usage import BOOK_GENERATION
 from src.text_generation.core import (
     GenerationOptions,
     RateLimitError,
@@ -34,6 +35,7 @@ from ..dependencies import require_content_creation
 from ..error_handlers import sanitize_error_message
 from ..middleware import (
     check_generation_rate_limit,
+    check_plan_feature,
     increment_usage_for_operation,
     require_pro_tier,
     require_quota,
@@ -99,7 +101,7 @@ Pass the organization ID via X-Organization-ID header.
         },
         400: {"description": "Invalid request parameters"},
         401: {"description": "Missing or invalid API key"},
-        403: {"description": "Insufficient permissions"},
+        403: {"description": "Insufficient permissions, or a plan without book generation (TIER_REQUIRED)"},
         429: {"description": "Rate limit or quota exceeded"},
         502: {"description": "AI provider error"},
     }
@@ -128,6 +130,10 @@ async def generate_book_endpoint(
         f"title_length: {len(request.title)}, chapters: {request.num_chapters}"
     )
     try:
+        # Books are a Starter-and-up feature (see /pricing). Refuse a Free
+        # user first: no rate-limit slot, quota or provider call is spent.
+        await check_plan_feature(user_id, BOOK_GENERATION)
+
         # Enforce per-user generation rate limit BEFORE any expensive work.
         # This prevents a single user from overwhelming the LLM backend.
         await check_generation_rate_limit(user_id)

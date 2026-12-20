@@ -91,8 +91,8 @@ def sample_large_book():
 
 
 @pytest.fixture
-def mock_dependencies():
-    """Mock common dependencies for book route tests."""
+def mock_dependencies(starter_plan):
+    """Mock common dependencies for book route tests, as a Starter user (Free has no books)."""
     with patch("app.routes.book.verify_api_key") as mock_auth, \
          patch("app.routes.book.check_generation_rate_limit", new_callable=AsyncMock) as mock_rate_limit, \
          patch("app.routes.book.require_pro_tier", new_callable=AsyncMock) as mock_pro_tier, \
@@ -764,7 +764,7 @@ class TestBookAuthorization:
         # Depending on how the dependency is structured, this may vary
         assert response.status_code in [401, 403, 422]
 
-    def test_quota_exceeded_returns_429(self, client):
+    def test_quota_exceeded_returns_429(self, client, starter_plan):
         """Test that exceeded quota returns 429."""
         with patch("app.routes.book.require_quota", new_callable=AsyncMock) as mock_quota:
             from fastapi import HTTPException

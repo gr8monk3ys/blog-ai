@@ -351,6 +351,10 @@ class QuotaService:
 
         return await self.get_usage_stats(user_id)
 
+    async def get_user_tier(self, user_id: str) -> SubscriptionTier:
+        """The user's plan: the user_quotas tier, or Free when there is none."""
+        return (await self._get_user_quota(user_id)).tier
+
     async def get_usage_stats(self, user_id: str) -> UsageStats:
         """
         Get current usage statistics for a user.
@@ -579,6 +583,11 @@ async def increment_usage(
     return await get_quota_service().increment_usage(
         user_id, operation_type, tokens_used, metadata
     )
+
+
+async def get_user_tier(user_id: str) -> SubscriptionTier:
+    """Get the user's subscription tier."""
+    return await get_quota_service().get_user_tier(user_id)
 
 
 async def get_usage_stats(user_id: str) -> UsageStats:

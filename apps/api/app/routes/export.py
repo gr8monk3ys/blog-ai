@@ -10,6 +10,7 @@ Supports exporting content to:
 - Medium-compatible HTML
 
 Authorization:
+- Every export endpoint needs a plan with exports (Starter and up)
 - All export endpoints require content.view permission in the organization
 - Publishing exports (WordPress, Medium) require content.publish permission
 - Pass the organization ID via X-Organization-ID header for org-scoped access
@@ -28,7 +29,9 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from src.organizations import AuthorizationContext, Permission
+from src.types.usage import EXPORT_FORMATS
 from ..dependencies.organization import get_optional_organization_context
+from ..middleware import require_plan_feature
 
 
 def sanitize_html_content(text: str) -> str:
@@ -217,7 +220,13 @@ def _convert_markdown_blockquotes(text: str) -> str:
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/export", tags=["export"])
+# Exports are a Starter-and-up feature (see /pricing): every route here sits
+# behind the plan gate, which answers a Free user with 403 TIER_REQUIRED.
+router = APIRouter(
+    prefix="/export",
+    tags=["export"],
+    dependencies=[Depends(require_plan_feature(EXPORT_FORMATS))],
+)
 
 
 def _require_permission_if_org(auth_ctx: AuthorizationContext, permission: Permission) -> None:

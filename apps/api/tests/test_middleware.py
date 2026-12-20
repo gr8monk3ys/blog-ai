@@ -18,6 +18,7 @@ os.environ["OPENAI_API_KEY"] = "sk-test-mock-key-for-unit-tests-only"
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -124,6 +125,7 @@ class TestRequestIDMiddleware(unittest.TestCase):
         self.assertNotEqual(id1, id2)
 
 
+@pytest.mark.usefixtures("starter_plan")  # posts to /export, which Free cannot use
 class TestRequestValidationMiddleware(unittest.TestCase):
     """Tests for RequestValidationMiddleware."""
 

@@ -188,3 +188,31 @@ def reset_environment():
     yield
     os.environ.clear()
     os.environ.update(original_env)
+
+
+# Plan tiers. Without DATABASE_URL every user resolves to the Free plan, which
+# no longer includes books or exports. Tests about those features use these to
+# act as a paying user; tests about the plan gate itself pick each tier.
+@pytest.fixture
+def plan_tier():
+    """Return a setter: plan_tier("starter") makes every user resolve to that plan."""
+    # Patch the globals the plan gate actually reads. Other test modules drop
+    # src.usage.quota_service and src.types.usage from sys.modules, after which
+    # a patch by module path lands on a module the running app never calls.
+    from app.routes import book
+
+    gate_globals = book.check_plan_feature.__globals__
+    tier_enum = gate_globals["SubscriptionTier"]
+    lookup = AsyncMock(return_value=tier_enum("free"))
+
+    def set_tier(tier: str) -> None:
+        lookup.return_value = tier_enum(tier)
+
+    with patch.dict(gate_globals, {"service_get_user_tier": lookup}):
+        yield set_tier
+
+
+@pytest.fixture
+def starter_plan(plan_tier):
+    """Every user is on the Starter plan, which includes books and exports."""
+    plan_tier("starter")

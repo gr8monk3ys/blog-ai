@@ -57,7 +57,19 @@ class TierConfig(BaseModel):
     )
 
 
-# Tier configurations matching the SaaS pricing
+# Plan features the API enforces. /pricing lists both as Starter and up.
+BOOK_GENERATION = "book_generation"
+EXPORT_FORMATS = "export_formats"
+
+# How a feature is named to a user who is told to upgrade for it.
+FEATURE_NAMES: Dict[str, str] = {
+    BOOK_GENERATION: "Book generation",
+    EXPORT_FORMATS: "Exports",
+}
+
+# Tier configurations matching the SaaS pricing. This is the one list of which
+# plan includes which feature: the API's plan gate, GET /usage/features and the
+# file-based limiter all read it. Order matters: cheapest plan first.
 TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
     SubscriptionTier.FREE: TierConfig(
         tier=SubscriptionTier.FREE,
@@ -79,9 +91,9 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
         daily_limit=10,
         features=[
             "blog_generation",
-            "book_generation",
+            BOOK_GENERATION,
             "basic_tools",
-            "export_formats",
+            EXPORT_FORMATS,
             "research_mode",
         ],
         price_monthly=19.0,
@@ -95,7 +107,8 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
         daily_limit=50,
         features=[
             "blog_generation",
-            "book_generation",
+            BOOK_GENERATION,
+            EXPORT_FORMATS,
             "bulk_generation",
             "all_tools",
             "research_mode",
@@ -114,7 +127,8 @@ TIER_CONFIGS: Dict[SubscriptionTier, TierConfig] = {
         daily_limit=-1,  # Unlimited daily
         features=[
             "blog_generation",
-            "book_generation",
+            BOOK_GENERATION,
+            EXPORT_FORMATS,
             "bulk_generation",
             "batch_processing",
             "all_tools",
@@ -322,6 +336,14 @@ def get_tier_config(tier: SubscriptionTier) -> TierConfig:
         TierConfig with limits and features.
     """
     return TIER_CONFIGS.get(tier, TIER_CONFIGS[SubscriptionTier.FREE])
+
+
+def lowest_tier_with(feature: str) -> TierConfig:
+    """The cheapest plan that includes a feature: the one to upgrade to."""
+    for config in TIER_CONFIGS.values():
+        if feature in config.features:
+            return config
+    raise KeyError(f"No plan includes {feature!r}")
 
 
 def get_all_tiers() -> List[TierConfig]:
