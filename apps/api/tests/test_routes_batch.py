@@ -21,6 +21,7 @@ os.environ.setdefault("OPENAI_API_KEY", "sk-test-mock-key-for-unit-tests-only")
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import pytest
 from fastapi.testclient import TestClient
 
 from src.types.batch import EnhancedBatchStatus, JobStatus
@@ -212,6 +213,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
+@pytest.mark.usefixtures("starter_plan")  # Free has no exports; see test_plan_features.py
 class TestExport(BatchRouteTestCase):
     def test_export_json_for_completed_job(self):
         store = MagicMock()

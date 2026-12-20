@@ -459,37 +459,7 @@ if _is_production:
         )
         sys.exit(1)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_cors_origins,
-    allow_credentials=True,
-    # Restrict to the methods the web app actually sends. PATCH is used by
-    # webhook edits (PATCH /api/webhooks/{id}) and team role changes
-    # (PATCH /api/organizations/{id}/members/{user_id}); without it the browser's
-    # preflight fails and both forms error out while curl works fine.
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    # Restrict to necessary headers only
-    allow_headers=[
-        "Authorization",
-        "Content-Type",
-        "X-API-Key",
-        "X-Request-ID",
-        "Accept",
-        "Accept-Language",
-        "Origin",
-    ],
-    # Expose custom headers to the client
-    expose_headers=[
-        "X-Request-ID",
-        "X-Correlation-ID",
-        "X-Response-Time",
-        "X-RateLimit-Limit",
-        "X-RateLimit-Remaining",
-        "X-RateLimit-Reset",
-    ],
-    # Cache preflight requests for 10 minutes
-    max_age=600,
-)
+# CORSMiddleware is added last, below, so it wraps everything else.
 
 # Add HTTPS redirect middleware in production
 if security_settings.https_redirect_enabled:
@@ -551,6 +521,42 @@ if security_settings.security_enabled:
 if logging_settings.request_logging_enabled:
     app.add_middleware(RequestLoggingMiddleware)
     logger.info("Request logging middleware enabled")
+
+# CORS goes on last so it is the outermost layer: preflights are answered before
+# the rate limiter counts them, and responses other middleware returns on its
+# own (429 from the rate limiter, 413/415 from request validation) still carry
+# the CORS headers the browser needs to read them.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    # Restrict to the methods the web app actually sends. PATCH is used by
+    # webhook edits (PATCH /api/webhooks/{id}) and team role changes
+    # (PATCH /api/organizations/{id}/members/{user_id}); without it the browser's
+    # preflight fails and both forms error out while curl works fine.
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    # Restrict to necessary headers only
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-API-Key",
+        "X-Request-ID",
+        "Accept",
+        "Accept-Language",
+        "Origin",
+    ],
+    # Expose custom headers to the client
+    expose_headers=[
+        "X-Request-ID",
+        "X-Correlation-ID",
+        "X-Response-Time",
+        "X-RateLimit-Limit",
+        "X-RateLimit-Remaining",
+        "X-RateLimit-Reset",
+    ],
+    # Cache preflight requests for 10 minutes
+    max_age=600,
+)
 
 
 # =============================================================================

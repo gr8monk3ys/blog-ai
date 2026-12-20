@@ -374,6 +374,35 @@ describe('ContentGenerator', () => {
   })
 
   describe('Error Handling', () => {
+    // The API answers 429 both for the per-minute rate limit and for a used-up
+    // plan quota (error_code QUOTA_EXCEEDED). The quota case said "Please wait
+    // a moment", which never helps; it must say the limit is reached and offer
+    // the upgrade.
+    it('shows the plan limit and an upgrade link when the quota is used up', async () => {
+      vi.mocked(api.checkServerConnection).mockResolvedValue(true)
+      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+        new api.ApiError('Daily quota exceeded', 429, {
+          success: false,
+          error: 'Daily quota of 2 generations exceeded. Try again tomorrow or upgrade for higher limits.',
+          error_code: 'QUOTA_EXCEEDED',
+        })
+      )
+
+      render(<ContentGenerator {...defaultProps} />)
+
+      fireEvent.change(
+        screen.getByLabelText(/what would you like to write about/i),
+        { target: { value: 'Test Topic' } }
+      )
+      fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
+
+      await waitFor(() => {
+        expect(screen.getByText('Usage Limit Reached')).toBeInTheDocument()
+      })
+      expect(screen.getByText(/daily quota of 2 generations exceeded/i)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /upgrade your plan/i })).toHaveAttribute('href', '/pricing')
+    })
+
     it('should display error on API failure', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
       vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(

@@ -8,7 +8,7 @@ import {
   type Tool,
   type ToolCategory,
 } from '../../types/tools'
-import { toolsApi, toFrontendTools } from '../../lib/tools-api'
+import { MAX_TOOLS_PER_REQUEST, toolsApi, toFrontendTools } from '../../lib/tools-api'
 
 export const metadata = {
   title: 'Tool Directory',
@@ -199,7 +199,7 @@ export default async function ToolDirectoryPage() {
 async function loadTools(): Promise<Tool[]> {
   try {
     const response = await toolsApi.listTools({
-      limit: 500,
+      limit: MAX_TOOLS_PER_REQUEST,
       include_premium: true,
       include_beta: true,
     })

@@ -6,7 +6,7 @@
 
 import type { ToolCategory } from '../../types/tools'
 import { features, type FeatureName } from '../../lib/features'
-import { RESEARCH_MODE_FEATURE } from '../pricing/tiers'
+import { FALLBACK_PRICING_TIERS } from '../pricing/tiers'
 
 /** Entries whose `feature` flag is off are not advertised (see lib/features.ts). */
 export function advertised<T extends { feature?: FeatureName }>(items: T[]): T[] {
@@ -91,57 +91,47 @@ export interface PricingTier {
   highlighted: boolean
 }
 
-export const PRICING_TIERS: PricingTier[] = [
+type HomePlanCopy = Pick<PricingTier, 'name' | 'description' | 'cta' | 'href' | 'highlighted'>
+
+const HOME_PLAN_COPY: HomePlanCopy[] = [
   {
     name: 'Free',
-    price: '$0',
-    period: '/month',
     description: 'For testing the core workflow before you commit.',
-    features: [
-      '5 generations per month',
-      'Basic blog generation',
-      'Starter SEO workflow access',
-      'Standard support',
-    ],
     cta: 'Start free',
     href: '/sign-up',
     highlighted: false,
   },
   {
     name: 'Starter',
-    price: '$19',
-    period: '/month',
     description: 'For solo operators publishing on a real schedule.',
-    features: [
-      'Everything in Free',
-      '50 generations per month',
-      'Book generation',
-      RESEARCH_MODE_FEATURE,
-      'Export formats (JSON, CSV, Markdown)',
-      'Priority support',
-    ],
     cta: 'Choose Starter',
     href: '/pricing',
     highlighted: false,
   },
   {
     name: 'Pro',
-    price: '$49',
-    period: '/month',
     description: 'For lean marketing teams running brand-safe content ops.',
-    features: [
-      'Everything in Starter',
-      '200 generations per month',
-      'All content types',
-      'Brand voice training',
-      'Bulk generation',
-      'Priority support',
-    ],
     cta: 'Choose Pro',
     href: '/pricing',
     highlighted: true,
   },
 ]
+
+/**
+ * The home page's plan cards. Price and features come from the list /pricing
+ * renders (FALLBACK_PRICING_TIERS, which mirrors the API), so the two pages
+ * cannot sell different plans; only the pitch and the button are local.
+ */
+export const PRICING_TIERS: PricingTier[] = HOME_PLAN_COPY.map((copy) => {
+  const plan = FALLBACK_PRICING_TIERS.find((tier) => tier.name === copy.name)
+  if (!plan) throw new Error('No /pricing plan named ' + copy.name)
+  return {
+    ...copy,
+    price: '$' + String(plan.price_monthly),
+    period: '/month',
+    features: plan.features,
+  }
+})
 
 export interface ToolCategoryLink {
   key: ToolCategory

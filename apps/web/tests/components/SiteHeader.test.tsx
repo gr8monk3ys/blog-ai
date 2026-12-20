@@ -45,7 +45,6 @@ describe('SiteHeader', () => {
         { label: 'Generate', href: '/generate' },
         { label: 'Tools', href: '/tools' },
         { label: 'Templates', href: '/templates' },
-        { label: 'Team', href: '/team' },
       ]
 
       for (const { label, href } of expectedLinks) {
@@ -53,6 +52,11 @@ describe('SiteHeader', () => {
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute('href', href)
       }
+    })
+
+    it('does not advertise team workspaces, which the API cannot serve yet', () => {
+      renderWithProviders(<SiteHeader />)
+      expect(screen.queryByRole('link', { name: 'Team' })).toBeNull()
     })
 
     it('should render a sign-in link', () => {
@@ -147,7 +151,7 @@ describe('SiteHeader', () => {
       expect(labels).toContain('Generate')
       expect(labels).toContain('Tools')
       expect(labels).toContain('Templates')
-      expect(labels).toContain('Team')
+      expect(labels).not.toContain('Team')
     })
 
     it('should close the mobile menu when a mobile nav link is clicked', async () => {
@@ -256,7 +260,7 @@ describe('SiteHeader', () => {
       expect(within(mobileNav).getByRole('link', { name: 'Brand Voice' })).toBeInTheDocument()
       expect(within(mobileNav).getByRole('link', { name: 'Bulk' })).toBeInTheDocument()
       expect(within(mobileNav).getByRole('link', { name: 'Templates' })).toBeInTheDocument()
-      expect(within(mobileNav).getByRole('link', { name: 'Team' })).toBeInTheDocument()
+      expect(within(mobileNav).queryByRole('link', { name: 'Team' })).toBeNull()
     })
   })
 })

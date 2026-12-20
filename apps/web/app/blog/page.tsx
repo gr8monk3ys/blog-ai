@@ -29,12 +29,22 @@ export default async function BlogIndexPage() {
 
         <section className="mx-auto max-w-2xl px-4 pb-16 sm:px-6 md:pb-24 lg:px-8">
           {posts.length === 0 ? (
-            // An honest empty state in the house voice: a wall label and one serif line.
+            // An honest empty state in the house voice, written for the
+            // visitor: a wall label, one serif line, and somewhere to go. The
+            // nav leaves /blog out until there is a post (lib/blog-nav).
             <div className="border-y border-border py-10">
-              <p className="label-mono">No posts yet</p>
-              <h2 className="text-card-title mt-3">Nothing has been published here yet.</h2>
+              <p className="label-mono">Coming soon</p>
+              <h2 className="text-card-title mt-3">The first articles are on their way.</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Add markdown files to <code className="font-mono">content/blog</code> to publish.
+                In the meantime, see what Blog AI can draft for you.
+              </p>
+              <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                <Link href="/tools" className="ink-underline">
+                  Browse the writing tools
+                </Link>
+                <Link href="/pricing" className="ink-underline">
+                  See the plans
+                </Link>
               </p>
             </div>
           ) : (

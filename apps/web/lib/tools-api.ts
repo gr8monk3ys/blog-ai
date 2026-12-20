@@ -135,6 +135,9 @@ export interface ValidationResult {
   errors: string[]
 }
 
+/** The most tools GET /api/v1/tools returns in one request (`le=100` in apps/api/app/routes/tools.py). */
+export const MAX_TOOLS_PER_REQUEST = 100
+
 /**
  * Tools API client
  */
@@ -166,7 +169,8 @@ export const toolsApi = {
       searchParams.set('include_premium', String(params.include_premium))
     if (params?.include_beta !== undefined)
       searchParams.set('include_beta', String(params.include_beta))
-    if (params?.limit) searchParams.set('limit', String(params.limit))
+    // A larger limit is a 422, not a longer list.
+    if (params?.limit) searchParams.set('limit', String(Math.min(params.limit, MAX_TOOLS_PER_REQUEST)))
     if (params?.offset) searchParams.set('offset', String(params.offset))
 
     const url = searchParams.toString()

@@ -23,6 +23,9 @@ export default function TeamPageClient() {
   const [currentUserRole, setCurrentUserRole] = useState<'owner' | 'admin' | 'member' | 'viewer'>('member')
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [loading, setLoading] = useState(true)
+  // The organizations API answers 500 until its storage is wired up; say so
+  // rather than offer a "New Organization" button that can only fail.
+  const [unavailable, setUnavailable] = useState(false)
 
   const fetchOrgs = useCallback(async () => {
     try {
@@ -36,7 +39,7 @@ export default function TeamPageClient() {
         }
       }
     } catch {
-      // No orgs yet — that's fine
+      setUnavailable(true)
     } finally {
       setLoading(false)
     }
@@ -74,6 +77,18 @@ export default function TeamPageClient() {
           <div className="h-8 bg-gray-200 dark:bg-gray-800 rounded-sm w-48" />
           <div className="h-64 bg-gray-200 dark:bg-gray-800 rounded-sm" />
         </div>
+      </main>
+    )
+  }
+
+  if (unavailable) {
+    return (
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+        <p className="label-mono">Team</p>
+        <h1 className="text-page-title mt-3">Team workspaces aren&rsquo;t available yet</h1>
+        <p className="mt-4 text-muted-foreground">
+          Your drafts, brand voices and history stay in your own account in the meantime.
+        </p>
       </main>
     )
   }

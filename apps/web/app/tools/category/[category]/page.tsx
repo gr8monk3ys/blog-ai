@@ -9,7 +9,7 @@ import {
   type Tool,
   type ToolCategory,
 } from '../../../../types/tools'
-import { toolsApi, toFrontendTools } from '../../../../lib/tools-api'
+import { MAX_TOOLS_PER_REQUEST, toolsApi, toFrontendTools } from '../../../../lib/tools-api'
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>
@@ -142,7 +142,7 @@ async function loadTools(category: ToolCategory): Promise<Tool[]> {
   try {
     const response = await toolsApi.listTools({
       category,
-      limit: 500,
+      limit: MAX_TOOLS_PER_REQUEST,
       include_premium: true,
       include_beta: true,
     })

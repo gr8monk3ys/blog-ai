@@ -12,9 +12,12 @@ import os
 import uuid
 from typing import Optional, Set
 
-from fastapi import HTTPException, Request, status
+from fastapi import Request, status
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
+
+from ..error_handlers import create_error_response
+from ..exceptions import ErrorCode
 
 logger = logging.getLogger(__name__)
 
@@ -304,9 +307,10 @@ class RequestValidationMiddleware(BaseHTTPMiddleware):
                     logger.warning(
                         f"Invalid Content-Type: {content_type} for {request.method} {request.url.path}"
                     )
-                    raise HTTPException(
+                    return create_error_response(
                         status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                        detail=f"Unsupported media type. Allowed types: {', '.join(self.allowed_content_types)}",
+                        error=f"Unsupported media type. Allowed types: {', '.join(self.allowed_content_types)}",
+                        error_code=ErrorCode.INVALID_FORMAT.value,
                     )
 
         # Check body size
@@ -318,16 +322,18 @@ class RequestValidationMiddleware(BaseHTTPMiddleware):
                     logger.warning(
                         f"Request body too large: {body_size} bytes for {request.url.path}"
                     )
-                    raise HTTPException(
-                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                        detail=f"Request body too large. Maximum size: {self.max_body_size} bytes",
+                    return create_error_response(
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        error=f"Request body too large. Maximum size: {self.max_body_size} bytes",
+                        error_code=ErrorCode.VALUE_OUT_OF_RANGE.value,
                     )
             except ValueError:
                 # Invalid Content-Length header
                 logger.warning(f"Invalid Content-Length header: {content_length}")
-                raise HTTPException(
+                return create_error_response(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid Content-Length header",
+                    error="Invalid Content-Length header",
+                    error_code=ErrorCode.VALIDATION_ERROR.value,
                 )
 
         return await call_next(request)

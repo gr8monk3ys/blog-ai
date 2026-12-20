@@ -95,6 +95,8 @@ export const API_ENDPOINTS = {
     check: `${API_V1_BASE_URL}/usage/quota/check`,
     tiers: `${API_V1_BASE_URL}/usage/quota/tiers`,
     breakdown: `${API_V1_BASE_URL}/usage/quota/breakdown`,
+    // Which plan features the user has (TIER_CONFIGS in apps/api/src/types/usage.py)
+    features: `${API_V1_BASE_URL}/usage/features`,
   },
 
   // Non-sensitive runtime config

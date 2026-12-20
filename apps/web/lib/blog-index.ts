@@ -220,3 +220,21 @@ const loadBlogPostFromDb = async (slug: string): Promise<BlogPost | null> => {
     return null
   }
 }
+
+const HAS_POSTS_TTL_MS = 5 * 60 * 1000
+let hasPostsCache: { value: boolean; at: number } | null = null
+
+/**
+ * Whether the public blog has anything to show, for the site nav. The root
+ * layout asks on every request, so the answer is kept for five minutes per
+ * server instance: a first post published from /admin/blog shows up in the
+ * nav within that window.
+ */
+export const hasPublishedBlogPosts = async (): Promise<boolean> => {
+  if (hasPostsCache && Date.now() - hasPostsCache.at < HAS_POSTS_TTL_MS) {
+    return hasPostsCache.value
+  }
+  const value = (await loadBlogPosts()).length > 0
+  hasPostsCache = { value, at: Date.now() }
+  return value
+}

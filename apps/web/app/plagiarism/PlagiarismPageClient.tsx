@@ -60,8 +60,9 @@ export default function PlagiarismPageClient() {
       const headers = await getDefaultHeaders()
       const res = await fetch(API_ENDPOINTS.content.plagiarismQuota, { headers })
       if (res.ok) {
-        const data = (await res.json()) as PlagiarismQuotaResponse
-        setQuota(data)
+        // The API wraps it: { success, data: { providers, recommended_provider } }.
+        const body = (await res.json()) as { success?: boolean; data?: PlagiarismQuotaResponse | null }
+        if (body.success && Array.isArray(body.data?.providers)) setQuota(body.data)
       }
     } catch {
       // Quota fetch is non-critical
@@ -152,7 +153,7 @@ export default function PlagiarismPageClient() {
             >
               <span className="capitalize">{pq.provider}</span>
               <span className="text-gray-400 dark:text-gray-500">
-                {pq.remaining_credits} credits left
+                {pq.remaining_credits < 0 ? 'Unlimited credits' : `${pq.remaining_credits} credits left`}
               </span>
               {pq.daily_limit > 0 && (
                 <span className="text-gray-400 dark:text-gray-500">

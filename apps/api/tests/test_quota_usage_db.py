@@ -136,6 +136,16 @@ class UsageRecordingPostgres(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(await self.service.check_quota(self.user_id))
 
+    async def test_plan_gate_reads_the_tier_billing_set(self):
+        # Books and exports are gated on this tier (check_plan_feature).
+        self.assertEqual(await self.service.get_user_tier(self.user_id), SubscriptionTier.FREE)
+
+        await self.service.set_user_tier(self.user_id, SubscriptionTier.STARTER)
+
+        self.assertEqual(
+            await self.service.get_user_tier(self.user_id), SubscriptionTier.STARTER
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
