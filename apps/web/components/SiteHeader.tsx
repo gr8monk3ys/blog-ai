@@ -34,7 +34,8 @@ const navLinks: NavLink[] = [
   { href: '/templates', label: 'Templates', authRequired: true },
   { href: '/images', label: 'Images', authRequired: true },
   { href: '/social', label: 'Social', authRequired: true },
-  { href: '/team', label: 'Team', authRequired: true },
+  // No Team link: /team says workspaces aren't available yet (the API's
+  // organization service has no storage behind it).
 ].filter((link) => link.flag !== false)
 
 
