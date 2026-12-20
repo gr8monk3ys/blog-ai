@@ -7,7 +7,9 @@ refused at the boundary (422 for a body, 400 for a webhook) without reaching
 Stripe or changing any subscription state.
 """
 
+import importlib
 import string
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -204,8 +206,6 @@ def test_org_checkout_refuses_bad_org_ids_and_seat_counts(org_id, seats):
 
 def _payments_route():
     """The route module as the app imported it (other tests reload Stripe modules)."""
-    import importlib
-
     return importlib.import_module("app.routes.payments")
 
 
@@ -255,6 +255,130 @@ def test_only_an_owner_or_admin_reaches_stripe_for_an_org(org_id, role, seats):
         assert response.status_code == 403
         customer.assert_not_awaited()
         create.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# Checkout route: a user already paying never reaches Stripe checkout
+# ---------------------------------------------------------------------------
+
+STRIPE_STATUSES = [
+    "active",
+    "trialing",
+    "past_due",
+    "incomplete",
+    "incomplete_expired",
+    "canceled",
+    "unpaid",
+    "paused",
+]
+PAID = {"active", "trialing"}
+MISSING, DOWN = "<missing>", "<stripe down>"
+
+
+class _StripeError(Exception):
+    def __init__(self, code=None):
+        super().__init__(code or "stripe error")
+        self.code = code
+
+
+class FakeStripe:
+    """The Stripe SDK calls checkout makes: customer search, subscriptions, session."""
+
+    def __init__(self, customer_subs, live):
+        self.customer_subs = customer_subs  # [(id, status)] on the user's customer
+        self.live = live  # subscription id -> status, MISSING or DOWN
+        self.sessions = []
+        self.Customer = SimpleNamespace(
+            search=lambda **kw: SimpleNamespace(data=[SimpleNamespace(id="cus_1")])
+        )
+        self.Subscription = SimpleNamespace(list=self._list, retrieve=self._retrieve)
+        self.checkout = SimpleNamespace(Session=SimpleNamespace(create=self._create))
+
+    def _list(self, customer, status, limit):
+        assert (customer, status) == ("cus_1", "all")
+        return SimpleNamespace(
+            data=[SimpleNamespace(id=i, status=st_) for i, st_ in self.customer_subs]
+        )
+
+    def _retrieve(self, subscription_id):
+        state = self.live[subscription_id]
+        if state == MISSING:
+            raise _StripeError("resource_missing")
+        if state == DOWN:
+            raise _StripeError()
+        return {"id": subscription_id, "status": state, "items": {"data": []}}
+
+    def _create(self, **kwargs):
+        self.sessions.append(kwargs)
+        return SimpleNamespace(id="cs_1", url="https://checkout.stripe.test/cs_1")
+
+
+@st.composite
+def billing_states(draw):
+    """The user's customer subscriptions and recorded ones, in any live state."""
+    ids = [f"sub_{i}" for i in range(6)]
+    on_customer = draw(st.lists(st.sampled_from(ids), unique=True, max_size=3))
+    customer_subs = [(i, draw(st.sampled_from(STRIPE_STATUSES))) for i in on_customer]
+    recorded = draw(st.lists(st.sampled_from(ids), unique=True, max_size=4))
+    live = {
+        i: draw(st.sampled_from(STRIPE_STATUSES + [MISSING, DOWN]))
+        for i in recorded
+        if i not in on_customer
+    }
+    return customer_subs, recorded, live
+
+
+def _expected_checkout(customer_subs, recorded, live):
+    """409 if Stripe holds a paying subscription, 500 if it could not be asked, else 200."""
+    if any(status in PAID for _, status in customer_subs):
+        return 409
+    for subscription_id in recorded:
+        state = live.get(subscription_id)
+        if state == DOWN:
+            return 500
+        if state in PAID:
+            return 409
+    return 200
+
+
+@settings(max_examples=80, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(state=billing_states())
+def test_a_user_already_paying_never_reaches_stripe_checkout(state):
+    customer_subs, recorded, live = state
+    fake = FakeStripe(customer_subs, live)
+    route = _payments_route()
+    service_module = importlib.import_module(type(route.stripe_service).__module__)
+    with patch.object(route.stripe_service, "_api_key", "sk_test_123"), patch.object(
+        route.stripe_service, "is_configured_price_id", return_value=True
+    ), patch.object(
+        route.stripe_service, "get_tier_for_price_id", return_value=SubscriptionTier.PRO
+    ), patch.object(
+        route, "recorded_subscription_ids", AsyncMock(return_value=tuple(recorded))
+    ), patch.object(service_module, "stripe", fake), patch.object(
+        service_module, "StripeError", _StripeError
+    ):
+        response = client().post(
+            "/api/payments/create-checkout-session",
+            json={
+                "price_id": "price_x",
+                "success_url": "https://app.example.com/ok",
+                "cancel_url": "https://app.example.com/no",
+            },
+        )
+
+    paying = any(s in PAID for _, s in customer_subs) or any(
+        live.get(i) in PAID for i in recorded
+    )
+    if fake.sessions:
+        assert not paying  # the property: nobody paying is sent to checkout
+    assert response.status_code == _expected_checkout(customer_subs, recorded, live)
+    if response.status_code == 409:
+        assert response.json()["error_code"] == "ALREADY_SUBSCRIBED"
+        assert fake.sessions == []
+    elif response.status_code == 200:
+        assert len(fake.sessions) == 1
+    else:
+        assert fake.sessions == []
 
 
 # ---------------------------------------------------------------------------

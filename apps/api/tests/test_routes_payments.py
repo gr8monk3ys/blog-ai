@@ -156,6 +156,54 @@ class TestPaymentCheckoutRoute(unittest.TestCase):
         self.assertIn("error occurred", detail_text(response))
 
 
+@patch("app.routes.payments.stripe_service.get_tier_for_price_id", return_value=SubscriptionTier.PRO)
+@patch("app.routes.payments.stripe_service.is_configured_price_id", return_value=True)
+@patch("app.routes.payments.stripe_service._api_key", "sk_test_123")
+class TestCheckoutWhenAlreadySubscribed(unittest.TestCase):
+    """A second checkout would start a second subscription billing alongside the first."""
+
+    def setUp(self):
+        from server import app
+        self.client = TestClient(app)
+        self.client.headers.update({"X-API-Key": "test-key"})
+
+    def test_already_subscribed_is_409_with_its_code(self, *_):
+        from src.types.payments import AlreadySubscribed
+
+        with patch(
+            "app.routes.payments.recorded_subscription_ids",
+            new_callable=AsyncMock,
+            return_value=("sub_recorded",),
+        ), patch(
+            "app.routes.payments.stripe_service.create_checkout_session",
+            new_callable=AsyncMock,
+            side_effect=AlreadySubscribed("sub_recorded"),
+        ) as create:
+            response = self.client.post("/api/payments/create-checkout-session", json=CHECKOUT_PAYLOAD)
+
+        self.assertEqual(response.status_code, 409)
+        body = response.json()
+        self.assertEqual(body["error_code"], "ALREADY_SUBSCRIBED")
+        self.assertIn("billing portal", body["error"])
+        self.assertFalse(body["success"])
+        # The recorded subscriptions are handed to the service to check with Stripe.
+        self.assertEqual(create.await_args.kwargs["known_subscription_ids"], ("sub_recorded",))
+
+    def test_unreadable_subscription_records_fail_before_stripe(self, *_):
+        with patch(
+            "app.routes.payments.recorded_subscription_ids",
+            new_callable=AsyncMock,
+            side_effect=ConnectionError("database down"),
+        ), patch(
+            "app.routes.payments.stripe_service.create_checkout_session",
+            new_callable=AsyncMock,
+        ) as create:
+            response = self.client.post("/api/payments/create-checkout-session", json=CHECKOUT_PAYLOAD)
+
+        self.assertEqual(response.status_code, 500)
+        create.assert_not_awaited()
+
+
 def _payments_route():
     """The route module as the app imported it (other tests reload Stripe modules)."""
     import importlib

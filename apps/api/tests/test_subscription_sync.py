@@ -1147,6 +1147,34 @@ class TestEventClaim(unittest.IsolatedAsyncioTestCase):
         await service._record_processed_event("evt_1", None, None, None, {})
 
 
+class TestRecordedSubscriptionIds(unittest.IsolatedAsyncioTestCase):
+    """The subscriptions checkout asks Stripe about before opening a session."""
+
+    def setUp(self):
+        self.sync_module = get_sync_module()
+
+    async def test_without_a_database_nothing_is_recorded(self):
+        with patch.object(self.sync_module, "is_database_configured", return_value=False):
+            self.assertEqual(await self.sync_module.recorded_subscription_ids("user-1"), ())
+
+    async def test_returns_the_subscriptions_that_have_not_ended(self):
+        fetch = AsyncMock(return_value=[{"subscription_id": "sub_2"}, {"subscription_id": "sub_1"}])
+        with patch.object(self.sync_module, "is_database_configured", return_value=True), patch.object(
+            self.sync_module, "db_fetch", fetch
+        ):
+            ids = await self.sync_module.recorded_subscription_ids("user-1")
+        self.assertEqual(ids, ("sub_2", "sub_1"))
+        query, user_id, ended = fetch.await_args.args
+        self.assertEqual(user_id, "user-1")
+        self.assertEqual(set(ended), {"cancelled", "canceled", "incomplete_expired"})
+
+    async def test_a_database_error_raises(self):
+        with patch.object(self.sync_module, "is_database_configured", return_value=True), patch.object(
+            self.sync_module, "db_fetch", AsyncMock(side_effect=ConnectionError("db down"))
+        ), self.assertRaises(ConnectionError):
+            await self.sync_module.recorded_subscription_ids("user-1")
+
+
 class TestSingletonAndConvenienceFunctions(unittest.IsolatedAsyncioTestCase):
     """Tests for singleton pattern and convenience functions."""
 

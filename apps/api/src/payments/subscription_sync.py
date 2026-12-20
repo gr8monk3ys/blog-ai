@@ -17,7 +17,11 @@ import logging
 import time
 from typing import Any, Optional
 
-from src.types.payments import LiveSubscription, WebhookEventType
+from src.types.payments import (
+    PAID_SUBSCRIPTION_STATUSES,
+    LiveSubscription,
+    WebhookEventType,
+)
 from src.types.usage import SubscriptionTier as UsageTier
 from src.usage.quota_service import get_quota_service
 from src.db import execute as db_execute, fetch as db_fetch, fetchrow as db_fetchrow, is_database_configured
@@ -27,7 +31,7 @@ logger = logging.getLogger(__name__)
 # Stripe subscription statuses that pay for the subscription's tier. past_due
 # keeps the current tier while Stripe retries; every other status (incomplete,
 # incomplete_expired, canceled, unpaid, paused, or one Stripe adds later) is FREE.
-PAID_STATUSES = frozenset({"active", "trialing"})
+PAID_STATUSES = PAID_SUBSCRIPTION_STATUSES
 
 # Events whose payload is replaced by the subscription's live state before they
 # are applied: Stripe does not deliver webhooks in order, so a late older event
@@ -1032,6 +1036,33 @@ class SubscriptionSyncService:
             )
         except Exception as e:
             logger.error(f"Failed to record payment failure: {e}")
+
+
+# Stored statuses of a subscription Stripe can never bill again.
+_ENDED_STATUSES = ("cancelled", "canceled", "incomplete_expired")
+
+
+async def recorded_subscription_ids(user_id: str) -> tuple[str, ...]:
+    """
+    The subscriptions recorded for a user that have not ended.
+
+    Checkout asks Stripe about each before opening a session, so a subscription
+    on a customer Stripe's search did not return still counts. Without a
+    database there is nothing recorded; a database error raises, so checkout
+    fails instead of risking a second subscription.
+    """
+    if not is_database_configured():
+        return ()
+    rows = await db_fetch(
+        """
+        SELECT subscription_id FROM stripe_subscriptions
+        WHERE user_id = $1 AND status <> ALL($2::text[])
+        ORDER BY updated_at DESC
+        """,
+        user_id,
+        list(_ENDED_STATUSES),
+    )
+    return tuple(str(row["subscription_id"]) for row in rows)
 
 
 # Singleton instance

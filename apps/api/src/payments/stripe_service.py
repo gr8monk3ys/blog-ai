@@ -26,7 +26,9 @@ except Exception:  # pragma: no cover
     from stripe import SignatureVerificationError, StripeError  # type: ignore
 
 from src.types.payments import (
+    PAID_SUBSCRIPTION_STATUSES,
     PRICING_TIERS,
+    AlreadySubscribed,
     LiveSubscription,
     SubscriptionInterval,
     SubscriptionStatus,
@@ -265,6 +267,7 @@ class StripeService:
         success_url: str,
         cancel_url: str,
         customer_email: Optional[str] = None,
+        known_subscription_ids: tuple[str, ...] = (),
     ) -> dict:
         """
         Create a Stripe checkout session for subscription.
@@ -275,15 +278,29 @@ class StripeService:
             success_url: URL to redirect on successful checkout
             cancel_url: URL to redirect on cancelled checkout
             customer_email: Optional customer email for prefill
+            known_subscription_ids: Subscriptions recorded for the user that
+                may not belong to the customer found here (Customer.search is
+                eventually consistent, so a recent customer can be missed)
 
         Returns:
             Dictionary with session_id and url
+
+        Raises:
+            AlreadySubscribed: Stripe holds an active or trialing subscription
+                for the user; no session is created.
         """
         self._ensure_configured()
 
         try:
             # Get or create customer
             customer_id = await self.get_or_create_customer(user_id, customer_email)
+
+            paying = await self._paying_subscription_id(customer_id, known_subscription_ids)
+            if paying:
+                logger.info(
+                    f"Checkout refused for user {user_id}: subscription {paying} is already paying"
+                )
+                raise AlreadySubscribed(paying)
 
             # Create checkout session (run sync Stripe call in thread pool)
             session = await asyncio.to_thread(
@@ -324,6 +341,41 @@ class StripeService:
         except StripeError as e:
             logger.error(f"Error creating checkout session: {e}")
             raise
+
+    async def _paying_subscription_id(
+        self,
+        customer_id: str,
+        known_subscription_ids: tuple[str, ...] = (),
+    ) -> Optional[str]:
+        """
+        An active or trialing subscription Stripe holds for this user, if any.
+
+        Reads the customer's subscriptions and then each recorded subscription
+        not among them. Any other Stripe error raises: checkout fails rather
+        than risk a second subscription.
+        """
+        subscriptions = await asyncio.to_thread(
+            partial(stripe.Subscription.list, customer=customer_id, status="all", limit=100)
+        )
+        seen = set()
+        for subscription in subscriptions.data:
+            seen.add(subscription.id)
+            if subscription.status in PAID_SUBSCRIPTION_STATUSES:
+                return subscription.id
+
+        for subscription_id in known_subscription_ids:
+            if subscription_id in seen:
+                continue
+            try:
+                live = await self.retrieve_subscription(subscription_id)
+            except StripeError as e:
+                # A recorded id Stripe does not know (say, from test mode) bills nothing.
+                if getattr(e, "code", None) == "resource_missing":
+                    continue
+                raise
+            if live.status in PAID_SUBSCRIPTION_STATUSES:
+                return live.id
+        return None
 
     async def create_customer_portal_session(
         self,

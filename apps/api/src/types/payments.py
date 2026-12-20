@@ -133,6 +133,26 @@ class SubscriptionStatus(BaseModel):
     )
 
 
+# Stripe subscription statuses that pay for the subscription's tier. Every other
+# status (past_due, incomplete, canceled, unpaid, paused...) does not grant one.
+PAID_SUBSCRIPTION_STATUSES = frozenset({"active", "trialing"})
+
+
+class AlreadySubscribed(Exception):
+    """
+    The user already has an active or trialing subscription.
+
+    Raised before a checkout session is created: a second subscription would
+    bill alongside the first, and cancelling either would then downgrade the
+    user while the other still charges. Plan changes go through the billing
+    portal instead.
+    """
+
+    def __init__(self, subscription_id: str):
+        super().__init__(f"Already subscribed ({subscription_id})")
+        self.subscription_id = subscription_id
+
+
 class LiveSubscription(BaseModel):
     """
     A subscription as Stripe reports it now, fetched with Subscription.retrieve.

@@ -15,6 +15,7 @@ from functools import partial
 from typing import Dict
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from pydantic import Field
 import stripe
 
@@ -24,10 +25,12 @@ from src.payments.stripe_service import card_only_checkout_params
 from src.organizations import get_organization_service
 from src.payments.subscription_sync import (
     SubscriptionStateUnavailable,
+    recorded_subscription_ids,
     sync_webhook_event,
 )
 from src.types.organization import OrganizationRole
 from src.types.payments import (
+    AlreadySubscribed,
     CheckoutSessionRequest,
     CheckoutSessionResponse,
     PRICING_TIERS,
@@ -41,11 +44,15 @@ from src.types.payments import (
 from src.types.usage import SubscriptionTier as UsageSubscriptionTier, get_tier_config
 
 from ..auth import verify_api_key
-from ..error_handlers import sanitize_error_message
+from ..error_handlers import create_error_response, sanitize_error_message
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/payments", tags=["payments"])
+
+# Error code the web app reads to send the user to the billing portal.
+ALREADY_SUBSCRIBED = "ALREADY_SUBSCRIBED"
+
 
 def _business_tier_enabled() -> bool:
     return os.environ.get("ENABLE_BUSINESS_TIER", "").strip().lower() in ("1", "true", "yes", "on")
@@ -56,13 +63,14 @@ def _business_tier_enabled() -> bool:
     response_model=CheckoutSessionResponse,
     responses={
         400: {"description": "Invalid request or Stripe not configured"},
+        409: {"description": "Already subscribed; use the billing portal (code ALREADY_SUBSCRIBED)"},
         500: {"description": "Stripe API error"},
     },
 )
 async def create_checkout_session(
     request: CheckoutSessionRequest,
     user_id: str = Depends(verify_api_key),
-) -> CheckoutSessionResponse:
+) -> CheckoutSessionResponse | JSONResponse:
     """
     Create a Stripe checkout session for subscription purchase.
 
@@ -130,6 +138,7 @@ async def create_checkout_session(
             user_id=user_id,
             success_url=request.success_url,
             cancel_url=request.cancel_url,
+            known_subscription_ids=await recorded_subscription_ids(user_id),
         )
 
         logger.info(f"Checkout session created for user {user_id}")
@@ -142,6 +151,15 @@ async def create_checkout_session(
 
     except HTTPException:
         raise
+    except AlreadySubscribed:
+        # A second subscription would bill alongside the first; plan changes
+        # go through the billing portal. Returned directly so error_code
+        # reaches the client (the HTTPException handler replaces it).
+        return create_error_response(
+            status_code=status.HTTP_409_CONFLICT,
+            error="You already have a subscription. Change your plan in the billing portal.",
+            error_code=ALREADY_SUBSCRIBED,
+        )
     except ValueError as e:
         logger.error(f"Configuration error creating checkout session: {e}")
         raise HTTPException(

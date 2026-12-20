@@ -216,6 +216,27 @@ class WebhookEventClaimPostgres(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self._claims(), 0)
         self.assertEqual(self.quota.grants, [])
 
+    async def test_recorded_subscription_ids_skip_ended_subscriptions(self):
+        async with self.pool.acquire() as conn:
+            for subscription_id, status in (
+                ("sub_db_active", "active"),
+                ("sub_db_past_due", "past_due"),
+                ("sub_db_cancelled", "cancelled"),
+                ("sub_db_canceled", "canceled"),
+                ("sub_db_expired", "incomplete_expired"),
+            ):
+                await conn.execute(
+                    "INSERT INTO stripe_subscriptions (subscription_id, user_id, tier, status) "
+                    "VALUES ($1 || $2, $2, 'pro', $3)",
+                    subscription_id, self.user_id, status,
+                )
+
+        ids = await self.sync_module.recorded_subscription_ids(self.user_id)
+
+        self.assertEqual(
+            sorted(ids),
+            sorted(f"{s}{self.user_id}" for s in ("sub_db_active", "sub_db_past_due")),
+        )
 
 if __name__ == "__main__":
     unittest.main()
