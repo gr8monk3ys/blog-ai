@@ -1,5 +1,8 @@
+'use client'
+
 import Link from 'next/link'
 import { Wordmark } from './brand/Wordmark'
+import { useShowBlogInNav } from '../lib/blog-nav'
 
 const FOOTER_LINKS = {
   Product: [
@@ -31,6 +34,7 @@ const footerLink =
  * line. Flat paper; no fill change.
  */
 export default function SiteFooter(): React.ReactElement {
+  const showBlog = useShowBlogInNav()
   return (
     <footer className="border-t border-border/60">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-12 sm:px-6 md:grid-cols-[1.1fr_2fr] md:gap-16 md:py-16 lg:px-8">
@@ -53,13 +57,15 @@ export default function SiteFooter(): React.ReactElement {
                   {heading}
                 </p>
                 <ul className="mt-4 flex flex-col items-start gap-3">
-                  {links.map((link) => (
-                    <li key={link.href}>
-                      <Link href={link.href} className={footerLink}>
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
+                  {links
+                    .filter((link) => showBlog || link.href !== '/blog')
+                    .map((link) => (
+                      <li key={link.href}>
+                        <Link href={link.href} className={footerLink}>
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
                 </ul>
               </nav>
             )

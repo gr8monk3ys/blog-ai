@@ -187,3 +187,25 @@ describe('loadBlogPost', () => {
     expect(db.query.mock.calls[0][1]).toEqual(['cms'])
   })
 })
+
+describe('hasPublishedBlogPosts', () => {
+  it('is false with no Markdown posts and no database', async () => {
+    const { hasPublishedBlogPosts } = await load()
+    expect(await hasPublishedBlogPosts()).toBe(false)
+  })
+
+  it('is true once a Markdown post exists', async () => {
+    writePost('first.md', '---\ntitle: First\n---\nBody')
+    const { hasPublishedBlogPosts } = await load()
+    expect(await hasPublishedBlogPosts()).toBe(true)
+  })
+
+  it('is true when the database has a published post', async () => {
+    db.configured = true
+    db.query.mockResolvedValue([
+      { title: 'From the CMS', slug: 'cms', excerpt: null, body: 'Body', tags: null, published_at: '2026-12-01', updated_at: null, created_at: null },
+    ])
+    const { hasPublishedBlogPosts } = await load()
+    expect(await hasPublishedBlogPosts()).toBe(true)
+  })
+})
