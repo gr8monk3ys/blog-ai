@@ -423,7 +423,7 @@ async def get_tool_usage(
 
 @router.get("/timeline", response_model=list[TimelineDataPoint])
 async def get_timeline(
-    range: str = Query("30d", pattern="^(7d|30d|90d|all)$"),
+    time_range: str = Query("30d", alias="range", pattern="^(7d|30d|90d|all)$"),
     _db: None = Depends(require_database("analytics")),
     auth_ctx: AuthorizationContext = Depends(get_optional_organization_context),
 ):
@@ -440,16 +440,16 @@ async def get_timeline(
         if auth_ctx.organization_id and auth_ctx.is_org_member
         else auth_ctx.user_id
     )
-    logger.info(f"Timeline data requested by user: {auth_ctx.user_id}, org: {auth_ctx.organization_id}, range: {range}")
+    logger.info(f"Timeline data requested by user: {auth_ctx.user_id}, org: {auth_ctx.organization_id}, range: {time_range}")
 
     try:
         # We want a stable number of points for charting (7/30/90), including today.
         now_utc = datetime.utcnow().replace(tzinfo=timezone.utc)
-        if range == "7d":
+        if time_range == "7d":
             days = 7
-        elif range == "30d":
+        elif time_range == "30d":
             days = 30
-        elif range == "90d":
+        elif time_range == "90d":
             days = 90
         else:
             days = None
@@ -459,7 +459,7 @@ async def get_timeline(
             start_utc = datetime.combine(start_day, datetime.min.time(), tzinfo=timezone.utc)
             end_utc = now_utc
         else:
-            start, end = get_time_range_dates(range)
+            start, end = get_time_range_dates(time_range)
             start_utc = start.replace(tzinfo=timezone.utc)
             end_utc = end.replace(tzinfo=timezone.utc)
 
@@ -501,7 +501,7 @@ async def get_timeline(
     except Exception as e:
         logger.error(f"Error fetching timeline: {e}")
         if _demo_analytics_allowed():
-            return get_mock_timeline(range)
+            return get_mock_timeline(time_range)
         raise _analytics_unavailable()
 
 
