@@ -21,10 +21,12 @@ import stripe
 from src.config import get_settings
 from src.payments import stripe_service
 from src.payments.stripe_service import card_only_checkout_params
+from src.organizations import get_organization_service
 from src.payments.subscription_sync import (
     SubscriptionStateUnavailable,
     sync_webhook_event,
 )
+from src.types.organization import OrganizationRole
 from src.types.payments import (
     CheckoutSessionRequest,
     CheckoutSessionResponse,
@@ -154,6 +156,41 @@ async def create_checkout_session(
         )
 
 
+# Roles that may buy a plan for an organization.
+ORG_BILLING_ROLES = frozenset({OrganizationRole.OWNER, OrganizationRole.ADMIN})
+
+
+async def _require_org_billing_role(org_id: str, user_id: str) -> None:
+    """
+    403 unless the user is an owner or admin of the organization.
+
+    Fails closed: when membership cannot be read the request is refused rather
+    than sent to Stripe, since a checkout here bills on the organization's behalf.
+    """
+    try:
+        role = await get_organization_service().get_member_role(org_id, user_id)
+    except Exception as e:
+        logger.error("Org checkout: could not read membership of %s: %s", org_id, e)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error": "Organization membership unavailable", "success": False},
+        )
+    if role not in ORG_BILLING_ROLES:
+        logger.warning(
+            "Org checkout refused: user %s is %s of org %s",
+            user_id,
+            role.value if role else "not a member",
+            org_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "Only an owner or admin can purchase for this organization",
+                "success": False,
+            },
+        )
+
+
 class OrgCheckoutRequest(CheckoutSessionRequest):
     """Request model for organization-level checkout (same price and URL checks)."""
 
@@ -173,8 +210,9 @@ class OrgCheckoutRequest(CheckoutSessionRequest):
     summary="Create an org-level Stripe checkout session",
     responses={
         400: {"description": "Invalid request or Stripe not configured"},
+        403: {"description": "Not an owner or admin of the organization"},
         500: {"description": "Stripe API error"},
-        503: {"description": "Payment processing not configured"},
+        503: {"description": "Payment processing or membership unavailable"},
     },
 )
 async def create_org_checkout_session(
@@ -202,6 +240,8 @@ async def create_org_checkout_session(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"error": "Business tier is not available", "success": False},
         )
+
+    await _require_org_billing_role(request.org_id, user_id)
 
     try:
         customer_id = await stripe_service.get_or_create_customer(user_id)

@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from hypothesis import HealthCheck, assume, given, settings, strategies as st
 from pydantic import ValidationError
 
+from src.types.organization import OrganizationRole
 from src.types.payments import (
     MAX_REDIRECT_URL_LENGTH,
     CheckoutSessionRequest,
@@ -199,6 +200,61 @@ def test_org_checkout_refuses_bad_org_ids_and_seat_counts(org_id, seats):
 
     assert response.status_code == 422
     customer.assert_not_awaited()
+
+
+def _payments_route():
+    """The route module as the app imported it (other tests reload Stripe modules)."""
+    import importlib
+
+    return importlib.import_module("app.routes.payments")
+
+
+org_ids = st.text(
+    alphabet=st.characters(blacklist_categories=("Cs",)), min_size=1, max_size=255
+)
+roles = st.sampled_from([None, *OrganizationRole])
+
+
+@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@given(org_id=org_ids, role=roles, seats=st.integers(min_value=1, max_value=100))
+def test_only_an_owner_or_admin_reaches_stripe_for_an_org(org_id, role, seats):
+    """A non-member or plain member never starts a checkout billed to the org."""
+    org_service = MagicMock()
+    org_service.get_member_role = AsyncMock(return_value=role)
+    with patch("app.routes.payments.stripe_service._api_key", "sk_test_123"), patch(
+        "app.routes.payments.stripe_service.is_configured_price_id", return_value=True
+    ), patch(
+        "app.routes.payments.stripe_service.get_tier_for_price_id",
+        return_value=SubscriptionTier.PRO,
+    ), patch(
+        "app.routes.payments.get_organization_service", return_value=org_service
+    ), patch(
+        "app.routes.payments.stripe_service.get_or_create_customer",
+        new_callable=AsyncMock,
+        return_value="cus_1",
+    ) as customer, patch.object(_payments_route(), "stripe") as stripe_sdk:
+        create = stripe_sdk.checkout.Session.create
+        create.return_value.id = "cs_1"
+        create.return_value.url = "https://checkout.stripe.test/cs_1"
+        response = client().post(
+            "/api/payments/org/create-checkout-session",
+            json={
+                "price_id": "price_x",
+                "success_url": "https://app.example.com/ok",
+                "cancel_url": "https://app.example.com/no",
+                "org_id": org_id,
+                "seat_count": seats,
+            },
+        )
+
+    org_service.get_member_role.assert_awaited_once_with(org_id, "dev_user")
+    if role in (OrganizationRole.OWNER, OrganizationRole.ADMIN):
+        assert response.status_code == 200
+        assert create.call_args.kwargs["metadata"]["org_id"] == org_id
+    else:
+        assert response.status_code == 403
+        customer.assert_not_awaited()
+        create.assert_not_called()
 
 
 # ---------------------------------------------------------------------------

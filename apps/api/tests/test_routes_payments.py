@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from fastapi.testclient import TestClient
 
+from src.types.organization import OrganizationRole
 from src.types.payments import SubscriptionStatus, SubscriptionTier
 
 
@@ -160,6 +161,82 @@ def _payments_route():
     import importlib
 
     return importlib.import_module("app.routes.payments")
+
+
+def _org_service(role=None, error=None):
+    service = AsyncMock()
+    service.get_member_role = AsyncMock(return_value=role, side_effect=error)
+    return patch("app.routes.payments.get_organization_service", return_value=service)
+
+
+@patch("app.routes.payments.stripe_service.get_tier_for_price_id", return_value=SubscriptionTier.PRO)
+@patch("app.routes.payments.stripe_service.is_configured_price_id", return_value=True)
+@patch("app.routes.payments.stripe_service._api_key", "sk_test_123")
+class TestOrgCheckoutMembership(unittest.TestCase):
+    """Only an owner or admin of the organization may buy a plan for it."""
+
+    def setUp(self):
+        from server import app
+        self.client = TestClient(app)
+        self.client.headers.update({"X-API-Key": "test-key"})
+
+    def _post(self):
+        return self.client.post(
+            "/api/payments/org/create-checkout-session",
+            json={**CHECKOUT_PAYLOAD, "org_id": "org_1", "seat_count": 3},
+        )
+
+    def test_owner_and_admin_reach_stripe(self, *_):
+        for role in (OrganizationRole.OWNER, OrganizationRole.ADMIN):
+            with self.subTest(role=role), _org_service(role) as org, patch(
+                "app.routes.payments.stripe_service.get_or_create_customer",
+                new_callable=AsyncMock,
+                return_value="cus_1",
+            ), patch.object(_payments_route(), "stripe") as stripe_sdk:
+                create = stripe_sdk.checkout.Session.create
+                create.return_value.id = "cs_org"
+                create.return_value.url = "https://checkout.stripe.test/cs_org"
+                response = self._post()
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["session_id"], "cs_org")
+            org.return_value.get_member_role.assert_awaited_once_with("org_1", "dev_user")
+            kwargs = create.call_args.kwargs
+            self.assertEqual(kwargs["metadata"]["org_id"], "org_1")
+            self.assertEqual(kwargs["line_items"][0]["quantity"], 3)
+
+    def test_plain_members_and_outsiders_are_403_before_stripe(self, *_):
+        for role in (OrganizationRole.EDITOR, OrganizationRole.VIEWER, None):
+            with self.subTest(role=role), _org_service(role), patch(
+                "app.routes.payments.stripe_service.get_or_create_customer",
+                new_callable=AsyncMock,
+            ) as customer, patch.object(_payments_route(), "stripe") as stripe_sdk:
+                response = self._post()
+
+            self.assertEqual(response.status_code, 403)
+            self.assertIn("owner or admin", detail_text(response))
+            customer.assert_not_awaited()
+            stripe_sdk.checkout.Session.create.assert_not_called()
+
+    def test_unreadable_membership_is_503_before_stripe(self, *_):
+        with _org_service(error=RuntimeError("OrganizationService not initialized")), patch(
+            "app.routes.payments.stripe_service.get_or_create_customer",
+            new_callable=AsyncMock,
+        ) as customer:
+            response = self._post()
+
+        self.assertEqual(response.status_code, 503)
+        customer.assert_not_awaited()
+
+    def test_stripe_failure_after_membership_is_500(self, *_):
+        with _org_service(OrganizationRole.OWNER), patch(
+            "app.routes.payments.stripe_service.get_or_create_customer",
+            new_callable=AsyncMock,
+            side_effect=RuntimeError("stripe down"),
+        ):
+            response = self._post()
+
+        self.assertEqual(response.status_code, 500)
 
 
 class TestPaymentWebhookRoute(unittest.TestCase):
