@@ -13,9 +13,8 @@ import { UsageTier } from '../../types/usage'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../lib/api'
 import { RESEARCH_MODE_FEATURE, normalizePricingTiers, type PublicPricingTier } from './tiers'
 import { PRICING_FAQ } from './faq'
+import { signUpPathFor, type BillingCycle } from './checkout-intent'
 import { formatNumber } from '@/lib/format'
-
-type BillingCycle = 'monthly' | 'yearly'
 
 interface BillingErrorBody {
   detail?: { error?: string }
@@ -83,6 +82,11 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
   const { isLoaded, isSignedIn } = useAuth()
   const clerkUnavailable = useClerkUnavailable()
   const authSettled = isLoaded || clerkUnavailable
+  // With Clerk configured, anyone not yet known to be signed in gets a plain
+  // link to sign-up: it needs neither Clerk nor the Stripe price ids, so it
+  // works from the first paint. A signed-in visitor who clicks it before Clerk
+  // loads is sent straight back by Clerk to the same plan's checkout.
+  const offerSignUp = isClerkConfigured() && !(isLoaded && isSignedIn)
 
   const fetchPricing = async () => {
     try {
@@ -154,7 +158,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
 
     try {
       if (!isSignedIn) {
-        router.push('/sign-in?redirect_url=/pricing')
+        router.push(signUpPathFor(tier, billingCycle))
         return
       }
 
@@ -386,13 +390,22 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
                     </div>
                   </dl>
 
-                  {/* While the plans are still the server-rendered ones we do
-                      not know the Stripe price ids yet, so the button stays
-                      disabled ("Loading…") until the fetch settles. A paid plan
+                  {/* A visitor not known to be signed in gets a sign-up link
+                      at once (offerSignUp). For a signed-in one, while the
+                      plans are still the server-rendered ones we do not know
+                      the Stripe price ids yet, so the button stays disabled
+                      ("Loading…") until the fetch settles. A paid plan
                       without a price id for this cycle cannot be bought online;
                       say so rather than offer a checkout that can only fail. */}
                   <div className="mt-8">
-                    {checkoutPending || stripeAvailable ? (
+                    {offerSignUp && (!pricingLoaded || stripeAvailable) ? (
+                      <Link
+                        href={signUpPathFor(tier.id, billingCycle)}
+                        className={getButtonClassName(tier.id)}
+                      >
+                        {positioning?.cta || 'Get started'}
+                      </Link>
+                    ) : checkoutPending || stripeAvailable ? (
                       <button
                         type="button"
                         onClick={() => !isCurrent && handleUpgrade(tier.id)}

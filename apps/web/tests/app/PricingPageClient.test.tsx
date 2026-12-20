@@ -145,3 +145,51 @@ describe('PricingPage final call to action', () => {
     )
   })
 })
+
+/**
+ * A signed-out visitor's plan button needs nothing from Clerk or Stripe: it
+ * goes to sign-up. It used to be a disabled "Loading…" until Clerk loaded (5-8
+ * seconds in production), and then sent buyers to sign-in with only
+ * /pricing to come back to, losing the plan they had picked.
+ */
+describe('PricingPage plan buttons for a signed-out visitor', () => {
+  const pro = {
+    id: 'pro' as const,
+    name: 'Pro',
+    price_monthly: 49,
+    price_yearly: 490,
+    features: ['200 generations per month'],
+  }
+  const free = { ...pro, id: 'free' as const, name: 'Free', price_monthly: 0, price_yearly: 0 }
+
+  const renderSignedOut = () =>
+    render(<PricingPage initialTiers={[free, pro]} />, { wrapper: ThemeProvider })
+
+  it('offers working links before Clerk or the pricing fetch has answered', () => {
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}))
+    renderSignedOut()
+
+    expect(screen.queryByText('Loading…')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Choose Pro' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Start Free' })).toHaveAttribute('href', '/sign-up')
+  })
+
+  it('sends a buyer to sign-up and back to checkout for the plan and cycle they picked', async () => {
+    auth.isLoaded = true
+    renderSignedOut()
+
+    const choosePro = screen.getByRole('link', { name: 'Choose Pro' })
+    expect(choosePro).toHaveAttribute(
+      'href',
+      `/sign-up?redirect_url=${encodeURIComponent('/pricing?plan=pro&billing=monthly')}`
+    )
+
+    screen.getByRole('button', { name: /yearly/i }).click()
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Choose Pro' })).toHaveAttribute(
+        'href',
+        `/sign-up?redirect_url=${encodeURIComponent('/pricing?plan=pro&billing=yearly')}`
+      )
+    )
+  })
+})
