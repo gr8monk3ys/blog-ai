@@ -347,15 +347,18 @@ def test_a_user_already_paying_never_reaches_stripe_checkout(state):
     customer_subs, recorded, live = state
     fake = FakeStripe(customer_subs, live)
     route = _payments_route()
-    service_module = importlib.import_module(type(route.stripe_service).__module__)
+    # The globals the route's service instance runs with: other tests re-import
+    # the Stripe modules, so sys.modules may hold a newer copy.
+    service_globals = type(route.stripe_service).create_checkout_session.__globals__
     with patch.object(route.stripe_service, "_api_key", "sk_test_123"), patch.object(
         route.stripe_service, "is_configured_price_id", return_value=True
     ), patch.object(
         route.stripe_service, "get_tier_for_price_id", return_value=SubscriptionTier.PRO
     ), patch.object(
         route, "recorded_subscription_ids", AsyncMock(return_value=tuple(recorded))
-    ), patch.object(service_module, "stripe", fake), patch.object(
-        service_module, "StripeError", _StripeError
+    ), patch.dict(
+        service_globals,
+        {"stripe": fake, "StripeError": _StripeError, "AlreadySubscribed": route.AlreadySubscribed},
     ):
         response = client().post(
             "/api/payments/create-checkout-session",

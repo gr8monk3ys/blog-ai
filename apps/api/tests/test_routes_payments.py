@@ -168,7 +168,8 @@ class TestCheckoutWhenAlreadySubscribed(unittest.TestCase):
         self.client.headers.update({"X-API-Key": "test-key"})
 
     def test_already_subscribed_is_409_with_its_code(self, *_):
-        from src.types.payments import AlreadySubscribed
+        # The class the route catches: other tests re-import src.types.payments.
+        AlreadySubscribed = _payments_route().AlreadySubscribed
 
         with patch(
             "app.routes.payments.recorded_subscription_ids",
