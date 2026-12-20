@@ -61,6 +61,8 @@ from src.types.usage import SubscriptionTier
 from src.usage.quota_service import get_quota_service
 
 from ..auth import verify_api_key
+from ..error_handlers import create_error_response
+from ..exceptions import ErrorCode
 
 logger = logging.getLogger(__name__)
 
@@ -625,9 +627,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             logger.warning(
                 f"Rate limit exceeded for IP: {client_ip}, endpoint: {request.url.path}"
             )
-            raise HTTPException(
+            # Returned, not raised: this middleware runs outside FastAPI's
+            # exception handlers, where a raised HTTPException became a 500.
+            return create_error_response(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Rate limit exceeded. Maximum {limit} requests per minute for this endpoint.",
+                error=f"Rate limit exceeded. Maximum {limit} requests per minute for this endpoint.",
+                error_code=ErrorCode.RATE_LIMIT_EXCEEDED.value,
                 headers={"Retry-After": str(self.window_seconds)},
             )
 
