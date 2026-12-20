@@ -8,6 +8,7 @@ import {
   SignUp as SignUpImpl,
   useAuth as useAuthImpl,
 } from '@clerk/nextjs'
+import { clerkLocalization } from './clerk-appearance'
 
 type UseAuthResult = {
   isLoaded: boolean
@@ -102,7 +103,11 @@ export function ClerkProvider({
     return children
   }
 
-  return <ClerkProviderImpl publishableKey={publishableKey}>{children}</ClerkProviderImpl>
+  return (
+    <ClerkProviderImpl publishableKey={publishableKey} localization={clerkLocalization}>
+      {children}
+    </ClerkProviderImpl>
+  )
 }
 
 /**

@@ -34,6 +34,28 @@ export const clerkAppearance = {
     cardBox: 'w-full shadow-none',
     card: 'bg-transparent shadow-none px-0 py-0',
     footer: 'bg-transparent',
-    headerTitle: 'font-display',
+    // Font via the token rather than the `font-display` class: the element
+    // takes one style, and it also has to vanish when the start step's title
+    // is blanked below (Clerk already hides an empty subtitle the same way).
+    headerTitle: {
+      fontFamily: 'var(--font-display)',
+      '&:empty': { display: 'none' },
+    },
   },
 } as const
+
+/**
+ * Clerk's wording, handed to <ClerkProvider>. The sign-in and sign-up pages
+ * carry their own h1 above the form, so Clerk's first-step title ("Sign in to
+ * blog-ai", using the dashboard's lowercase app slug) and subtitle were a
+ * second heading saying the same thing. They are blanked on the start step
+ * only; later steps ("Check your email", ...) keep Clerk's own heading.
+ */
+export const clerkLocalization = {
+  signIn: {
+    start: { title: '', subtitle: '', titleCombined: '', subtitleCombined: '' },
+  },
+  signUp: {
+    start: { title: '', subtitle: '' },
+  },
+}
