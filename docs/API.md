@@ -959,6 +959,14 @@ Create a Stripe checkout session.
 }
 ```
 
+A user who already has an `active` or `trialing` subscription gets `409` with
+`"error_code": "ALREADY_SUBSCRIBED"` and no session is created: a second
+subscription would bill alongside the first. Plan changes go through the billing
+portal, and the pricing page opens it on this response. The check reads the
+customer's subscriptions in Stripe and every recorded subscription that has not
+ended; if Stripe or the database cannot be read, checkout fails (`500`) rather
+than risk a second subscription.
+
 #### POST /api/payments/create-portal-session
 
 Create a Stripe customer portal session.
@@ -1066,10 +1074,16 @@ The webhook handler:
    subscription from Stripe and applies its current state rather than the event
    payload, because Stripe does not deliver events in order. Checkout grants the
    plan only while the subscription is `active` or `trialing`
-4. Updates user subscription tier in the database
+4. Records the subscription, then updates the user's tier in the database
 5. Returns 200 OK on success; 503 when Stripe could not be asked for the
    subscription (nothing is written and the claim is released, so Stripe's retry
-   is processed)
+   is processed); 500 when the tier write fails (the claim is released and
+   Stripe retries)
+
+Nightly reconciliation (`RECONCILIATION_ENABLED`) compares every user on a paid
+tier, and every user with a recorded subscription whatever their tier, against
+Stripe, so a paying user left on free by a write that failed on every retry is
+repaired.
 
 `POST /api/payments/org/create-checkout-session` additionally requires the caller
 to be an owner or admin of `org_id` (403 otherwise, before Stripe is called).
