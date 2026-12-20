@@ -3,11 +3,17 @@ Property-based tests for the Stripe -> database subscription sync.
 
 A bug here gives away a paid tier or takes one from a paying customer, so these
 tests drive SubscriptionSyncService with generated webhook sequences against an
-in-memory stand-in for Postgres and the quota service, and check:
+in-memory stand-in for Postgres, the quota service and Stripe's live
+subscriptions, and check:
 
 - every status maps to an allowed tier, and only active/trialing grant a paid one;
-- redelivering events (Stripe retries) never changes the outcome and never
-  records a payment twice;
+- subscription events and checkout apply the subscription's live state, so any
+  delivery order of a set of events ends where Stripe says it should, whatever
+  the (possibly stale) payloads said;
+- a failed Stripe lookup writes nothing, and retrying it ends where an
+  uninterrupted delivery would;
+- redelivering events, one after another or concurrently, never changes the
+  outcome and never records a payment or grants a tier twice;
 - reconciliation applies the same status rules and dry runs change nothing.
 """
 
@@ -18,7 +24,7 @@ from unittest.mock import patch
 
 from hypothesis import given, settings, strategies as st
 
-from src.types.payments import WebhookEventType
+from src.types.payments import LiveSubscription, WebhookEventType
 
 from .stripe_mock import install_mock_stripe, mock_stripe
 
@@ -40,8 +46,10 @@ CHECKOUT = WebhookEventType.CHECKOUT_COMPLETED.value
 SUB_CREATED = WebhookEventType.SUBSCRIPTION_CREATED.value
 SUB_UPDATED = WebhookEventType.SUBSCRIPTION_UPDATED.value
 SUB_DELETED = WebhookEventType.SUBSCRIPTION_DELETED.value
-# What _resolve_tier_from_subscription returns for each subscription in these tests.
-RESOLVED_TIERS = {"sub_1": "pro", "sub_2": "starter", "sub_3": None}
+SUB_EVENTS = {SUB_CREATED, SUB_UPDATED, SUB_DELETED}
+INVOICE_PAID = WebhookEventType.INVOICE_PAID.value
+# Each user has one subscription.
+USERS = {"user-aaaaaaaa": "sub_1", "user-bbbbbbbb": "sub_2"}
 
 statuses = st.sampled_from(STRIPE_STATUSES) | st.text(max_size=12)
 tier_values = st.sampled_from(sorted(ALLOWED_TIERS) + ["enterprise", "", "PRO"])
@@ -57,26 +65,52 @@ def _mapped(tier_value: str) -> str:
     return tier_value if tier_value in ALLOWED_TIERS else "free"
 
 
-class FakeBilling:
-    """In-memory Postgres tables + quota service the sync service writes to."""
+@st.composite
+def live_subscriptions(draw, subscription_id):
+    return LiveSubscription(
+        id=subscription_id,
+        status=draw(st.sampled_from(STRIPE_STATUSES)),
+        price_id=f"price_{draw(tier_values)}",
+        cancel_at_period_end=draw(st.booleans()),
+    )
 
-    def __init__(self, tiers=None):
+
+class FakeBilling:
+    """In-memory Postgres tables, quota service and Stripe the sync service uses."""
+
+    def __init__(self, tiers=None, live=None):
         self.tiers = dict(tiers or {})
+        self.live = dict(live or {})  # subscription_id -> LiveSubscription
         self.processed: set = set()
+        self.grants: list = []
         self.payments: list = []
         self.failures: list = []
 
     async def set_user_tier(self, user_id, tier):
+        await asyncio.sleep(0)
+        self.grants.append((user_id, tier.value))
         self.tiers[user_id] = tier.value
 
+    async def retrieve_subscription(self, subscription_id):
+        await asyncio.sleep(0)
+        if subscription_id not in self.live:
+            raise mock_stripe.error.StripeError(f"no such subscription {subscription_id}")
+        return self.live[subscription_id]
+
     async def fetchrow(self, query, *args):
-        if "FROM stripe_webhook_events" in query:
-            return {"exists": 1} if args[0] in self.processed else None
+        await asyncio.sleep(0)  # let concurrent deliveries interleave here
+        if "INSERT INTO stripe_webhook_events" in query:
+            # Postgres checks and inserts under the unique index in one step.
+            if args[0] in self.processed:
+                return None
+            self.processed.add(args[0])
+            return {"event_id": args[0]}
         return None
 
     async def execute(self, query, *args):
-        if "INSERT INTO stripe_webhook_events" in query:
-            self.processed.add(args[0])
+        await asyncio.sleep(0)
+        if "DELETE FROM stripe_webhook_events" in query:
+            self.processed.discard(args[0])
         elif "INSERT INTO payments" in query:
             self.payments.append(args)
         elif "INSERT INTO payment_failures" in query:
@@ -92,75 +126,92 @@ class FakeBilling:
         )
 
 
-async def _resolve(subscription_id):
-    return RESOLVED_TIERS.get(subscription_id)
-
-
 async def _no_user(customer_id):
     return None
 
 
-def _deliver(events, billing):
-    """Run each webhook result through a fresh service backed by `billing`."""
+def _tier_for_price(price_id):
+    return SimpleNamespace(value=_mapped(price_id.removeprefix("price_")))
+
+
+def _run(billing, deliveries):
+    """Run `deliveries(service)` against a fresh service backed by `billing`."""
     sync_module = _sync_module()
+    stripe_service = importlib.import_module("src.payments.stripe_service").stripe_service
     with patch.object(sync_module, "get_quota_service", return_value=billing), patch.object(
         sync_module, "db_fetchrow", billing.fetchrow
-    ), patch.object(sync_module, "db_execute", billing.execute):
+    ), patch.object(sync_module, "db_execute", billing.execute), patch.object(
+        stripe_service, "retrieve_subscription", billing.retrieve_subscription
+    ), patch.object(stripe_service, "get_tier_for_price_id", _tier_for_price):
         service = sync_module.SubscriptionSyncService()
         service._use_db = True
-        service._resolve_tier_from_subscription = _resolve
         service._get_user_id_from_customer = _no_user
+        return asyncio.run(deliveries(service))
 
-        async def run():
-            return [await service.sync_webhook_event(dict(e)) for e in events]
 
-        return asyncio.run(run())
+def _deliver(events, billing):
+    """Deliver each event in turn; a failed one yields the exception, as Stripe sees it."""
+    unavailable = _sync_module().SubscriptionStateUnavailable
+
+    async def run(service):
+        results = []
+        for e in events:
+            try:
+                results.append(await service.sync_webhook_event(dict(e)))
+            except unavailable as exc:
+                results.append(exc)
+        return results
+
+    return _run(billing, run)
 
 
 @st.composite
 def webhook_events(draw, max_events=8):
-    """Distinct webhook results (unique event ids) as handle_webhook emits them."""
+    """Distinct webhook results (unique event ids) with arbitrary, possibly stale payloads."""
     count = draw(st.integers(min_value=1, max_value=max_events))
-    return [
-        {
+    events = []
+    for i in range(count):
+        user = draw(st.sampled_from(sorted(USERS)))
+        events.append({
             "event_type": draw(event_types),
             "event_id": f"evt_{i}",
-            "user_id": draw(st.sampled_from(["user-aaaaaaaa", "user-bbbbbbbb"])),
+            "user_id": user,
             "customer_id": "cus_1",
-            "subscription_id": draw(st.sampled_from(sorted(RESOLVED_TIERS))),
+            "subscription_id": USERS[user],
             "tier": draw(tier_values),
             "status": draw(statuses),
             "cancel_at_period_end": draw(st.booleans()),
             "amount_paid": draw(st.integers(min_value=0, max_value=10**7)),
             "attempt_count": draw(st.integers(min_value=1, max_value=4)),
-        }
-        for i in range(count)
-    ]
+        })
+    return events
 
 
-def _model_tiers(events, initial):
-    """The tier each user should end on, from the documented sync rules."""
+@st.composite
+def live_state(draw):
+    return {sub: draw(live_subscriptions(sub)) for sub in USERS.values()}
+
+
+def _model_tiers(events, initial, live):
+    """
+    The tier each user should end on: a function of the set of event kinds and
+    Stripe's live state only -- never of the payloads or the delivery order.
+    """
     tiers = dict(initial)
-    for e in events:
-        user, kind, status = e["user_id"], e["event_type"], e["status"]
-        if kind == SUB_CREATED:
-            tiers[user] = _mapped(e["tier"]) if status in PAID else "free"
-        elif kind == SUB_UPDATED:
-            if status in PAID:
-                tiers[user] = _mapped(e["tier"])
-            elif status != "past_due":
-                tiers[user] = "free"
-        elif kind == SUB_DELETED:
+    for user, subscription_id in USERS.items():
+        kinds = {e["event_type"] for e in events if e["user_id"] == user}
+        sub = live[subscription_id]
+        tier = _mapped(sub.price_id.removeprefix("price_"))
+        if sub.status in PAID:
+            if kinds & SUB_EVENTS or (CHECKOUT in kinds and tier != "free"):
+                tiers[user] = tier
+        elif sub.status != "past_due" and kinds & SUB_EVENTS:
             tiers[user] = "free"
-        elif kind == CHECKOUT:
-            resolved = RESOLVED_TIERS.get(e["subscription_id"])
-            if resolved and resolved != "free":
-                tiers[user] = _mapped(resolved)
     return tiers
 
 
 # ---------------------------------------------------------------------------
-# Tier mapping
+# Tier mapping and the status rules
 # ---------------------------------------------------------------------------
 
 
@@ -172,51 +223,126 @@ def test_tier_mapping_is_total_and_only_yields_allowed_tiers(value):
 
 
 @settings(max_examples=60, deadline=None)
-@given(status=statuses, tier=tier_values, before=st.sampled_from(sorted(ALLOWED_TIERS)))
-def test_subscription_updated_grants_paid_tier_only_while_paying(status, tier, before):
-    billing = FakeBilling({"user-aaaaaaaa": before})
+@given(
+    live=live_subscriptions("sub_1"),
+    payload_status=statuses,
+    payload_tier=tier_values,
+    event_type=st.sampled_from(sorted(SUB_EVENTS)),
+    before=st.sampled_from(sorted(ALLOWED_TIERS)),
+)
+def test_subscription_events_grant_a_paid_tier_only_while_stripe_says_paying(
+    live, payload_status, payload_tier, event_type, before
+):
+    billing = FakeBilling({"user-aaaaaaaa": before}, {"sub_1": live})
     [result] = _deliver(
-        [{"event_type": SUB_UPDATED, "event_id": "evt_1", "user_id": "user-aaaaaaaa",
-          "subscription_id": "sub_1", "tier": tier, "status": status}],
+        [{"event_type": event_type, "event_id": "evt_1", "user_id": "user-aaaaaaaa",
+          "subscription_id": "sub_1", "tier": payload_tier, "status": payload_status}],
         billing,
     )
 
     after = billing.tiers["user-aaaaaaaa"]
+    live_tier = _mapped(live.price_id.removeprefix("price_"))
     assert after in ALLOWED_TIERS
-    assert result["tier"] in ALLOWED_TIERS
-    if status in PAID:
-        assert after == _mapped(tier)
-    elif status == "past_due":
+    assert result["synced"] is True
+    if live.status in PAID:
+        assert after == live_tier
+    elif live.status == "past_due":
         assert after == before  # grace period: Stripe is still retrying
     else:
         assert after == "free"
 
 
 @settings(max_examples=60, deadline=None)
-@given(status=statuses, tier=tier_values)
-def test_subscription_created_never_grants_a_paid_tier_before_payment(status, tier):
-    billing = FakeBilling({"user-aaaaaaaa": "free"})
+@given(live=live_subscriptions("sub_1"), before=st.sampled_from(sorted(ALLOWED_TIERS)))
+def test_checkout_grants_the_plan_only_for_an_active_or_trialing_subscription(live, before):
+    billing = FakeBilling({"user-aaaaaaaa": before}, {"sub_1": live})
     _deliver(
-        [{"event_type": SUB_CREATED, "event_id": "evt_1", "user_id": "user-aaaaaaaa",
-          "subscription_id": "sub_1", "tier": tier, "status": status}],
+        [{"event_type": CHECKOUT, "event_id": "evt_1", "user_id": "user-aaaaaaaa",
+          "customer_id": "cus_1", "subscription_id": "sub_1"}],
         billing,
     )
 
-    after = billing.tiers["user-aaaaaaaa"]
-    assert after == (_mapped(tier) if status in PAID else "free")
+    live_tier = _mapped(live.price_id.removeprefix("price_"))
+    if live.status in PAID and live_tier != "free":
+        assert billing.grants == [("user-aaaaaaaa", live_tier)]
+    else:
+        assert billing.grants == []  # checkout never takes a plan away either
+        assert billing.tiers["user-aaaaaaaa"] == before
 
 
 @settings(max_examples=60, deadline=None)
-@given(events=webhook_events(), before=st.sampled_from(sorted(ALLOWED_TIERS)))
-def test_any_event_sequence_follows_the_status_rules(events, before):
-    initial = {"user-aaaaaaaa": before, "user-bbbbbbbb": before}
-    billing = FakeBilling(initial)
+@given(events=webhook_events(), live=live_state(), before=st.sampled_from(sorted(ALLOWED_TIERS)))
+def test_any_event_sequence_ends_where_stripe_says(events, live, before):
+    initial = {user: before for user in USERS}
+    billing = FakeBilling(initial, live)
     _deliver(events, billing)
 
-    assert billing.tiers == _model_tiers(events, initial)
+    assert billing.tiers == _model_tiers(events, initial, live)
     assert set(billing.tiers.values()) <= ALLOWED_TIERS
     # Every event is recorded once, so a retry of any of them is recognised.
     assert billing.processed == {e["event_id"] for e in events}
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    events=webhook_events(),
+    live=live_state(),
+    before=st.sampled_from(sorted(ALLOWED_TIERS)),
+    data=st.data(),
+)
+def test_delivery_order_never_changes_the_outcome(events, live, before, data):
+    """Stripe does not order webhooks: a late, older event must not re-grant a tier."""
+    initial = {user: before for user in USERS}
+    order = data.draw(st.permutations(events))
+
+    in_order = FakeBilling(initial, live)
+    _deliver(events, in_order)
+    shuffled = FakeBilling(initial, live)
+    _deliver(order, shuffled)
+
+    assert shuffled.snapshot()[:2] == in_order.snapshot()[:2]
+    assert shuffled.tiers == _model_tiers(events, initial, live)
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    events=webhook_events(),
+    live=live_state(),
+    down=st.sampled_from(sorted(USERS.values())),
+    before=st.sampled_from(sorted(ALLOWED_TIERS)),
+)
+def test_failed_stripe_lookup_writes_nothing_and_its_retry_catches_up(
+    events, live, down, before
+):
+    initial = {user: before for user in USERS}
+    unavailable = _sync_module().SubscriptionStateUnavailable
+    needs_lookup = SUB_EVENTS | {CHECKOUT}
+
+    outage = FakeBilling(initial, {k: v for k, v in live.items() if k != down})
+    results = _deliver(events, outage)
+
+    failed = [
+        e for e, r in zip(events, results) if isinstance(r, unavailable)
+    ]
+    assert failed == [
+        e for e in events
+        if e["subscription_id"] == down and e["event_type"] in needs_lookup
+    ]
+    # A failed event is not recorded, so Stripe's retry is processed.
+    assert outage.processed == {e["event_id"] for e in events} - {
+        e["event_id"] for e in failed
+    }
+    # Nothing was granted or taken away for the subscription Stripe could not report.
+    down_user = next(u for u, s in USERS.items() if s == down)
+    assert all(user != down_user for user, _ in outage.grants)
+
+    # Stripe recovers and redelivers the failed events.
+    outage.live = dict(live)
+    _deliver(failed, outage)
+    uninterrupted = FakeBilling(initial, live)
+    _deliver(events, uninterrupted)
+    assert outage.tiers == uninterrupted.tiers == _model_tiers(events, initial, live)
+    assert outage.processed == uninterrupted.processed
 
 
 # ---------------------------------------------------------------------------
@@ -234,19 +360,20 @@ def redelivered(draw):
 
 
 @settings(max_examples=60, deadline=None)
-@given(case=redelivered(), before=st.sampled_from(sorted(ALLOWED_TIERS)))
-def test_redelivered_events_change_nothing(case, before):
+@given(case=redelivered(), live=live_state(), before=st.sampled_from(sorted(ALLOWED_TIERS)))
+def test_redelivered_events_change_nothing(case, live, before):
     events, order = case
-    initial = {"user-aaaaaaaa": before, "user-bbbbbbbb": before}
+    initial = {user: before for user in USERS}
 
     once_order = list(dict.fromkeys(order))  # first delivery of each event
-    once = FakeBilling(initial)
+    once = FakeBilling(initial, live)
     _deliver([events[i] for i in once_order], once)
 
-    retried = FakeBilling(initial)
+    retried = FakeBilling(initial, live)
     results = _deliver([events[i] for i in order], retried)
 
     assert retried.snapshot() == once.snapshot()
+    assert retried.grants == once.grants
     seen = set()
     for i, result in zip(order, results):
         if i in seen:
@@ -256,17 +383,63 @@ def test_redelivered_events_change_nothing(case, before):
 
 
 @settings(max_examples=60, deadline=None)
-@given(events=webhook_events(), repeats=st.integers(min_value=2, max_value=4))
-def test_each_paid_invoice_is_recorded_exactly_once(events, repeats):
-    billing = FakeBilling()
+@given(events=webhook_events(), live=live_state(), repeats=st.integers(min_value=2, max_value=4))
+def test_each_paid_invoice_is_recorded_exactly_once(events, live, repeats):
+    billing = FakeBilling(live=live)
     _deliver(events * repeats, billing)
 
-    paid = [e for e in events if e["event_type"] == WebhookEventType.INVOICE_PAID.value]
+    paid = [e for e in events if e["event_type"] == INVOICE_PAID]
     failed = [e for e in events if e["event_type"] == WebhookEventType.INVOICE_PAYMENT_FAILED.value]
     assert len(billing.payments) == len(paid)
     assert len(billing.failures) == len(failed)
     # Recorded amounts are exactly what Stripe reported, never more.
     assert sorted(p[2] for p in billing.payments) == sorted(e["amount_paid"] for e in paid)
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    event_type=st.sampled_from([INVOICE_PAID, CHECKOUT]),
+    tier=st.sampled_from(["starter", "pro", "business"]),
+    concurrent=st.integers(min_value=2, max_value=8),
+    sequential=st.integers(min_value=0, max_value=3),
+)
+def test_concurrent_deliveries_record_one_payment_and_one_grant(
+    event_type, tier, concurrent, sequential
+):
+    """
+    Stripe may deliver one event to several workers at once. Checking for the
+    event before inserting it let every concurrent delivery through; the claim
+    is now the insert, so exactly one of them applies it.
+    """
+    event = {
+        "event_type": event_type,
+        "event_id": "evt_1",
+        "user_id": "user-aaaaaaaa",
+        "customer_id": "cus_1",
+        "subscription_id": "sub_1",
+        "amount_paid": 1900,
+    }
+    live = LiveSubscription(id="sub_1", status="active", price_id=f"price_{tier}")
+    billing = FakeBilling({"user-aaaaaaaa": "free"}, {"sub_1": live})
+
+    async def deliveries(service):
+        burst = await asyncio.gather(
+            *(service.sync_webhook_event(dict(event)) for _ in range(concurrent))
+        )
+        later = [await service.sync_webhook_event(dict(event)) for _ in range(sequential)]
+        return burst + later
+
+    results = _run(billing, deliveries)
+
+    applied = [r for r in results if r.get("reason") != "duplicate_event"]
+    assert len(applied) == 1
+    assert billing.processed == {"evt_1"}
+    if event_type == INVOICE_PAID:
+        assert [p[2] for p in billing.payments] == [1900]
+        assert billing.grants == []
+    else:
+        assert billing.payments == []
+        assert billing.grants == [("user-aaaaaaaa", tier)]
 
 
 # ---------------------------------------------------------------------------

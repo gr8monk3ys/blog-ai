@@ -254,25 +254,34 @@ def test_subscription_status_still_reads_a_top_level_period_end():
     assert status.current_period_end == 1800000000
 
 
-def test_checkout_tier_is_resolved_from_a_real_subscription_object():
-    """checkout.session.completed activates the plan by fetching the subscription."""
-    from src.payments.subscription_sync import SubscriptionSyncService
+def test_live_subscription_is_read_from_a_real_subscription_object():
+    """Checkout and subscription events apply the subscription Stripe returns now."""
+    with service_on_real_sdk() as (service, stripe):
+        with patch.object(
+            stripe.Subscription,
+            "retrieve",
+            return_value=_subscription(stripe, status="trialing", cancel_at_period_end=True),
+        ) as retrieve:
+            live = asyncio.run(service.retrieve_subscription("sub_1"))
+
+    retrieve.assert_called_once_with("sub_1")
+    assert live.id == "sub_1"
+    assert live.status == "trialing"
+    assert live.cancel_at_period_end is True
+    assert service.get_tier_for_price_id(live.price_id).value == "pro"
+
+
+def test_live_subscription_without_a_status_is_refused():
+    """A response Stripe would never send is a failed retrieve, not a free tier."""
+    from pydantic import ValidationError
 
     with service_on_real_sdk() as (service, stripe):
-        service_module = importlib.import_module("src.payments.stripe_service")
-
-        stripe.api_key = "sk_test_dummy"
-        with (
-            patch.object(
-                stripe.Subscription, "retrieve", return_value=_subscription(stripe)
-            ),
-            patch.object(service_module, "stripe_service", service),
-        ):
-            tier = asyncio.run(
-                SubscriptionSyncService()._resolve_tier_from_subscription("sub_1")
-            )
-
-    assert tier == "pro"
+        broken = stripe.Subscription.construct_from(
+            {"id": "sub_1", "object": "subscription"}, "sk_test_dummy"
+        )
+        with patch.object(stripe.Subscription, "retrieve", return_value=broken):
+            with pytest.raises(ValidationError):
+                asyncio.run(service.retrieve_subscription("sub_1"))
 
 
 def test_user_is_found_from_a_real_customer_object():

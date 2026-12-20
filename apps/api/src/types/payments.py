@@ -133,6 +133,33 @@ class SubscriptionStatus(BaseModel):
     )
 
 
+class LiveSubscription(BaseModel):
+    """
+    A subscription as Stripe reports it now, fetched with Subscription.retrieve.
+
+    Webhooks arrive in no guaranteed order, so a late older event carries a stale
+    status; the sync applies this state instead of the event's payload. A
+    response without an id or status fails validation and is treated as a failed
+    retrieve (the webhook errors and Stripe retries).
+    """
+
+    id: str = Field(..., min_length=1)
+    status: str = Field(..., min_length=1)
+    price_id: Optional[str] = None
+    cancel_at_period_end: bool = False
+
+    @classmethod
+    def from_stripe(cls, data: dict) -> "LiveSubscription":
+        items = (data.get("items") or {}).get("data") or []
+        price = (items[0].get("price") or {}) if items else {}
+        return cls(
+            id=data.get("id"),
+            status=data.get("status"),
+            price_id=price.get("id"),
+            cancel_at_period_end=bool(data.get("cancel_at_period_end")),
+        )
+
+
 class WebhookEventType(str, Enum):
     """Stripe webhook event types we handle."""
 

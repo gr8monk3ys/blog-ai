@@ -2,14 +2,14 @@
 Subscription sync service for synchronizing Stripe webhook events to Postgres.
 
 This module bridges Stripe payment events to database state:
-- Checkout completed -> Activate subscription tier (resolve from Stripe if needed)
-- Subscription created -> Set tier based on price
-- Subscription updated -> Update tier based on price change, downgrade on inactive
-- Subscription deleted -> Downgrade to free tier
+- Checkout completed -> Activate the tier if Stripe says the subscription is paying
+- Subscription created/updated/deleted -> Apply the subscription's live state
+  (retrieved from Stripe, not the event payload, since events arrive out of order)
 - Invoice payment failed -> Flag account with grace period
 
-IMPORTANT: All sync operations are idempotent. Duplicate Stripe events
-(same event_id delivered multiple times) are detected and skipped.
+IMPORTANT: All sync operations are idempotent. Each event_id is claimed by an
+insert under a unique constraint before it is applied, so duplicate or
+concurrent deliveries of one event are applied once.
 """
 
 import asyncio
@@ -17,7 +17,7 @@ import logging
 import time
 from typing import Any, Optional
 
-from src.types.payments import WebhookEventType
+from src.types.payments import LiveSubscription, WebhookEventType
 from src.types.usage import SubscriptionTier as UsageTier
 from src.usage.quota_service import get_quota_service
 from src.db import execute as db_execute, fetch as db_fetch, fetchrow as db_fetchrow, is_database_configured
@@ -28,6 +28,28 @@ logger = logging.getLogger(__name__)
 # keeps the current tier while Stripe retries; every other status (incomplete,
 # incomplete_expired, canceled, unpaid, paused, or one Stripe adds later) is FREE.
 PAID_STATUSES = frozenset({"active", "trialing"})
+
+# Events whose payload is replaced by the subscription's live state before they
+# are applied: Stripe does not deliver webhooks in order, so a late older event
+# would otherwise re-grant (or take away) a tier.
+LIVE_STATE_EVENTS = frozenset({
+    WebhookEventType.SUBSCRIPTION_CREATED.value,
+    WebhookEventType.SUBSCRIPTION_UPDATED.value,
+    WebhookEventType.SUBSCRIPTION_DELETED.value,
+})
+
+
+class SubscriptionStateUnavailable(Exception):
+    """
+    Stripe could not be asked for a subscription's live state.
+
+    Raised before anything is written, so the webhook can fail and Stripe
+    retry it; the event is not recorded as processed.
+    """
+
+    def __init__(self, subscription_id: str):
+        super().__init__(f"Could not retrieve subscription {subscription_id} from Stripe")
+        self.subscription_id = subscription_id
 
 
 def _map_payments_tier_to_usage_tier(tier_value: str) -> UsageTier:
@@ -59,37 +81,51 @@ class SubscriptionSyncService:
         else:
             logger.info("DATABASE_URL not configured - subscription sync will be limited")
 
-    async def _is_event_already_processed(self, event_id: str) -> bool:
+    async def _claim_event(self, event_id: Optional[str], event_type: Optional[str]) -> bool:
         """
-        Check if a Stripe event has already been processed (idempotency guard).
+        Claim a Stripe event for processing; True when this delivery won.
 
-        Returns True if the event_id exists in the webhook event log.
+        The claim is the insert itself (event_id is UNIQUE), so two concurrent
+        deliveries of one event cannot both pass a check before either records
+        it. A database error raises: processing without the claim could apply
+        a payment twice, so the webhook fails and Stripe retries it.
         """
         if not self._use_db or not event_id:
-            return False
+            return True
 
+        row = await db_fetchrow(
+            """
+            INSERT INTO stripe_webhook_events (
+                event_id, event_type, processed_at, created_at
+            ) VALUES ($1, $2, NOW(), NOW())
+            ON CONFLICT (event_id) DO NOTHING
+            RETURNING event_id
+            """,
+            event_id,
+            event_type or "unknown",
+        )
+        return row is not None
+
+    async def _release_event(self, event_id: Optional[str]) -> None:
+        """Drop a claim whose processing failed, so Stripe's retry is processed."""
+        if not self._use_db or not event_id:
+            return
         try:
-            row = await db_fetchrow(
-                "SELECT 1 FROM stripe_webhook_events WHERE event_id = $1 LIMIT 1",
-                event_id,
+            await db_execute(
+                "DELETE FROM stripe_webhook_events WHERE event_id = $1", event_id
             )
-            return row is not None
         except Exception as e:
-            logger.debug(f"Could not check event idempotency: {e}")
-            return False
+            logger.error(f"Failed to release webhook event claim {event_id}: {e}")
 
     async def _record_processed_event(
         self,
-        event_id: str,
-        event_type: str,
+        event_id: Optional[str],
         user_id: Optional[str],
         customer_id: Optional[str],
         subscription_id: Optional[str],
         sync_result: dict,
     ) -> None:
-        """
-        Record a processed webhook event for idempotency and auditing.
-        """
+        """Fill in the claimed event's audit columns once it has been processed."""
         if not self._use_db or not event_id:
             return
 
@@ -98,22 +134,44 @@ class SubscriptionSyncService:
 
             await db_execute(
                 """
-                INSERT INTO stripe_webhook_events (
-                    event_id, event_type, user_id, customer_id,
-                    subscription_id, sync_result, processed_at, created_at
-                ) VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
-                ON CONFLICT (event_id) DO NOTHING
+                UPDATE stripe_webhook_events
+                SET user_id = $2,
+                    customer_id = $3,
+                    subscription_id = $4,
+                    sync_result = $5,
+                    processed_at = NOW()
+                WHERE event_id = $1
                 """,
                 event_id,
-                event_type,
                 user_id,
                 customer_id,
                 subscription_id,
                 json.dumps(sync_result),
             )
         except Exception as e:
-            # Non-fatal: idempotency is best-effort, don't fail the webhook
+            # Non-fatal: the claim row already makes the event a duplicate.
             logger.warning(f"Failed to record webhook event {event_id}: {e}")
+
+    async def _retrieve_live_subscription(self, subscription_id: str) -> LiveSubscription:
+        """The subscription as Stripe holds it now; raises SubscriptionStateUnavailable."""
+        from src.payments.stripe_service import stripe_service
+
+        try:
+            return await stripe_service.retrieve_subscription(subscription_id)
+        except Exception as e:
+            raise SubscriptionStateUnavailable(subscription_id) from e
+
+    async def _with_live_state(self, webhook_result: dict) -> dict:
+        """The webhook result with status, tier and cancellation taken from Stripe now."""
+        from src.payments.stripe_service import stripe_service
+
+        live = await self._retrieve_live_subscription(webhook_result["subscription_id"])
+        return {
+            **webhook_result,
+            "status": live.status,
+            "tier": stripe_service.get_tier_for_price_id(live.price_id or "").value,
+            "cancel_at_period_end": live.cancel_at_period_end,
+        }
 
     async def sync_webhook_event(self, webhook_result: dict) -> dict:
         """
@@ -124,13 +182,17 @@ class SubscriptionSyncService:
 
         Returns:
             Dict with sync status and details.
+
+        Raises:
+            SubscriptionStateUnavailable: Stripe could not be asked for the
+                subscription's live state. Nothing was written and the event is
+                not recorded, so the caller should fail the webhook and let
+                Stripe retry it.
         """
         event_type = webhook_result.get("event_type")
         event_id = webhook_result.get("event_id")
-        user_id = webhook_result.get("user_id")
 
-        # Idempotency check: skip if we already processed this event
-        if event_id and await self._is_event_already_processed(event_id):
+        if not await self._claim_event(event_id, event_type):
             logger.info(
                 f"Skipping duplicate webhook event {event_id} ({event_type})"
             )
@@ -140,6 +202,26 @@ class SubscriptionSyncService:
                 "event_type": event_type,
                 "event_id": event_id,
             }
+
+        try:
+            sync_result, user_id = await self._process_event(webhook_result)
+        except BaseException:
+            await self._release_event(event_id)
+            raise
+
+        await self._record_processed_event(
+            event_id,
+            user_id,
+            webhook_result.get("customer_id"),
+            webhook_result.get("subscription_id"),
+            sync_result,
+        )
+        return sync_result
+
+    async def _process_event(self, webhook_result: dict) -> tuple[dict, Optional[str]]:
+        """Apply one claimed event; returns the sync result and the user it was for."""
+        event_type = webhook_result.get("event_type")
+        user_id = webhook_result.get("user_id")
 
         if not user_id:
             # Try to look up user_id from customer_id if not in metadata
@@ -152,19 +234,22 @@ class SubscriptionSyncService:
                     f"Cannot sync webhook {event_type}: no user_id found "
                     f"(customer_id: {webhook_result.get('customer_id')})"
                 )
-                result = {
+                # Recorded like any other event so it is not retried indefinitely.
+                return {
                     "synced": False,
                     "reason": "no_user_id",
                     "event_type": event_type,
-                }
-                # Still record the event so we don't retry it indefinitely
-                await self._record_processed_event(
-                    event_id, event_type, None,
-                    webhook_result.get("customer_id"),
-                    webhook_result.get("subscription_id"),
-                    result,
-                )
-                return result
+                }, None
+
+        if event_type in LIVE_STATE_EVENTS:
+            if not webhook_result.get("subscription_id"):
+                return {
+                    "synced": False,
+                    "reason": "no_subscription_id",
+                    "event_type": event_type,
+                }, user_id
+            # Out-of-order delivery: apply what Stripe holds now, not the payload.
+            webhook_result = await self._with_live_state(webhook_result)
 
         # Route to appropriate handler
         if event_type == WebhookEventType.CHECKOUT_COMPLETED.value:
@@ -193,15 +278,7 @@ class SubscriptionSyncService:
                 "event_type": event_type,
             }
 
-        # Record the event for idempotency and auditing
-        await self._record_processed_event(
-            event_id, event_type, user_id,
-            webhook_result.get("customer_id"),
-            webhook_result.get("subscription_id"),
-            sync_result,
-        )
-
-        return sync_result
+        return sync_result, user_id
 
     async def reconcile_subscriptions(
         self,
@@ -473,66 +550,45 @@ class SubscriptionSyncService:
 
         return None
 
-    async def _resolve_tier_from_subscription(self, subscription_id: str) -> Optional[str]:
-        """
-        Resolve the subscription tier by fetching the subscription from Stripe.
-
-        Used when checkout.session.completed fires before subscription.created
-        and we need to determine the tier from the subscription's price ID.
-        """
-        try:
-            import stripe
-            from src.payments.stripe_service import stripe_object_to_dict, stripe_service
-
-            if not stripe.api_key:
-                return None
-
-            import asyncio
-            subscription = stripe_object_to_dict(
-                await asyncio.to_thread(stripe.Subscription.retrieve, subscription_id)
-            )
-            if subscription and (subscription.get("items") or {}).get("data"):
-                price_id = subscription["items"]["data"][0]["price"]["id"]
-                tier = stripe_service.get_tier_for_price_id(price_id)
-                return tier.value
-        except Exception as e:
-            logger.warning(f"Could not resolve tier from subscription {subscription_id}: {e}")
-
-        return None
-
     async def _handle_checkout_completed(self, user_id: str, webhook_result: dict) -> dict:
         """
         Handle checkout.session.completed event.
 
         This fires when a user completes the Stripe checkout flow. We must:
         1. Store the customer mapping for future lookups.
-        2. Resolve and activate the subscription tier. This is critical because
-           checkout.session.completed may arrive before subscription.created,
-           and we cannot leave the user on the free tier after they have paid.
+        2. Activate the paid tier, since checkout.session.completed may arrive
+           before subscription.created -- but only when Stripe says the
+           subscription is active or trialing. A completed checkout whose first
+           payment has not gone through (incomplete) must not grant the tier.
+
+        The subscription is retrieved before anything is written; if that fails
+        SubscriptionStateUnavailable propagates and Stripe retries the event.
         """
+        from src.payments.stripe_service import stripe_service
+
         customer_id = webhook_result.get("customer_id")
         subscription_id = webhook_result.get("subscription_id")
+
+        live = None
+        if subscription_id:
+            live = await self._retrieve_live_subscription(subscription_id)
 
         # Store customer mapping for future lookups
         if customer_id and self._use_db:
             await self._store_customer_mapping(user_id, customer_id)
 
-        # Resolve the tier from the subscription and activate it.
-        # This ensures the user gets upgraded even if subscription.created
-        # arrives later or is lost.
         tier_value = None
-        if subscription_id:
-            tier_value = await self._resolve_tier_from_subscription(subscription_id)
+        if live is not None and live.status in PAID_STATUSES:
+            tier_value = stripe_service.get_tier_for_price_id(live.price_id or "").value
 
-        if tier_value and tier_value != "free":
+        if live is not None and tier_value and tier_value != "free":
             new_tier = _map_payments_tier_to_usage_tier(tier_value)
             quota_service = get_quota_service()
             await quota_service.set_user_tier(user_id, new_tier)
 
-            # Also store/update subscription mapping
-            if subscription_id and self._use_db:
+            if self._use_db:
                 await self._store_subscription_mapping(
-                    user_id, subscription_id, customer_id, new_tier.value
+                    user_id, live.id, customer_id, new_tier.value, live.status
                 )
 
             logger.info(
@@ -551,7 +607,8 @@ class SubscriptionSyncService:
 
         logger.info(
             f"Checkout completed for user {user_id[:8]}... "
-            f"(customer: {customer_id}, subscription: {subscription_id})"
+            f"(customer: {customer_id}, subscription: {subscription_id}, "
+            f"status: {live.status if live else None})"
         )
 
         return {
@@ -568,25 +625,31 @@ class SubscriptionSyncService:
         Set the user's tier based on the new subscription. A subscription is
         created "incomplete" when its first payment has not gone through yet;
         that must not grant the paid tier (subscription.updated grants it once
-        the payment succeeds). A payload without a status keeps the old
+        the payment succeeds). past_due leaves the current tier alone, as
+        subscription.updated does, so the outcome does not depend on which of
+        the two events arrives last. A payload without a status keeps the old
         behaviour of trusting the price.
         """
         tier_value = webhook_result.get("tier", "free")
         status = webhook_result.get("status")
-        if status is not None and status not in PAID_STATUSES:
-            tier_value = UsageTier.FREE.value
-        new_tier = _map_payments_tier_to_usage_tier(tier_value)
-
-        # Update user tier in quota service (which handles Supabase)
         quota_service = get_quota_service()
-        await quota_service.set_user_tier(user_id, new_tier)
+
+        if status == "past_due":
+            new_tier = _map_payments_tier_to_usage_tier(tier_value)
+            action = "grace_period_started"
+        else:
+            if status is not None and status not in PAID_STATUSES:
+                tier_value = UsageTier.FREE.value
+            new_tier = _map_payments_tier_to_usage_tier(tier_value)
+            await quota_service.set_user_tier(user_id, new_tier)
+            action = "tier_activated"
 
         # Store subscription mapping
         subscription_id = webhook_result.get("subscription_id")
         customer_id = webhook_result.get("customer_id")
         if subscription_id and self._use_db:
             await self._store_subscription_mapping(
-                user_id, subscription_id, customer_id, new_tier.value
+                user_id, subscription_id, customer_id, new_tier.value, status or "active"
             )
 
         logger.info(
@@ -598,7 +661,7 @@ class SubscriptionSyncService:
             "event_type": "customer.subscription.created",
             "user_id": user_id,
             "tier": new_tier.value,
-            "action": "tier_activated",
+            "action": action,
         }
 
     async def _handle_subscription_updated(self, user_id: str, webhook_result: dict) -> dict:
@@ -681,7 +744,13 @@ class SubscriptionSyncService:
 
         Downgrade user to free tier. This is the definitive signal that the
         subscription has ended (after all retry attempts or immediate cancellation).
+        The sync passes the subscription's live status; if Stripe says it is
+        still paying or in its grace period, that state is applied instead.
         """
+        status = webhook_result.get("status")
+        if status in PAID_STATUSES or status == "past_due":
+            return await self._handle_subscription_updated(user_id, webhook_result)
+
         quota_service = get_quota_service()
         await quota_service.set_user_tier(user_id, UsageTier.FREE)
 
@@ -799,6 +868,7 @@ class SubscriptionSyncService:
         subscription_id: str,
         customer_id: Optional[str],
         tier: str,
+        status: str = "active",
     ) -> None:
         """Store subscription details for tracking."""
         if not self._use_db:
@@ -816,7 +886,7 @@ class SubscriptionSyncService:
                     payment_status,
                     created_at,
                     updated_at
-                ) VALUES ($1, $2, $3, $4, 'active', 'current', NOW(), NOW())
+                ) VALUES ($1, $2, $3, $4, $5, 'current', NOW(), NOW())
                 ON CONFLICT (subscription_id) DO UPDATE SET
                     user_id = EXCLUDED.user_id,
                     customer_id = EXCLUDED.customer_id,
@@ -829,6 +899,7 @@ class SubscriptionSyncService:
                 user_id,
                 customer_id,
                 tier,
+                status,
             )
         except Exception as e:
             logger.error(f"Failed to store subscription mapping: {e}")

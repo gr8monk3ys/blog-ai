@@ -27,6 +27,7 @@ except Exception:  # pragma: no cover
 
 from src.types.payments import (
     PRICING_TIERS,
+    LiveSubscription,
     SubscriptionInterval,
     SubscriptionStatus,
     SubscriptionTier,
@@ -415,6 +416,19 @@ class StripeService:
         except StripeError as e:
             logger.error(f"Error getting subscription status: {e}")
             raise
+
+    async def retrieve_subscription(self, subscription_id: str) -> LiveSubscription:
+        """
+        The subscription's current state from Stripe.
+
+        Raises on any Stripe or validation error: callers must not fall back to
+        a webhook payload, which may be older than what Stripe holds now.
+        """
+        self._ensure_configured()
+        subscription = await asyncio.to_thread(
+            stripe.Subscription.retrieve, subscription_id
+        )
+        return LiveSubscription.from_stripe(stripe_object_to_dict(subscription))
 
     async def get_customer_id_for_user(self, user_id: str) -> Optional[str]:
         """

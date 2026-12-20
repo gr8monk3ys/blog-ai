@@ -21,7 +21,10 @@ import stripe
 from src.config import get_settings
 from src.payments import stripe_service
 from src.payments.stripe_service import card_only_checkout_params
-from src.payments.subscription_sync import sync_webhook_event
+from src.payments.subscription_sync import (
+    SubscriptionStateUnavailable,
+    sync_webhook_event,
+)
 from src.types.payments import (
     CheckoutSessionRequest,
     CheckoutSessionResponse,
@@ -258,6 +261,7 @@ async def create_org_checkout_session(
     response_model=WebhookResponse,
     responses={
         400: {"description": "Invalid webhook signature or payload"},
+        503: {"description": "Subscription state unavailable; Stripe retries"},
     },
 )
 async def stripe_webhook(
@@ -315,6 +319,13 @@ async def stripe_webhook(
             message=f"Processed {result.get('event_type')}",
         )
 
+    except SubscriptionStateUnavailable as e:
+        # Nothing was written; a non-2xx makes Stripe deliver the event again.
+        logger.error(f"Webhook deferred, {e}: {e.__cause__}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error": "Subscription state unavailable, retry", "success": False},
+        )
     except ValueError as e:
         logger.error(f"Webhook validation error: {e}")
         raise HTTPException(

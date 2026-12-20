@@ -19,8 +19,40 @@ from .stripe_mock import install_mock_stripe, mock_stripe
 
 install_mock_stripe()
 
-from src.types.payments import WebhookEventType
+import importlib
+from contextlib import contextmanager
+
+from src.types.payments import LiveSubscription, WebhookEventType
+from src.types.payments import SubscriptionTier as PlanTier
 from src.types.usage import SubscriptionTier
+
+
+def stub_live(service, status, price_id=None, subscription_id="sub_test123", cancel=False):
+    """Make Stripe report this live state for any subscription the service retrieves."""
+    service._retrieve_live_subscription = AsyncMock(
+        return_value=LiveSubscription(
+            id=subscription_id,
+            status=status,
+            price_id=price_id,
+            cancel_at_period_end=cancel,
+        )
+    )
+    return service._retrieve_live_subscription
+
+
+@contextmanager
+def tier_by_price():
+    """Map price ids like "price_pro" to their tier, as configured price ids would."""
+    stripe_service = importlib.import_module("src.payments.stripe_service").stripe_service
+
+    def tier(price_id):
+        try:
+            return PlanTier(price_id.removeprefix("price_"))
+        except ValueError:
+            return PlanTier.FREE
+
+    with patch.object(stripe_service, "get_tier_for_price_id", tier):
+        yield
 
 
 def get_sync_module():
@@ -115,6 +147,9 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
         service = self.sync_module.SubscriptionSyncService()
         service._use_db = True
         service._store_customer_mapping = AsyncMock()
+        service._claim_event = AsyncMock(return_value=True)
+        # Stripe says the first payment has not gone through yet.
+        stub_live(service, "incomplete", "price_pro")
 
         webhook_result = {
             "event_type": WebhookEventType.CHECKOUT_COMPLETED.value,
@@ -123,12 +158,14 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
             "subscription_id": "sub_test123",
         }
 
-        result = await service.sync_webhook_event(webhook_result)
+        with tier_by_price():
+            result = await service.sync_webhook_event(webhook_result)
 
         self.assertTrue(result["synced"])
         self.assertEqual(result["event_type"], "checkout.session.completed")
         self.assertEqual(result["action"], "customer_mapping_stored")
         service._store_customer_mapping.assert_called_once_with("user-123", "cus_test123")
+        mock_get_quota.return_value.set_user_tier.assert_not_called()
 
     @patch("src.payments.subscription_sync.get_quota_service")
     async def test_route_subscription_created(self, mock_get_quota):
@@ -138,6 +175,7 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
 
         service = self.sync_module.SubscriptionSyncService()
         service._store_subscription_mapping = AsyncMock()
+        stub_live(service, "active", "price_pro")
 
         webhook_result = {
             "event_type": WebhookEventType.SUBSCRIPTION_CREATED.value,
@@ -147,7 +185,8 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
             "tier": "pro",
         }
 
-        result = await service.sync_webhook_event(webhook_result)
+        with tier_by_price():
+            result = await service.sync_webhook_event(webhook_result)
 
         self.assertTrue(result["synced"])
         self.assertEqual(result["event_type"], "customer.subscription.created")
@@ -164,16 +203,19 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
         mock_get_quota.return_value = mock_quota_service
 
         service = self.sync_module.SubscriptionSyncService()
+        stub_live(service, "active", "price_business")
 
         webhook_result = {
             "event_type": WebhookEventType.SUBSCRIPTION_UPDATED.value,
             "user_id": "user-123",
+            "subscription_id": "sub_test123",
             "tier": "business",
             "status": "active",
             "cancel_at_period_end": False,
         }
 
-        result = await service.sync_webhook_event(webhook_result)
+        with tier_by_price():
+            result = await service.sync_webhook_event(webhook_result)
 
         self.assertTrue(result["synced"])
         self.assertEqual(result["event_type"], "customer.subscription.updated")
@@ -189,6 +231,8 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
         service = self.sync_module.SubscriptionSyncService()
         service._use_db = True
         service._mark_subscription_cancelled = AsyncMock()
+        service._claim_event = AsyncMock(return_value=True)
+        stub_live(service, "canceled", "price_pro")
 
         webhook_result = {
             "event_type": WebhookEventType.SUBSCRIPTION_DELETED.value,
@@ -196,7 +240,8 @@ class TestSyncWebhookEventRouting(unittest.IsolatedAsyncioTestCase):
             "subscription_id": "sub_test123",
         }
 
-        result = await service.sync_webhook_event(webhook_result)
+        with tier_by_price():
+            result = await service.sync_webhook_event(webhook_result)
 
         self.assertTrue(result["synced"])
         self.assertEqual(result["event_type"], "customer.subscription.deleted")
@@ -353,6 +398,7 @@ class TestCheckoutCompletedHandler(unittest.IsolatedAsyncioTestCase):
         service = self.sync_module.SubscriptionSyncService()
         service._use_db = True
         service._store_customer_mapping = AsyncMock()
+        stub_live(service, "incomplete")
 
         webhook_result = {
             "customer_id": "cus_test123",
@@ -370,6 +416,7 @@ class TestCheckoutCompletedHandler(unittest.IsolatedAsyncioTestCase):
         service = self.sync_module.SubscriptionSyncService()
         service._use_db = True
         service._store_customer_mapping = AsyncMock()
+        stub_live(service, "incomplete")
 
         webhook_result = {
             "subscription_id": "sub_test123",
@@ -385,6 +432,7 @@ class TestCheckoutCompletedHandler(unittest.IsolatedAsyncioTestCase):
         service = self.sync_module.SubscriptionSyncService()
         service._use_db = False
         service._store_customer_mapping = AsyncMock()
+        stub_live(service, "incomplete")
 
         webhook_result = {
             "customer_id": "cus_test123",
@@ -465,7 +513,7 @@ class TestSubscriptionCreatedHandler(unittest.IsolatedAsyncioTestCase):
         await service._handle_subscription_created("user-123", webhook_result)
 
         service._store_subscription_mapping.assert_called_once_with(
-            "user-123", "sub_test123", "cus_test123", "pro"
+            "user-123", "sub_test123", "cus_test123", "pro", "active"
         )
 
 
@@ -853,6 +901,252 @@ class TestDatabaseUnavailable(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Failed to record payment failure", mock_logger.error.call_args[0][0])
 
 
+class TestLiveSubscriptionState(unittest.IsolatedAsyncioTestCase):
+    """Subscription events and checkout apply what Stripe holds now, not the payload."""
+
+    def setUp(self):
+        self.sync_module = get_sync_module()
+        self.quota = AsyncMock()
+        patcher = patch(
+            "src.payments.subscription_sync.get_quota_service", return_value=self.quota
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _service(self):
+        service = self.sync_module.SubscriptionSyncService()
+        service._use_db = False
+        return service
+
+    async def test_late_active_update_does_not_regrant_a_cancelled_plan(self):
+        service = self._service()
+        stub_live(service, "canceled", "price_pro")
+
+        with tier_by_price():
+            result = await service.sync_webhook_event({
+                "event_type": WebhookEventType.SUBSCRIPTION_UPDATED.value,
+                "event_id": "evt_old",
+                "user_id": "user-123",
+                "subscription_id": "sub_test123",
+                "status": "active",
+                "tier": "pro",
+            })
+
+        self.quota.set_user_tier.assert_called_once_with("user-123", SubscriptionTier.FREE)
+        self.assertEqual(result["status"], "canceled")
+
+    async def test_late_delete_of_a_live_subscription_keeps_the_plan(self):
+        service = self._service()
+        stub_live(service, "active", "price_starter")
+
+        with tier_by_price():
+            result = await service.sync_webhook_event({
+                "event_type": WebhookEventType.SUBSCRIPTION_DELETED.value,
+                "user_id": "user-123",
+                "subscription_id": "sub_test123",
+            })
+
+        self.quota.set_user_tier.assert_called_once_with(
+            "user-123", SubscriptionTier.STARTER
+        )
+        self.assertEqual(result["action"], "tier_updated")
+
+    async def test_created_while_past_due_leaves_the_tier_alone(self):
+        service = self._service()
+        stub_live(service, "past_due", "price_pro")
+
+        with tier_by_price():
+            result = await service.sync_webhook_event({
+                "event_type": WebhookEventType.SUBSCRIPTION_CREATED.value,
+                "user_id": "user-123",
+                "subscription_id": "sub_test123",
+            })
+
+        self.quota.set_user_tier.assert_not_called()
+        self.assertEqual(result["action"], "grace_period_started")
+
+    async def test_subscription_event_without_an_id_writes_nothing(self):
+        service = self._service()
+        retrieve = stub_live(service, "active", "price_pro")
+
+        result = await service.sync_webhook_event({
+            "event_type": WebhookEventType.SUBSCRIPTION_UPDATED.value,
+            "user_id": "user-123",
+        })
+
+        self.assertEqual(result, {
+            "synced": False,
+            "reason": "no_subscription_id",
+            "event_type": WebhookEventType.SUBSCRIPTION_UPDATED.value,
+        })
+        retrieve.assert_not_called()
+        self.quota.set_user_tier.assert_not_called()
+
+    async def test_failed_retrieve_writes_nothing_and_releases_the_claim(self):
+        for event_type in (
+            WebhookEventType.SUBSCRIPTION_CREATED.value,
+            WebhookEventType.SUBSCRIPTION_UPDATED.value,
+            WebhookEventType.SUBSCRIPTION_DELETED.value,
+            WebhookEventType.CHECKOUT_COMPLETED.value,
+        ):
+            with self.subTest(event_type=event_type):
+                service = self._service()
+                service._use_db = True
+                service._claim_event = AsyncMock(return_value=True)
+                service._release_event = AsyncMock()
+                service._record_processed_event = AsyncMock()
+                service._store_customer_mapping = AsyncMock()
+                service._store_subscription_mapping = AsyncMock()
+                service._update_subscription_record = AsyncMock()
+                service._mark_subscription_cancelled = AsyncMock()
+                stripe_service = importlib.import_module(
+                    "src.payments.stripe_service"
+                ).stripe_service
+
+                with patch.object(
+                    stripe_service,
+                    "retrieve_subscription",
+                    AsyncMock(side_effect=mock_stripe.error.StripeError("down")),
+                ), self.assertRaises(self.sync_module.SubscriptionStateUnavailable):
+                    await service.sync_webhook_event({
+                        "event_type": event_type,
+                        "event_id": "evt_1",
+                        "user_id": "user-123",
+                        "customer_id": "cus_1",
+                        "subscription_id": "sub_test123",
+                    })
+
+                service._release_event.assert_awaited_once_with("evt_1")
+                service._record_processed_event.assert_not_called()
+                for write in (
+                    self.quota.set_user_tier,
+                    service._store_customer_mapping,
+                    service._store_subscription_mapping,
+                    service._update_subscription_record,
+                    service._mark_subscription_cancelled,
+                ):
+                    write.assert_not_called()
+
+    async def test_checkout_grants_the_plan_only_while_paying(self):
+        cases = {
+            "active": SubscriptionTier.PRO,
+            "trialing": SubscriptionTier.PRO,
+            "incomplete": None,
+            "past_due": None,
+            "canceled": None,
+            "unpaid": None,
+        }
+        for status, granted in cases.items():
+            with self.subTest(status=status):
+                self.quota.reset_mock()
+                service = self._service()
+                service._use_db = True
+                service._store_customer_mapping = AsyncMock()
+                service._store_subscription_mapping = AsyncMock()
+                stub_live(service, status, "price_pro")
+
+                with tier_by_price():
+                    result = await service._handle_checkout_completed(
+                        "user-123",
+                        {"customer_id": "cus_1", "subscription_id": "sub_test123"},
+                    )
+
+                if granted:
+                    self.quota.set_user_tier.assert_called_once_with("user-123", granted)
+                    service._store_subscription_mapping.assert_called_once_with(
+                        "user-123", "sub_test123", "cus_1", "pro", status
+                    )
+                    self.assertEqual(result["action"], "tier_activated_from_checkout")
+                else:
+                    self.quota.set_user_tier.assert_not_called()
+                    service._store_subscription_mapping.assert_not_called()
+                    self.assertEqual(result["action"], "customer_mapping_stored")
+                service._store_customer_mapping.assert_called_once_with("user-123", "cus_1")
+
+
+class TestEventClaim(unittest.IsolatedAsyncioTestCase):
+    """The duplicate check is the insert itself, under the unique event_id."""
+
+    def setUp(self):
+        self.sync_module = get_sync_module()
+
+    def _service(self):
+        service = self.sync_module.SubscriptionSyncService()
+        service._use_db = True
+        return service
+
+    async def test_claim_inserts_and_reports_whether_it_won(self):
+        service = self._service()
+        for row, won in (({"event_id": "evt_1"}, True), (None, False)):
+            fetchrow = AsyncMock(return_value=row)
+            with patch("src.payments.subscription_sync.db_fetchrow", fetchrow):
+                self.assertIs(await service._claim_event("evt_1", "invoice.paid"), won)
+            query, *args = fetchrow.await_args.args
+            self.assertIn("INSERT INTO stripe_webhook_events", query)
+            self.assertIn("ON CONFLICT (event_id) DO NOTHING", query)
+            self.assertIn("RETURNING", query)
+            self.assertEqual(args, ["evt_1", "invoice.paid"])
+
+    async def test_claim_error_fails_the_webhook_instead_of_processing(self):
+        service = self._service()
+        service._handle_invoice_paid = AsyncMock()
+        with patch(
+            "src.payments.subscription_sync.db_fetchrow",
+            AsyncMock(side_effect=ConnectionError("db down")),
+        ), self.assertRaises(ConnectionError):
+            await service.sync_webhook_event({
+                "event_type": WebhookEventType.INVOICE_PAID.value,
+                "event_id": "evt_1",
+                "user_id": "user-123",
+            })
+        service._handle_invoice_paid.assert_not_called()
+
+    async def test_lost_claim_is_a_duplicate(self):
+        service = self._service()
+        service._handle_invoice_paid = AsyncMock()
+        with patch("src.payments.subscription_sync.db_fetchrow", AsyncMock(return_value=None)):
+            result = await service.sync_webhook_event({
+                "event_type": WebhookEventType.INVOICE_PAID.value,
+                "event_id": "evt_1",
+                "user_id": "user-123",
+            })
+        self.assertEqual(result["reason"], "duplicate_event")
+        service._handle_invoice_paid.assert_not_called()
+
+    async def test_release_deletes_the_claim_and_survives_a_db_error(self):
+        service = self._service()
+        execute = AsyncMock()
+        with patch("src.payments.subscription_sync.db_execute", execute):
+            await service._release_event("evt_1")
+        self.assertEqual(
+            execute.await_args.args,
+            ("DELETE FROM stripe_webhook_events WHERE event_id = $1", "evt_1"),
+        )
+        with patch(
+            "src.payments.subscription_sync.db_execute",
+            AsyncMock(side_effect=ConnectionError("db down")),
+        ):
+            await service._release_event("evt_1")  # logged, not raised
+
+    async def test_processed_event_fills_in_the_claimed_row(self):
+        service = self._service()
+        execute = AsyncMock()
+        with patch("src.payments.subscription_sync.db_execute", execute):
+            await service._record_processed_event(
+                "evt_1", "user-123", "cus_1", "sub_1", {"synced": True}
+            )
+        query, *args = execute.await_args.args
+        self.assertIn("UPDATE stripe_webhook_events", query)
+        self.assertEqual(args, ["evt_1", "user-123", "cus_1", "sub_1", '{"synced": true}'])
+
+    async def test_without_a_database_every_delivery_is_processed(self):
+        service = self._service()
+        service._use_db = False
+        self.assertTrue(await service._claim_event("evt_1", "invoice.paid"))
+        await service._release_event("evt_1")
+        await service._record_processed_event("evt_1", None, None, None, {})
+
+
 class TestSingletonAndConvenienceFunctions(unittest.IsolatedAsyncioTestCase):
     """Tests for singleton pattern and convenience functions."""
 
@@ -876,9 +1170,14 @@ class TestSingletonAndConvenienceFunctions(unittest.IsolatedAsyncioTestCase):
         webhook_result = {
             "event_type": WebhookEventType.SUBSCRIPTION_DELETED.value,
             "user_id": "user-123",
+            "subscription_id": "sub_test123",
         }
 
-        result = await self.sync_module.sync_webhook_event(webhook_result)
+        service = self.sync_module.get_sync_service()
+        service._use_db = False
+        stub_live(service, "canceled")
+        with tier_by_price():
+            result = await self.sync_module.sync_webhook_event(webhook_result)
 
         self.assertTrue(result["synced"])
         self.assertEqual(result["event_type"], "customer.subscription.deleted")

@@ -155,6 +155,13 @@ class TestPaymentCheckoutRoute(unittest.TestCase):
         self.assertIn("error occurred", detail_text(response))
 
 
+def _payments_route():
+    """The route module as the app imported it (other tests reload Stripe modules)."""
+    import importlib
+
+    return importlib.import_module("app.routes.payments")
+
+
 class TestPaymentWebhookRoute(unittest.TestCase):
     """Tests for POST /api/payments/webhook."""
 
@@ -234,6 +241,31 @@ class TestPaymentWebhookRoute(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 500)
         self.assertIn("failed to process webhook", detail_text(response))
+
+    @patch("app.routes.payments.stripe_service.handle_webhook")
+    def test_webhook_unavailable_subscription_state_is_503_for_retry(self, mock_handle):
+        # The class the route catches: sync tests re-import the sync module.
+        SubscriptionStateUnavailable = _payments_route().SubscriptionStateUnavailable
+
+        mock_handle.return_value = {
+            "event_type": "customer.subscription.updated",
+            "event_id": "evt_4",
+        }
+        with patch(
+            "app.routes.payments.sync_webhook_event",
+            new_callable=AsyncMock,
+            side_effect=SubscriptionStateUnavailable("sub_1"),
+        ):
+            response = self.client.post(
+                "/api/payments/webhook",
+                content=b'{"id":"evt_4"}',
+                headers={
+                    "Stripe-Signature": "t=1,v1=sig",
+                    "Content-Type": "application/json",
+                },
+            )
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("retry", detail_text(response))
 
 
 class TestPaymentPortalRoute(unittest.TestCase):
