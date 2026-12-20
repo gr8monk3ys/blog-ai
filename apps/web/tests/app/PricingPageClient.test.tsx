@@ -135,3 +135,13 @@ describe('PricingPage comparison table', () => {
     expect(screen.getByRole('rowheader', { name: 'Research mode' })).toBeInTheDocument()
   })
 })
+
+describe('PricingPage final call to action', () => {
+  it('sends "Start Creating for Free" to sign-up, not back to the home page', () => {
+    renderPricing()
+    expect(screen.getByRole('link', { name: 'Start Creating for Free' })).toHaveAttribute(
+      'href',
+      '/sign-up'
+    )
+  })
+})

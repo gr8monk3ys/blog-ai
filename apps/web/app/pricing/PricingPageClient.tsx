@@ -520,7 +520,7 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
             <p className="mt-4 text-lg leading-relaxed text-muted-foreground text-pretty">
               Start with our free plan and upgrade when you need more.
             </p>
-            <Link href="/" className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
+            <Link href="/sign-up" className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
               Start Creating for Free
             </Link>
           </div>
