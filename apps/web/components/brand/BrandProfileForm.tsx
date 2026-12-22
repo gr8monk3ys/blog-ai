@@ -10,11 +10,8 @@ import {
   TONE_KEYWORDS,
   INDUSTRIES,
 } from '../../types/brand'
-import {
-  SparklesIcon,
-  XMarkIcon,
-  PlusIcon,
-} from '@heroicons/react/24/outline'
+import { XMarkIcon } from '@heroicons/react/24/outline'
+import { cn } from '../../lib/cn'
 
 interface BrandProfileFormProps {
   profile?: BrandProfile | null
@@ -34,6 +31,88 @@ export interface BrandProfileFormData {
   avoidWords: string[]
   brandValues: string[]
   contentThemes: string[]
+}
+
+const LABEL = 'mb-1 block font-semibold'
+const FIELD = 'input-field w-full rounded-xs px-3 text-base'
+
+/** A list of words, added one at a time with Enter or the button. */
+function WordList({
+  id,
+  label,
+  itemName,
+  placeholder,
+  words,
+  onChange,
+  struck = false,
+}: {
+  id: string
+  label: string
+  /** What one entry is, for the remove button: "preferred word". */
+  itemName: string
+  placeholder: string
+  words: string[]
+  onChange: (words: string[]) => void
+  /** Words to leave out are struck through in red pencil. */
+  struck?: boolean
+}): React.ReactElement {
+  const [draft, setDraft] = useState('')
+  const add = (): void => {
+    const word = draft.trim()
+    if (!word) return
+    if (!words.includes(word)) onChange([...words, word])
+    setDraft('')
+  }
+
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <div className="flex gap-2">
+        <input
+          id={id}
+          name={id}
+          type="text"
+          autoComplete="off"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            add()
+          }}
+          placeholder={placeholder}
+          className={cn(FIELD, 'h-11 min-w-0 flex-1')}
+        />
+        <button
+          type="button"
+          onClick={add}
+          aria-label={`Add ${itemName}`}
+          className="cta-secondary h-11 rounded-xs px-4"
+        >
+          Add
+        </button>
+      </div>
+      {words.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-x-4">
+          {words.map((word) => (
+            <li key={word} className="inline-flex items-center">
+              {struck ? <del className="proof-del">{word}</del> : word}
+              <button
+                type="button"
+                onClick={() => onChange(words.filter((w) => w !== word))}
+                aria-label={`Remove ${itemName} ${word}`}
+                className="inline-flex size-9 items-center justify-center text-muted-foreground hover:text-destructive"
+              >
+                <XMarkIcon aria-hidden="true" className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 function useBrandProfileFormView({
@@ -72,37 +151,12 @@ function useBrandProfileFormView({
   )
   const [error, setError] = useState<string | null>(null)
 
-  // Input states for array fields
-  const [preferredWordInput, setPreferredWordInput] = useState('')
-  const [avoidWordInput, setAvoidWordInput] = useState('')
-  const [brandValueInput, setBrandValueInput] = useState('')
-  const [contentThemeInput, setContentThemeInput] = useState('')
-
   const handleToneToggle = (keyword: ToneKeyword) => {
     setToneKeywords((prev) =>
       prev.includes(keyword)
         ? prev.filter((k) => k !== keyword)
         : [...prev, keyword]
     )
-  }
-
-  const addToArray = (
-    value: string,
-    setter: React.Dispatch<React.SetStateAction<string[]>>,
-    inputSetter: React.Dispatch<React.SetStateAction<string>>
-  ) => {
-    const trimmed = value.trim()
-    if (trimmed) {
-      setter((prev) => (prev.includes(trimmed) ? prev : [...prev, trimmed]))
-      inputSetter('')
-    }
-  }
-
-  const removeFromArray = (
-    value: string,
-    setter: React.Dispatch<React.SetStateAction<string[]>>
-  ) => {
-    setter((prev) => prev.filter((v) => v !== value))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -138,390 +192,181 @@ function useBrandProfileFormView({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit}>
       {error && (
-        <div className="p-4 rounded-lg bg-red-50 dark:bg-red-900/20 text-sm text-red-600 dark:text-red-400 border border-red-100 dark:border-red-800" role="alert">
+        <p
+          role="alert"
+          className="mb-6 border-l-4 border-destructive bg-destructive-muted p-4 text-destructive"
+        >
           {error}
-        </div>
+        </p>
       )}
 
-      {/* Profile Name */}
-      <div>
-        <label
-          htmlFor="profile-name"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Profile Name *
-        </label>
-        <input
-          name="profile-name"
-          autoComplete="name"
-          type="text"
-          id="profile-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Tech Startup Voice…"
-          className="block w-full rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
-          required
-        />
-      </div>
+      <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <div>
+            <label htmlFor="profile-name" className={LABEL}>
+              Name
+            </label>
+            <input
+              name="profile-name"
+              autoComplete="off"
+              type="text"
+              id="profile-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Newsletter voice"
+              className={cn(FIELD, 'h-11')}
+              required
+            />
+          </div>
 
-      {/* Writing Style */}
-      <div>
-        <label
-          htmlFor="writing-style"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Writing Style
-        </label>
-        <select
-          name="writing-style"
-          id="writing-style"
-          value={writingStyle}
-          onChange={(e) => setWritingStyle(e.target.value as WritingStyle)}
-          className="block w-full rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
-        >
-          {WRITING_STYLES.map((style) => (
-            <option key={style.value} value={style.value}>
-              {style.label} - {style.description}
-            </option>
-          ))}
-        </select>
-      </div>
+          <fieldset>
+            <legend className={LABEL}>How it sounds</legend>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Pick at least one. Three to five work best.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {TONE_KEYWORDS.map((keyword) => {
+                const selected = toneKeywords.includes(keyword.value)
+                return (
+                  <button
+                    key={keyword.value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => handleToneToggle(keyword.value)}
+                    className={cn(
+                      'min-h-11 rounded-xs border px-3 font-medium md:min-h-9',
+                      selected
+                        ? 'border-foreground bg-primary text-primary-foreground'
+                        : 'border-input bg-card hover:border-foreground'
+                    )}
+                  >
+                    {keyword.label}
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
 
-      {/* Tone Keywords */}
-      <fieldset>
-        <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Tone Keywords * (select multiple)
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {TONE_KEYWORDS.map((keyword) => (
-            <button
-              key={keyword.value}
-              type="button"
-              onClick={() => handleToneToggle(keyword.value)}
-              className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition ${
-                toneKeywords.includes(keyword.value)
-                  ? 'bg-amber-700 text-white'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
-              }`}
+          <div>
+            <label htmlFor="writing-style" className={LABEL}>
+              Writing style
+            </label>
+            <select
+              name="writing-style"
+              id="writing-style"
+              value={writingStyle}
+              onChange={(e) => setWritingStyle(e.target.value as WritingStyle)}
+              className={cn(FIELD, 'h-11')}
             >
-              {keyword.label}
-            </button>
-          ))}
+              {WRITING_STYLES.map((style) => (
+                <option key={style.value} value={style.value}>
+                  {style.label}: {style.description}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="example-content" className={LABEL}>
+              A paragraph that sounds like you
+            </label>
+            <textarea
+              name="example-content"
+              autoComplete="off"
+              id="example-content"
+              value={exampleContent}
+              onChange={(e) => setExampleContent(e.target.value)}
+              placeholder="Paste something you’ve already published…"
+              rows={7}
+              className={cn(FIELD, 'py-2.5')}
+            />
+          </div>
         </div>
-      </fieldset>
 
-      {/* Industry */}
-      <div>
-        <label
-          htmlFor="industry"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Industry
-        </label>
-        <select
-          name="industry"
-          id="industry"
-          value={industry || ''}
-          onChange={(e) => setIndustry((e.target.value as Industry) || null)}
-          className="block w-full rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
-        >
-          <option value="">Select an industry…</option>
-          {INDUSTRIES.map((ind) => (
-            <option key={ind.value} value={ind.value}>
-              {ind.label}
-            </option>
-          ))}
-        </select>
-      </div>
+        <div className="space-y-6">
+          <div>
+            <label htmlFor="target-audience" className={LABEL}>
+              Who it’s for
+            </label>
+            <textarea
+              name="target-audience"
+              autoComplete="off"
+              id="target-audience"
+              value={targetAudience}
+              onChange={(e) => setTargetAudience(e.target.value)}
+              placeholder="Café owners who buy beans every week"
+              rows={2}
+              className={cn(FIELD, 'py-2.5')}
+            />
+          </div>
 
-      {/* Target Audience */}
-      <div>
-        <label
-          htmlFor="target-audience"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Target Audience
-        </label>
-        <textarea
-          name="target-audience"
-          autoComplete="off"
-          id="target-audience"
-          value={targetAudience}
-          onChange={(e) => setTargetAudience(e.target.value)}
-          placeholder="Describe your ideal reader or customer…"
-          rows={2}
-          className="block w-full rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
-        />
-      </div>
+          <div>
+            <label htmlFor="industry" className={LABEL}>
+              Industry
+            </label>
+            <select
+              name="industry"
+              id="industry"
+              value={industry || ''}
+              onChange={(e) => setIndustry((e.target.value as Industry) || null)}
+              className={cn(FIELD, 'h-11')}
+            >
+              <option value="">Choose one, or leave blank</option>
+              {INDUSTRIES.map((ind) => (
+                <option key={ind.value} value={ind.value}>
+                  {ind.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* Example Content */}
-      <div>
-        <label
-          htmlFor="example-content"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Example Content
-        </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
-          Paste an example of your ideal brand voice for the AI to learn from.
-        </p>
-        <textarea
-          name="example-content"
-          autoComplete="off"
-          id="example-content"
-          value={exampleContent}
-          onChange={(e) => setExampleContent(e.target.value)}
-          placeholder="Paste a paragraph that exemplifies your brand voice…"
-          rows={4}
-          className="block w-full rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
-        />
-      </div>
-
-      {/* Preferred Words */}
-      <div>
-        <label
-          htmlFor="preferred-words-input"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Preferred Words & Phrases
-        </label>
-        <div className="flex gap-2 mb-2">
-          <input
-            name="preferred-words-input"
-            autoComplete="off"
+          <WordList
             id="preferred-words-input"
-            type="text"
-            value={preferredWordInput}
-            onChange={(e) => setPreferredWordInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                addToArray(preferredWordInput, setPreferredWords, setPreferredWordInput)
-              }
-            }}
-            placeholder="Add a word or phrase…"
-            className="flex-1 rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 text-sm dark:bg-gray-800 dark:text-gray-100"
+            label="Words you like"
+            itemName="preferred word"
+            placeholder="plainspoken"
+            words={preferredWords}
+            onChange={setPreferredWords}
           />
-          <button
-            aria-label="Add preferred word"
-            type="button"
-            onClick={() =>
-              addToArray(preferredWordInput, setPreferredWords, setPreferredWordInput)
-            }
-            className="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
-          >
-            <PlusIcon aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {preferredWords.map((word) => (
-            <span
-              key={word}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-800"
-            >
-              {word}
-              <button
-                aria-label={`Remove preferred word ${word}`}
-                type="button"
-                onClick={() => removeFromArray(word, setPreferredWords)}
-                className="hover:text-emerald-900 dark:hover:text-emerald-100"
-              >
-                <XMarkIcon aria-hidden="true" className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Avoid Words */}
-      <div>
-        <label
-          htmlFor="avoid-words-input"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Words to Avoid
-        </label>
-        <div className="flex gap-2 mb-2">
-          <input
-            name="avoid-words-input"
-            autoComplete="off"
+          <WordList
             id="avoid-words-input"
-            type="text"
-            value={avoidWordInput}
-            onChange={(e) => setAvoidWordInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                addToArray(avoidWordInput, setAvoidWords, setAvoidWordInput)
-              }
-            }}
-            placeholder="Add a word to avoid…"
-            className="flex-1 rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 text-sm dark:bg-gray-800 dark:text-gray-100"
+            label="Words you’d never use"
+            itemName="word to avoid"
+            placeholder="leverage"
+            words={avoidWords}
+            onChange={setAvoidWords}
+            struck
           />
-          <button
-            aria-label="Add word to avoid"
-            type="button"
-            onClick={() =>
-              addToArray(avoidWordInput, setAvoidWords, setAvoidWordInput)
-            }
-            className="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
-          >
-            <PlusIcon aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {avoidWords.map((word) => (
-            <span
-              key={word}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 border border-red-100 dark:border-red-800"
-            >
-              {word}
-              <button
-                aria-label={`Remove word to avoid ${word}`}
-                type="button"
-                onClick={() => removeFromArray(word, setAvoidWords)}
-                className="hover:text-red-900 dark:hover:text-red-100"
-              >
-                <XMarkIcon aria-hidden="true" className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Brand Values */}
-      <div>
-        <label
-          htmlFor="brand-values-input"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Brand Values
-        </label>
-        <div className="flex gap-2 mb-2">
-          <input
-            name="brand-values-input"
-            autoComplete="off"
+          <WordList
             id="brand-values-input"
-            type="text"
-            value={brandValueInput}
-            onChange={(e) => setBrandValueInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                addToArray(brandValueInput, setBrandValues, setBrandValueInput)
-              }
-            }}
-            placeholder="e.g., Innovation, Transparency…"
-            className="flex-1 rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 text-sm dark:bg-gray-800 dark:text-gray-100"
+            label="What the brand stands for"
+            itemName="brand value"
+            placeholder="Fair prices"
+            words={brandValues}
+            onChange={setBrandValues}
           />
-          <button
-            aria-label="Add brand value"
-            type="button"
-            onClick={() =>
-              addToArray(brandValueInput, setBrandValues, setBrandValueInput)
-            }
-            className="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
-          >
-            <PlusIcon aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {brandValues.map((value) => (
-            <span
-              key={value}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-100 dark:border-amber-800"
-            >
-              {value}
-              <button
-                aria-label={`Remove brand value ${value}`}
-                type="button"
-                onClick={() => removeFromArray(value, setBrandValues)}
-                className="hover:text-amber-900 dark:hover:text-amber-100"
-              >
-                <XMarkIcon aria-hidden="true" className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Content Themes */}
-      <div>
-        <label
-          htmlFor="content-themes-input"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
-          Content Themes
-        </label>
-        <div className="flex gap-2 mb-2">
-          <input
-            name="content-themes-input"
-            autoComplete="off"
+          <WordList
             id="content-themes-input"
-            type="text"
-            value={contentThemeInput}
-            onChange={(e) => setContentThemeInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                addToArray(contentThemeInput, setContentThemes, setContentThemeInput)
-              }
-            }}
-            placeholder="e.g., Future of work, Team collaboration…"
-            className="flex-1 rounded-lg border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 text-sm dark:bg-gray-800 dark:text-gray-100"
+            label="Topics you write about"
+            itemName="content theme"
+            placeholder="Home brewing"
+            words={contentThemes}
+            onChange={setContentThemes}
           />
-          <button
-            aria-label="Add content theme"
-            type="button"
-            onClick={() =>
-              addToArray(contentThemeInput, setContentThemes, setContentThemeInput)
-            }
-            className="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
-          >
-            <PlusIcon aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {contentThemes.map((theme) => (
-            <span
-              key={theme}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-100 dark:border-amber-800"
-            >
-              {theme}
-              <button
-                aria-label={`Remove content theme ${theme}`}
-                type="button"
-                onClick={() => removeFromArray(theme, setContentThemes)}
-                className="hover:text-amber-900 dark:hover:text-amber-100"
-              >
-                <XMarkIcon aria-hidden="true" className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+      <div className="mt-8 flex flex-wrap gap-3 border-t border-border pt-6">
+        <button type="submit" disabled={isLoading} className="cta-primary h-12 rounded-xs px-7 text-base">
+          {isLoading ? 'Saving…' : profile ? 'Save changes' : 'Create voice'}
+        </button>
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 transition-colors"
-          >
+          <button type="button" onClick={onCancel} className="cta-secondary h-12 rounded-xs px-7 text-base">
             Cancel
           </button>
         )}
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-amber-700 rounded-lg hover:bg-amber-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <SparklesIcon aria-hidden="true" className="w-4 h-4" />
-          {isLoading ? 'Saving…' : profile ? 'Update Profile' : 'Create Profile'}
-        </button>
       </div>
     </form>
   )

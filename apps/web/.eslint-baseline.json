@@ -1,9 +1,9 @@
 {
-  "@typescript-eslint/consistent-type-assertions": 5,
-  "@typescript-eslint/no-non-null-assertion": 63,
-  "anti-slop/no-restating-comment": 67,
-  "complexity": 32,
-  "max-lines": 5,
-  "max-lines-per-function": 75,
+  "@typescript-eslint/consistent-type-assertions": 4,
+  "@typescript-eslint/no-non-null-assertion": 38,
+  "anti-slop/no-restating-comment": 38,
+  "complexity": 30,
+  "max-lines": 2,
+  "max-lines-per-function": 54,
   "no-restricted-syntax": 41
 }

@@ -1,4 +1,6 @@
-import type { ComponentType, SVGProps } from 'react'
+import Link from 'next/link'
+import AppShell from './AppShell'
+import { PageTop } from './PageTop'
 
 /**
  * Full-page notice for a feature this deployment can't serve yet, for
@@ -7,21 +9,23 @@ import type { ComponentType, SVGProps } from 'react'
 export default function FeatureUnavailable({
   title,
   message,
-  Icon,
 }: {
   title: string
   message: string
-  Icon: ComponentType<SVGProps<SVGSVGElement>>
-}) {
+}): React.ReactElement {
   return (
-    <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-6">
-        <Icon aria-hidden="true" className="w-8 h-8" />
-      </div>
-      <h1 className="text-2xl font-semibold text-foreground mb-3">{title}</h1>
-      <p role="status" className="text-muted-foreground max-w-md mx-auto">
+    <AppShell board top={<PageTop plain title={title} />}>
+      <p role="status" className="max-w-xl text-lg leading-relaxed">
         {message}
       </p>
-    </main>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link href="/generate" className="cta-primary h-12 rounded-xs px-7 text-base">
+          Write a draft
+        </Link>
+        <Link href="/tools" className="cta-secondary h-12 rounded-xs px-7 text-base">
+          Browse tools
+        </Link>
+      </div>
+    </AppShell>
   )
 }

@@ -13,8 +13,7 @@ test.describe('Analytics Dashboard', () => {
 
   test('analytics page includes dashboard content', async ({ page }) => {
     await page.goto('/analytics')
-    await expect(page.locator('body')).toContainText(
-      /Analytics Dashboard|Track your content generation|Quick Actions/i
-    )
+    await expect(page.getByRole('heading', { level: 1, name: 'Analytics' })).toBeVisible()
+    await expect(page.getByRole('main')).toContainText(/Drafts made/)
   })
 })

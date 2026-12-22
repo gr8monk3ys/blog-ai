@@ -23,28 +23,17 @@ function walk(dir: string): string[] {
 describe('self-hosted fonts', () => {
   it('references woff2 files that exist on disk', () => {
     const srcs = [...FONTS_TS.matchAll(/(?:src|path):\s*'([^']+\.woff2)'/g)].map((m) => m[1]!)
-    expect(srcs.length).toBeGreaterThanOrEqual(5)
+    expect(srcs.length).toBeGreaterThanOrEqual(1)
     for (const src of srcs) {
       expect({ src, exists: existsSync(join(ROOT, 'lib', src)) }).toEqual({ src, exists: true })
     }
   })
 
-  it('exposes the three voices as CSS variables', () => {
-    for (const v of ['--font-display', '--font-body', '--font-mono']) {
-      expect(FONTS_TS).toContain(`variable: '${v}'`)
-    }
-  })
-
-  it('preloads the body and display voices; the mono label is optional and not preloaded', () => {
-    const blocks = FONTS_TS.split(/export const /).slice(1)
-    const by = (name: string) => blocks.find((b) => b.startsWith(name))!
-    expect(by('fontBody')).not.toContain('preload: false')
-    // The home h1 is the LCP element in this face; a late swap measured
-    // 0.117 CLS on CI. See the comment in lib/fonts.ts.
-    expect(by('fontDisplay')).toContain('preload: true')
-    expect(by('fontDisplay')).toContain("adjustFontFallback: 'Times New Roman'")
-    expect(by('fontMono')).toContain('preload: false')
-    expect(by('fontMono')).toContain("display: 'optional'")
+  it('exposes the one voice as a CSS variable, preloaded and swapped in', () => {
+    expect(FONTS_TS).toContain("variable: '--font-proof'")
+    // Every page's h1 is the LCP element in this face.
+    expect(FONTS_TS).toContain('preload: true')
+    expect(FONTS_TS).toContain("display: 'swap'")
   })
 
   it('never imports next/font/google anywhere under apps/web', () => {
@@ -54,10 +43,8 @@ describe('self-hosted fonts', () => {
     expect(offenders).toEqual([])
   })
 
-  it('the layout wires the three variables onto the document', () => {
+  it('the layout wires the variable onto the document', () => {
     const layout = readFileSync(join(ROOT, 'app/layout.tsx'), 'utf8')
-    for (const v of ['fontBody.variable', 'fontDisplay.variable', 'fontMono.variable']) {
-      expect(layout).toContain(v)
-    }
+    expect(layout).toContain('fontProof.variable')
   })
 })

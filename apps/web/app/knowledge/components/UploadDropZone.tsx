@@ -8,10 +8,10 @@ import {
   CheckCircleIcon,
   ExclamationCircleIcon,
 } from '@heroicons/react/24/outline'
-import { m, AnimatePresence } from 'framer-motion'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../../lib/api'
 import type { KBTierLimits } from '../../../types/knowledge'
-import { FILE_TYPE_CONFIG, formatBytes } from '../../../types/knowledge'
+import { formatBytes } from '../../../types/knowledge'
+import { Meter } from '../../../components/ui/Meter'
 
 type FileStatus = 'queued' | 'uploading' | 'done' | 'error'
 
@@ -260,9 +260,9 @@ export default function UploadDropZone({
   const statusIcon = (status: FileStatus) => {
     switch (status) {
       case 'done':
-        return <CheckCircleIcon aria-hidden="true" className="h-5 w-5 text-emerald-500" />
+        return <CheckCircleIcon aria-hidden="true" className="h-5 w-5 text-success" />
       case 'error':
-        return <ExclamationCircleIcon aria-hidden="true" className="h-5 w-5 text-red-500" />
+        return <ExclamationCircleIcon aria-hidden="true" className="h-5 w-5 text-destructive" />
       default:
         return null
     }
@@ -272,45 +272,44 @@ export default function UploadDropZone({
     <div className="space-y-3">
       {/* Quota warnings */}
       {atDocLimit && (
-        <div className="px-4 py-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-400">
+        <div className="px-4 py-3 rounded-xs border-l-4 border-destructive bg-destructive-muted text-sm text-destructive">
           Document limit reached. <a href="/pricing" className="underline font-medium">Upgrade Your Plan</a> to upload more.
         </div>
       )}
       {nearDocLimit && (
-        <div className="px-4 py-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-700 dark:text-amber-400">
+        <div className="px-4 py-3 rounded-xs bg-accent border border-border text-sm text-foreground">
           Approaching document limit ({tierLimits!.current_documents}/{tierLimits!.max_documents}).
         </div>
       )}
 
       {/* Drop zone */}
-      <m.div
+      <div
         onDragOver={handleDragOver}
         onDragEnter={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onClick={() => !atDocLimit && inputRef.current?.click()}
-        animate={isDragOver ? { scale: 1.01 } : { scale: 1 }}
-        className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg transition-colors ${
+        className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-xs transition-colors ${
           atDocLimit
-            ? 'border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/30 cursor-not-allowed opacity-60'
+            ? 'border-border bg-muted cursor-not-allowed opacity-60'
             : isDragOver
-              ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/20 cursor-copy'
-              : 'border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer'
+              ? 'border-primary bg-accent cursor-copy'
+              : 'border-border bg-muted hover:bg-muted cursor-pointer'
         }`}
       >
-        <ArrowUpTrayIcon aria-hidden="true" className={`h-8 w-8 mb-2 ${isDragOver ? 'text-amber-500' : 'text-gray-400'}`} />
-        <p className="text-sm text-gray-500 dark:text-gray-400">
+        <ArrowUpTrayIcon aria-hidden="true" className={`h-8 w-8 mb-2 ${isDragOver ? 'text-primary' : 'text-muted-foreground'}`} />
+        <p className="text-sm text-muted-foreground">
           {atDocLimit ? (
             'Upload disabled — document limit reached'
           ) : isDragOver ? (
-            <span className="text-amber-700 font-semibold">Drop files here</span>
+            <span className="text-foreground font-semibold">Drop files here</span>
           ) : (
             <>
               <span className="font-semibold">Click to upload</span> or drag and drop
             </>
           )}
         </p>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           PDF, DOCX, TXT, or MD (max 10MB)
         </p>
         <input
@@ -324,62 +323,46 @@ export default function UploadDropZone({
           onChange={handleFileInput}
           disabled={atDocLimit}
         />
-      </m.div>
+      </div>
 
       {/* File queue */}
-      <AnimatePresence>
+      <>
         {queue.length > 0 && (
-          <m.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="space-y-2"
-          >
+          <div className="space-y-2">
             {queue.map((item, idx) => {
-              const ext = getExtension(item.file.name).replace('.', '')
-              const typeConfig = FILE_TYPE_CONFIG[ext]
               return (
-                <m.div
+                <div
                   key={`${item.file.name}-${idx}`}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700"
+                  className="flex items-center gap-3 px-3 py-2 rounded-xs bg-card border border-border"
                 >
                   <DocumentTextIcon aria-hidden="true"
-                    className={`h-5 w-5 shrink-0 ${typeConfig?.color || 'text-gray-400'}`}
+                    className="h-5 w-5 shrink-0 text-muted-foreground"
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm text-gray-900 dark:text-gray-100 truncate">
+                      <p className="text-sm text-foreground truncate">
                         {item.file.name}
                       </p>
-                      <span className="text-xs text-gray-400 ml-2 shrink-0">
+                      <span className="text-sm text-muted-foreground ml-2 shrink-0">
                         {formatBytes(item.file.size)}
                       </span>
                     </div>
                     {/* Progress bar */}
                     {item.status === 'uploading' && (
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 mt-1">
-                        <m.div
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: Math.min(Math.max(item.progress, 0), 100) / 100 }}
-                          className="h-1.5 w-full origin-left rounded-full bg-amber-500"
-                        />
-                      </div>
+                      <Meter value={item.progress} className="mt-1 h-1.5" />
                     )}
                     {item.status === 'error' && item.error && (
-                      <p className="text-xs text-red-500 mt-0.5">{item.error}</p>
+                      <p className="text-sm text-destructive mt-0.5">{item.error}</p>
                     )}
                   </div>
                   {/* Status / remove */}
                   <div className="shrink-0 flex items-center gap-1">
                     {statusIcon(item.status)}
                     {item.status === 'uploading' && (
-                      <span className="text-xs text-amber-700 font-medium">{item.progress}%</span>
+                      <span className="text-sm text-foreground font-medium">{item.progress}%</span>
                     )}
                     {item.status === 'queued' && (
-                      <span className="text-xs text-gray-400">Queued</span>
+                      <span className="text-sm text-muted-foreground">Queued</span>
                     )}
                     <button
                       type="button"
@@ -387,13 +370,13 @@ export default function UploadDropZone({
                         e.stopPropagation()
                         removeFromQueue(idx)
                       }}
-                      className="text-gray-400 hover:text-red-500 transition-colors p-0.5"
+                      className="text-muted-foreground hover:text-destructive transition-colors p-0.5"
                       aria-label={`Remove ${item.file.name}`}
                     >
                       <XMarkIcon aria-hidden="true" className="h-4 w-4" />
                     </button>
                   </div>
-                </m.div>
+                </div>
               )
             })}
 
@@ -403,14 +386,14 @@ export default function UploadDropZone({
                 type="button"
                 onClick={startUpload}
                 disabled={isUploading}
-                className="w-full px-4 py-2 text-sm font-medium text-white bg-amber-700 rounded-lg hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="cta-primary w-full px-4 py-2 text-sm rounded-xs"
               >
                 {isUploading ? 'Uploading…' : `Upload ${queue.filter((f) => f.status === 'queued').length} file(s)`}
               </button>
             )}
-          </m.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   )
 }

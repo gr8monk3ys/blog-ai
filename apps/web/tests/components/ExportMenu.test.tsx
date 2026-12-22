@@ -80,13 +80,12 @@ describe('ExportMenu', () => {
       expect(exportButton).toBeInTheDocument()
     })
 
-    it('should render the button with a down arrow icon', () => {
+    it('says that the button opens a menu', () => {
       render(<ExportMenu content={sampleContent} />)
 
       const exportButton = screen.getByRole('button', { name: /export/i })
-      // The button should contain aria-hidden icons
-      const icons = exportButton.querySelectorAll('svg[aria-hidden="true"]')
-      expect(icons.length).toBeGreaterThanOrEqual(1)
+      expect(exportButton).toHaveAttribute('aria-haspopup', 'menu')
+      expect(exportButton).toHaveAttribute('aria-expanded', 'false')
     })
 
     it('should disable the button when the disabled prop is true', () => {

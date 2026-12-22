@@ -49,7 +49,7 @@ export default function CreateOrgModal({ open, onClose, onCreated }: CreateOrgMo
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-black/30" />
+          <div className="fixed inset-0 overlay-scrim" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-auto overscroll-contain">
@@ -63,14 +63,14 @@ export default function CreateOrgModal({ open, onClose, onCreated }: CreateOrgMo
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-xl bg-white dark:bg-gray-900 p-6 shadow-xl transition">
-                <Dialog.Title className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-xs bg-card p-6 transition">
+                <Dialog.Title className="text-lg font-semibold text-foreground">
                   Create Organization
                 </Dialog.Title>
 
                 <form onSubmit={handleSubmit} className="mt-4 space-y-4">
                   <div>
-                    <label htmlFor="org-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <label htmlFor="org-name" className="block font-semibold">
                       Organization Name
                     </label>
                     <input
@@ -80,7 +80,7 @@ export default function CreateOrgModal({ open, onClose, onCreated }: CreateOrgMo
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
+                      className="input-field mt-1 block w-full rounded-xs px-3 text-base h-11"
                       placeholder="e.g. Marketing Team…"
                       required
                       maxLength={100}
@@ -88,21 +88,21 @@ export default function CreateOrgModal({ open, onClose, onCreated }: CreateOrgMo
                   </div>
 
                   {error && (
-                    <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>
+                    <p className="text-sm text-destructive" role="alert">{error}</p>
                   )}
 
                   <div className="flex justify-end gap-3">
                     <button
                       type="button"
                       onClick={onClose}
-                      className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                      className="cta-secondary px-4 py-2 text-sm rounded-xs"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={loading || !name.trim()}
-                      className="px-4 py-2 text-sm font-medium text-white bg-amber-700 border border-transparent rounded-lg hover:bg-amber-800 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-500 transition-colors disabled:opacity-50"
+                      className="cta-primary px-4 py-2 text-sm rounded-xs"
                     >
                       {loading ? 'Creating…' : 'Create'}
                     </button>

@@ -1,12 +1,10 @@
 import { forwardRef, type InputHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
-// Field (`input-field`): Paper Card fill, hairline, 8px radius, 40px tall.
-// Focus warms the border to the ink at 50% plus the global outline; an
-// `aria-invalid` field takes an Error border. See DESIGN.md → Components →
-// Inputs / Fields.
+// A white field with a dark hairline (`input-field`); an `aria-invalid` field
+// takes the error border. See DESIGN.md → Components → Fields.
 export const inputClassName =
-  'input-field flex h-10 w-full rounded-sm px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50'
+  'input-field flex h-10 w-full rounded-xs px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50'
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement>
 

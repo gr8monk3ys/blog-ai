@@ -1,7 +1,6 @@
 'use client'
 
 import React, { memo } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import type { VoiceScore } from '@/types/brand'
 import ScoreResult from './ScoreResult'
 
@@ -21,34 +20,41 @@ function TestContentPanelComponent({
   isScoring,
   canScore,
   scoreResult,
-}: TestContentPanelProps) {
+}: TestContentPanelProps): React.ReactElement {
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Test Content</h2>
-
+    <section className="sheet p-5 sm:p-6" aria-labelledby="try-heading">
+      <h2 id="try-heading" className="text-card-title">
+        Try it
+      </h2>
+      <label htmlFor="test-content" className="mt-1 block text-muted-foreground">
+        Paste anything and see how close it is to the trained voice.
+      </label>
       <textarea
+        id="test-content"
         name="testContent"
         autoComplete="off"
         value={testContent}
         onChange={(e) => onContentChange(e.target.value)}
-        placeholder="Paste content to score against your brand voice…"
         rows={5}
-        className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg resize-none mb-4"
+        className="input-field mt-4 w-full rounded-xs px-3 py-2.5 text-base"
       />
-
       <button
+        type="button"
         onClick={onScore}
         disabled={isScoring || !canScore || !testContent.trim()}
-        className="w-full py-2 bg-gray-800 dark:bg-gray-700 text-white rounded-lg hover:bg-gray-700 dark:hover:bg-gray-600 disabled:bg-gray-300 dark:disabled:bg-gray-800"
+        className="cta-secondary mt-4 h-11 w-full rounded-xs px-4"
       >
-        {isScoring ? 'Scoring…' : 'Score Content'}
+        {isScoring ? 'Scoring…' : 'Score it'}
       </button>
-
-      {/* Score Results */}
-      <AnimatePresence>
-        {scoreResult && <ScoreResult score={scoreResult} />}
-      </AnimatePresence>
-    </div>
+      {!canScore && (
+        <p className="mt-2 text-sm text-muted-foreground">Train the voice first, then score.</p>
+      )}
+      {scoreResult && (
+        <div className="mt-6 border-t border-border pt-6" role="status">
+          <ScoreResult score={scoreResult} />
+        </div>
+      )}
+    </section>
   )
 }
 

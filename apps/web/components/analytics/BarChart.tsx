@@ -1,100 +1,62 @@
-'use client'
-
-import { motion } from 'framer-motion'
-import type { ToolUsageStat } from '../../types/analytics'
-import { getCategoryColor, getCategoryBgColor } from '../../types/analytics'
 import { formatNumber } from '@/lib/format'
+import { Meter } from '../ui/Meter'
 
-interface BarChartProps {
-  data: ToolUsageStat[]
-  title?: string
-  loading?: boolean
-  maxBars?: number
+export interface RankedRow {
+  id: string
+  label: string
+  count: number
+  /** Share of all generations, 0 to 100. */
+  percentage: number
 }
 
+/**
+ * A ranked list with bars: longest first, the count and share printed at the
+ * end of the row, one ink for every bar because the label already says which
+ * is which.
+ */
 export default function BarChart({
-  data,
-  title = 'Tool Usage',
+  rows,
+  title,
   loading = false,
   maxBars = 8,
-}: BarChartProps) {
-  const displayData = data.slice(0, maxBars)
-  const maxCount = Math.max(...displayData.map((d) => d.count), 1)
+}: {
+  rows: RankedRow[]
+  title: string
+  loading?: boolean
+  maxBars?: number
+}): React.ReactElement {
+  const shown = rows.slice(0, maxBars)
+  const max = Math.max(...shown.map((row) => row.count), 1)
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-xs p-6">
-      <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-6">{title}</h3>
-
+    <section className="sheet p-5 sm:p-6">
+      <h2 className="text-card-title">{title}</h2>
       {loading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="animate-pulse">
-              <div className="flex items-center justify-between mb-2">
-                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-32" />
-                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-12" />
-              </div>
-              <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-sm" />
-            </div>
+        <div className="mt-6 space-y-5" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((n) => (
+            <div key={n} className="h-8 animate-pulse bg-muted" />
           ))}
         </div>
-      ) : displayData.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-gray-500 dark:text-gray-400">No usage data available yet</p>
-        </div>
+      ) : shown.length === 0 ? (
+        <p className="mt-4 text-muted-foreground">Nothing generated in this period.</p>
       ) : (
-        <div className="space-y-4">
-          {displayData.map((item, index) => {
-            const barWidth = (item.count / maxCount) * 100
-            const barColor = getCategoryColor(item.category)
-            const bgColor = getCategoryBgColor(item.category)
-
-            return (
-              <motion.div
-                key={item.toolId}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.05 }}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      {item.toolName}
-                    </span>
-                    <span
-                      className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-xs font-medium"
-                      style={{ backgroundColor: bgColor, color: barColor }}
-                    >
-                      {formatCategoryLabel(item.category)}
-                    </span>
-                  </div>
-                  <span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                    {formatNumber(item.count)}
+        <ol className="mt-5 space-y-4">
+          {shown.map((row) => (
+            <li key={row.id}>
+              <div className="mb-1.5 flex items-baseline justify-between gap-4">
+                <span className="truncate font-medium">{row.label}</span>
+                <span className="shrink-0 tabular-nums">
+                  <strong>{formatNumber(row.count)}</strong>
+                  <span className="ml-2 inline-block w-14 text-right text-muted-foreground">
+                    {formatNumber(row.percentage, 1)}%
                   </span>
-                </div>
-                <div className="relative h-6 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden">
-                  <motion.div
-                    className="absolute inset-0 origin-left rounded-lg"
-                    style={{ backgroundColor: barColor }}
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: Math.min(Math.max(barWidth, 0), 100) / 100 }}
-                    transition={{ duration: 0.5, delay: index * 0.05 }}
-                  />
-                  <span className="absolute inset-y-0 right-2 flex items-center text-xs font-medium text-gray-500 dark:text-gray-400">
-                    {formatNumber(item.percentage, 1)}%
-                  </span>
-                </div>
-              </motion.div>
-            )
-          })}
-        </div>
+                </span>
+              </div>
+              <Meter value={(row.count / max) * 100} className="h-2.5 bg-muted" />
+            </li>
+          ))}
+        </ol>
       )}
-    </div>
+    </section>
   )
-}
-
-function formatCategoryLabel(category: string): string {
-  return category
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
 }

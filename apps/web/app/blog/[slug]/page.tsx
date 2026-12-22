@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
-import SiteHeader from '../../../components/SiteHeader'
-import SiteFooter from '../../../components/SiteFooter'
+import AppShell from '../../../components/AppShell'
+import { PageTop } from '../../../components/PageTop'
 import { loadBlogPost } from '../../../lib/blog-index'
 import JsonLd from '../../../components/JsonLd'
 import { blogPostingJsonLd } from '../../../lib/structured-data'
@@ -29,9 +28,6 @@ export async function generateMetadata({ params }: BlogPostPageProps) {
   }
 }
 
-// A post on the notebook: the reading column (42rem), a mono date above a
-// Fraunces title, the body in `prose` pointed at the tokens
-// (`prose-notebook` in globals.css), tags as wall labels at the end.
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params
   const post = await loadBlogPost(slug)
@@ -43,38 +39,26 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   return (
     <>
       <JsonLd data={blogPostingJsonLd(post)} />
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="min-h-screen">
-        <header className="mx-auto max-w-2xl px-4 pb-10 pt-12 sm:px-6 md:pt-16 lg:px-8">
-          <Link
-            href="/blog"
-            className="label-mono label-link ink-underline transition-colors hover:text-primary"
-          >
-            ← Back to Blog
-          </Link>
-          <p className="label-mono mt-8">
-            <time dateTime={post.date}>{formatDisplayDate(post.date)}</time>
-          </p>
-          <h1 className="text-page-title mt-3">{post.title}</h1>
-        </header>
-
-        <article className="mx-auto max-w-2xl px-4 pb-16 sm:px-6 md:pb-24 lg:px-8">
-          <hr className="gallery-rule" />
-          <div className="prose prose-notebook mt-10 max-w-none">{renderMarkdownBlocks(post.body)}</div>
-
+      <AppShell
+        width="max-w-3xl"
+        top={
+          <PageTop
+            width="max-w-3xl"
+            back={{ href: '/blog', label: 'All posts' }}
+            title={post.title}
+            lead={<time dateTime={post.date}>{formatDisplayDate(post.date)}</time>}
+          />
+        }
+      >
+        <article>
+          <div className="prose prose-board max-w-none">{renderMarkdownBlocks(post.body)}</div>
           {post.tags.length > 0 && (
-            <ul
-              className="label-mono mt-12 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-6"
-              aria-label="Tags"
-            >
-              {post.tags.map((tag) => (
-                <li key={tag}>{tag}</li>
-              ))}
-            </ul>
+            <p className="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
+              Filed under {post.tags.join(', ')}
+            </p>
           )}
         </article>
-      </main>
-      <SiteFooter />
+      </AppShell>
     </>
   )
 }

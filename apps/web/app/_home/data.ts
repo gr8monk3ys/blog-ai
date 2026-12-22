@@ -20,7 +20,7 @@ export interface Benefit {
 }
 
 /**
- * What the proofing desk promises, in plain words, under the example proof.
+ * What a team gets, in plain words, under the example proof.
  * It replaces the spec-sheet strip ("2 AI providers", "29+ tools"): each line
  * says what a team gets, and each is something the app does today.
  */
@@ -88,10 +88,9 @@ export interface PricingTier {
   features: string[]
   cta: string
   href: string
-  highlighted: boolean
 }
 
-type HomePlanCopy = Pick<PricingTier, 'name' | 'description' | 'cta' | 'href' | 'highlighted'>
+type HomePlanCopy = Pick<PricingTier, 'name' | 'description' | 'cta' | 'href'>
 
 const HOME_PLAN_COPY: HomePlanCopy[] = [
   {
@@ -99,21 +98,18 @@ const HOME_PLAN_COPY: HomePlanCopy[] = [
     description: 'For testing the core workflow before you commit.',
     cta: 'Start free',
     href: '/sign-up',
-    highlighted: false,
   },
   {
     name: 'Starter',
     description: 'For solo operators publishing on a real schedule.',
     cta: 'Choose Starter',
     href: '/pricing',
-    highlighted: false,
   },
   {
     name: 'Pro',
     description: 'For lean marketing teams running brand-safe content ops.',
     cta: 'Choose Pro',
     href: '/pricing',
-    highlighted: true,
   },
 ]
 

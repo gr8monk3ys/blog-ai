@@ -1,48 +1,24 @@
 'use client'
 
-import type { ApiEnvelope } from '@/types/api'
 import React, { memo, useEffect, useState } from 'react'
 import Link from 'next/link'
 import type { BrandProfile } from '../../types/brand'
-import { SAMPLE_BRAND_PROFILES } from '../../types/brand'
-import { getDefaultHeaders } from '../../lib/api'
+import { fetchBrandProfiles, PROFILES_UNAVAILABLE } from '../../lib/brand-profiles'
 
 interface ProfileSelectorProps {
   profileId: string
   onProfileIdChange: (value: string) => void
   onLoad: (profileId: string) => void
-  isLoading?: boolean
-}
-
-async function fetchActiveBrandProfiles(): Promise<BrandProfile[]> {
-  try {
-    const response = await fetch('/api/brand-profiles?activeOnly=true', {
-      headers: await getDefaultHeaders(),
-    })
-    const data = (await response.json().catch(() => ({}))) as ApiEnvelope<BrandProfile[]>
-
-    if (data?.success && Array.isArray(data?.data)) {
-      return data.data
-    }
-  } catch {
-    // Ignore and fallback
-  }
-
-  return SAMPLE_BRAND_PROFILES
 }
 
 function ProfileSelectorComponent({
   profileId,
   onProfileIdChange,
   onLoad,
-  isLoading = false,
 }: ProfileSelectorProps) {
   const [profiles, setProfiles] = useState<BrandProfile[]>([])
-  const [loadingProfiles, setLoadingProfiles] = useState(false)
-
-  const beginProfileLoad = () => {
-    setLoadingProfiles(true)
-  }
+  const [loadingProfiles, setLoadingProfiles] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   const applyProfileResult = (loadedProfiles: BrandProfile[]) => {
     setProfiles(loadedProfiles)
@@ -61,14 +37,14 @@ function ProfileSelectorComponent({
     let mounted = true
 
     const initializeProfiles = async () => {
-      beginProfileLoad()
-      const loadedProfiles = await fetchActiveBrandProfiles()
-
-      if (!mounted) {
-        return
+      try {
+        const loadedProfiles = await fetchBrandProfiles({ activeOnly: true })
+        if (mounted) applyProfileResult(loadedProfiles)
+      } catch {
+        if (!mounted) return
+        setFailed(true)
+        setLoadingProfiles(false)
       }
-
-      applyProfileResult(loadedProfiles)
     }
 
     initializeProfiles()
@@ -82,45 +58,44 @@ function ProfileSelectorComponent({
   }, [])
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6 mb-6 dark:border dark:border-gray-800">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Select Brand Profile</h2>
-      <div className="flex gap-4">
-        <select
-          name="profileId"
-          value={profileId}
-          onChange={(e) => {
-            const id = e.target.value
-            onProfileIdChange(id)
-            if (id) onLoad(id)
-          }}
-          disabled={loadingProfiles}
-          className="flex-1 px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus-visible:ring-2 focus-visible:ring-amber-500 bg-white dark:bg-gray-800 dark:text-gray-100"
-        >
-          <option value="">
-            {loadingProfiles ? 'Loading profiles…' : 'Select a profile…'}
+    <div className="max-w-md">
+      <label htmlFor="voice-profile" className="mb-1 block font-semibold">
+        Brand voice to train
+      </label>
+      <select
+        id="voice-profile"
+        name="profileId"
+        value={profileId}
+        onChange={(e) => {
+          const id = e.target.value
+          onProfileIdChange(id)
+          if (id) onLoad(id)
+        }}
+        disabled={loadingProfiles || profiles.length === 0}
+        className="input-field h-11 w-full rounded-xs px-3 text-base"
+      >
+        <option value="">{loadingProfiles ? 'Loading…' : 'Choose a voice'}</option>
+        {profiles.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
           </option>
-          {profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <button
-          onClick={() => onLoad(profileId)}
-          disabled={!profileId.trim() || isLoading}
-          className="px-6 py-2 bg-amber-700 text-white rounded-lg hover:bg-amber-800 disabled:bg-gray-300 dark:disabled:bg-gray-700"
-        >
-          {isLoading ? 'Loading…' : 'Load'}
-        </button>
-      </div>
-
-      {profiles.length === 0 && !loadingProfiles && (
-        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-          No brand profiles yet.{' '}
-          <Link href="/brand" className="text-amber-700 hover:underline">
-            Create One
-          </Link>
+        ))}
+      </select>
+      {failed ? (
+        <p role="alert" className="mt-2 text-destructive">
+          {PROFILES_UNAVAILABLE}
         </p>
+      ) : (
+        profiles.length === 0 &&
+        !loadingProfiles && (
+          <p className="mt-2">
+            No brand voices yet.{' '}
+            <Link href="/brand" className="font-semibold underline underline-offset-2">
+              Create one
+            </Link>{' '}
+            to start.
+          </p>
+        )
       )}
     </div>
   )

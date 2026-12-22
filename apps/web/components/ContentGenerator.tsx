@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Switch } from '@headlessui/react';
-import { PencilIcon, LightBulbIcon, DocumentTextIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { Toggle } from './ui/Toggle';
 import { BlogGenerationOptions } from '../types/blog';
 import { BlogGenerationResponse, ContentGenerationResponse } from '../types/content';
 import { API_ENDPOINTS, ApiError, checkServerConnection, apiFetchWithRetry } from '../lib/api';
@@ -261,19 +260,13 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
 
   return (
     <div>
-      <div className="flex items-center mb-6">
-        <DocumentTextIcon aria-hidden="true" className="h-5 w-5 text-amber-700 mr-2" />
-        <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Blog Post Generator</h2>
-      </div>
-      
+      <h2 className="sr-only">Blog Post Generator</h2>
+
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-amber-50 dark:bg-amber-950/30 rounded-lg p-4 border border-amber-100 dark:border-amber-800">
-          <div className="flex items-center mb-2">
-            <PencilIcon aria-hidden="true" className="h-4 w-4 text-amber-700 mr-2" />
-            <label htmlFor="topic" className="block text-sm font-medium text-amber-700">
-              What would you like to write about?
-            </label>
-          </div>
+        <div>
+          <label htmlFor="topic" className="block text-card-title">
+            What would you like to write about?
+          </label>
           <input
             name="topic"
             autoComplete="off"
@@ -281,15 +274,14 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
             id="topic"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 bg-white dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500"
-            placeholder="Enter your topic…"
+            className="input-field mt-3 block h-14 w-full rounded-xs px-4 text-lg"
             required
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div>
-            <label htmlFor="keywords" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="keywords" className="block font-semibold">
               Keywords (comma separated)
             </label>
             <input
@@ -299,13 +291,12 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
               id="keywords"
               value={keywords}
               onChange={(e) => setKeywords(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-500"
-              placeholder="SEO, marketing, content…"
-            />
+              className="input-field mt-2 block w-full rounded-xs h-11 px-3 text-base"
+              />
           </div>
 
           <div>
-            <label htmlFor="tone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="tone" className="block font-semibold">
               Tone
             </label>
             <select
@@ -313,7 +304,7 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
               id="tone"
               value={tone}
               onChange={(e) => setTone(e.target.value as BlogGenerationOptions['tone'])}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
+              className="input-field mt-2 block w-full rounded-xs h-11 px-3 text-base"
             >
               <option value="informative">Informative</option>
               <option value="conversational">Conversational</option>
@@ -325,7 +316,7 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
           </div>
 
           <div>
-            <label htmlFor="provider" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="provider" className="block font-semibold">
               Model Provider
             </label>
             <select
@@ -336,7 +327,7 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
                 hasUserSelection.current = true
                 setProviderType(e.target.value as LlmProviderType)
               }}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:bg-gray-800 dark:text-gray-100"
+              className="input-field mt-2 block w-full rounded-xs h-11 px-3 text-base"
               disabled={(availableProviders || []).length <= 1}
             >
               {(availableProviders || []).map((p) => (
@@ -348,229 +339,101 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
           </div>
         </div>
 
-        <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-800">
-          <div className="flex items-center mb-3">
-            <LightBulbIcon aria-hidden="true" className="h-4 w-4 text-amber-700 mr-2" />
-            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Advanced Options</h3>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="flex items-center space-x-3">
-              <Switch
-                checked={useResearch}
-                onChange={setUseResearch}
-                aria-label="Enable web research"
-                className={`${
-                  useResearch ? 'bg-amber-600' : 'bg-gray-200 dark:bg-gray-700'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`${
-                    useResearch ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300" id="research-label">Use web research</span>
-              {useResearch && (
-                <select
-                  name="researchDepth"
-                  value={researchDepth}
-                  onChange={(e) => setResearchDepth(e.target.value as 'basic' | 'deep' | 'comprehensive')}
-                  className="ml-2 text-xs rounded-sm border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-amber-500"
-                >
-                  <option value="basic">Basic</option>
-                  <option value="deep">Deep</option>
-                  <option value="comprehensive">Comprehensive</option>
-                </select>
-              )}
+        <fieldset className="border-t border-border pt-5">
+          <legend className="sr-only">Extra passes</legend>
+          <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-3">
+              <span id="research-label">Use web research</span>
+              <span className="flex items-center gap-3">
+                {useResearch && (
+                  <select
+                    name="researchDepth"
+                    aria-label="How deep to research"
+                    value={researchDepth}
+                    onChange={(e) => setResearchDepth(e.target.value as 'basic' | 'deep' | 'comprehensive')}
+                    className="input-field h-9 rounded-xs px-2"
+                  >
+                    <option value="basic">Basic</option>
+                    <option value="deep">Deep</option>
+                    <option value="comprehensive">Comprehensive</option>
+                  </select>
+                )}
+                <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Enable web research" />
+              </span>
             </div>
-
-            <div className="flex items-center space-x-3">
-              <Switch
-                checked={proofread}
-                onChange={setProofread}
-                aria-label="Enable proofreading"
-                className={`${
-                  proofread ? 'bg-amber-600' : 'bg-gray-200 dark:bg-gray-700'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`${
-                    proofread ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300" id="proofread-label">Proofread content</span>
+            <div className="flex items-center justify-between gap-3">
+              <span id="proofread-label">Proofread content</span>
+              <Toggle checked={proofread} onChange={setProofread} aria-label="Enable proofreading" />
             </div>
-
-            <div className="flex items-center space-x-3">
-              <Switch
-                checked={humanize}
-                onChange={setHumanize}
-                aria-label="Enable content humanization"
-                className={`${
-                  humanize ? 'bg-amber-600' : 'bg-gray-200 dark:bg-gray-700'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`${
-                    humanize ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300" id="humanize-label">Humanize content</span>
+            <div className="flex items-center justify-between gap-3">
+              <span id="humanize-label">Humanize content</span>
+              <Toggle checked={humanize} onChange={setHumanize} aria-label="Enable content humanization" />
             </div>
-
-            <div className="flex items-center space-x-3">
-              <Switch
-                checked={seoOptimize}
-                onChange={setSeoOptimize}
-                aria-label="Enable SEO optimization"
-                className={`${
-                  seoOptimize ? 'bg-amber-600' : 'bg-gray-200 dark:bg-gray-700'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`${
-                    seoOptimize ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300" id="seo-label">SEO optimize</span>
+            <div className="flex items-center justify-between gap-3">
+              <span id="seo-label">SEO optimize</span>
+              <Toggle checked={seoOptimize} onChange={setSeoOptimize} aria-label="Enable SEO optimization" />
             </div>
-
-            <div className="flex items-center space-x-3">
-              <Switch
-                checked={factCheck}
-                onChange={setFactCheck}
-                aria-label="Enable fact checking"
-                className={`${
-                  factCheck ? 'bg-amber-600' : 'bg-gray-200 dark:bg-gray-700'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`${
-                    factCheck ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300" id="fact-check-label">Fact check</span>
+            <div className="flex items-center justify-between gap-3">
+              <span id="fact-check-label">Fact check</span>
+              <Toggle checked={factCheck} onChange={setFactCheck} aria-label="Enable fact checking" />
             </div>
           </div>
+        </fieldset>
 
-          <div className="mt-4">
-            <BrandVoiceSelector
-              enabled={brandVoiceEnabled}
-              onEnabledChange={setBrandVoiceEnabled}
-              selectedProfile={selectedBrandProfile}
-              onProfileChange={setSelectedBrandProfile}
-            />
-          </div>
-        </div>
+        <BrandVoiceSelector
+          enabled={brandVoiceEnabled}
+          onEnabledChange={setBrandVoiceEnabled}
+          selectedProfile={selectedBrandProfile}
+          onProfileChange={setSelectedBrandProfile}
+        />
 
         {error && (
-          <div
-            className={`${
-              errorKind === 'limit' || errorKind === 'rate-limit'
-                ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800'
-                : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800'
-            } border text-sm px-4 py-3 rounded-lg`}
-            role="alert"
-          >
-            <div className="flex items-start gap-3">
-              <ExclamationTriangleIcon aria-hidden="true"
-                className={`h-5 w-5 shrink-0 ${
-                  errorKind === 'limit' || errorKind === 'rate-limit'
-                    ? 'text-amber-500'
-                    : 'text-red-500'
-                }`}
-              />
-              <div className="flex-1">
-                <p
-                  className={`font-medium ${
-                    errorKind === 'limit' || errorKind === 'rate-limit'
-                      ? 'text-amber-700'
-                      : 'text-red-700'
-                  }`}
-                >
-                  {errorKind === 'limit'
-                    ? 'Usage Limit Reached'
-                    : errorKind === 'rate-limit'
-                      ? 'Rate Limit'
-                      : errorKind === 'auth'
-                        ? 'Authentication Required'
-                        : errorKind === 'forbidden'
-                          ? 'Upgrade Required'
-                          : errorKind === 'unavailable'
-                            ? 'Service Unavailable'
-                            : errorKind === 'offline'
-                              ? 'Connection Error'
-                              : 'Error'}
-                </p>
-                <p
-                  className={
-                    errorKind === 'limit' || errorKind === 'rate-limit'
-                      ? 'text-amber-700'
-                      : 'text-red-700'
-                  }
-                >
-                  {error}
-                </p>
-
-                {/* Contextual action links */}
-                {errorKind === 'auth' && (
-                  <Link
-                    href="/sign-in"
-                    className="inline-flex items-center mt-2 text-sm font-medium text-red-600 hover:text-red-700"
-                  >
-                    Sign In
-                    <span className="ml-1">&rarr;</span>
-                  </Link>
-                )}
-                {(errorKind === 'forbidden' || errorKind === 'limit') && (
-                  <Link
-                    href="/pricing"
-                    className="inline-flex items-center mt-2 text-sm font-medium text-amber-700 hover:text-amber-800"
-                  >
-                    Upgrade Your Plan
-                    <span className="ml-1">&rarr;</span>
-                  </Link>
-                )}
-                {(errorKind === 'unavailable' || errorKind === 'offline') && (
-                  <button
-                    type="submit"
-                    className="mt-2 text-xs bg-red-100 dark:bg-red-900/50 hover:bg-red-200 dark:hover:bg-red-900/70 px-2 py-1 rounded-sm transition-colors"
-                  >
-                    Retry
-                  </button>
-                )}
-                {errorKind === 'rate-limit' && retryAfterSeconds && (
-                  <p className="mt-1 text-xs text-amber-700">
-                    Try again in {retryAfterSeconds}s
-                  </p>
-                )}
-                {errorKind === 'generic' && (
-                  <button
-                    type="button"
-                    onClick={() => setError(null)}
-                    className="mt-2 text-xs bg-red-100 dark:bg-red-900/50 hover:bg-red-200 dark:hover:bg-red-900/70 px-2 py-1 rounded-sm transition-colors"
-                  >
-                    Dismiss
-                  </button>
-                )}
-              </div>
-            </div>
+          <div role="alert" className="border-t-2 border-mark bg-destructive-muted px-4 py-3">
+            <p className="font-bold">
+              {errorKind === 'limit'
+                ? 'Usage Limit Reached'
+                : errorKind === 'rate-limit'
+                  ? 'Rate Limit'
+                  : errorKind === 'auth'
+                    ? 'Authentication Required'
+                    : errorKind === 'forbidden'
+                      ? 'Upgrade Required'
+                      : errorKind === 'unavailable'
+                        ? 'Service Unavailable'
+                        : errorKind === 'offline'
+                          ? 'Connection Error'
+                          : 'Error'}
+            </p>
+            <p>{error}</p>
+            {errorKind === 'auth' && (
+              <Link href="/sign-in" className="label-link mt-1">
+                Sign in
+              </Link>
+            )}
+            {(errorKind === 'forbidden' || errorKind === 'limit') && (
+              <Link href="/pricing" className="label-link mt-1">
+                Upgrade your plan
+              </Link>
+            )}
+            {(errorKind === 'unavailable' || errorKind === 'offline') && (
+              <button type="submit" className="label-link mt-1">
+                Retry
+              </button>
+            )}
+            {errorKind === 'rate-limit' && retryAfterSeconds && (
+              <p>Try again in {retryAfterSeconds}s</p>
+            )}
+            {errorKind === 'generic' && (
+              <button type="button" onClick={() => setError(null)} className="label-link mt-1">
+                Dismiss
+              </button>
+            )}
           </div>
         )}
 
         <button
           type="submit"
-          className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-xs text-sm font-medium text-white bg-linear-to-r from-amber-700 to-amber-800 hover:from-amber-800 hover:to-amber-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-500 transition"
+          className="cta-primary h-14 w-full rounded-xs text-lg"
         >
           Generate Blog Post
         </button>

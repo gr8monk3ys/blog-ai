@@ -11,9 +11,6 @@ const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@lscaturc
  * Error Boundary Component
  *
  * Handles errors that occur within the app layout and reports them to Sentry.
- * The page is an honest error state in the house voice (DESIGN.md → Do): a
- * wall label, one serif line, one primary action, the error reference as a
- * mono label for support.
  */
 export default function Error({
   error,
@@ -44,24 +41,22 @@ export default function Error({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex min-h-screen flex-col justify-center"
+      className="board flex min-h-screen flex-col justify-center"
       role="main"
       aria-labelledby="error-title"
     >
       <div className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
-        <p className="label-mono">Error</p>
-
-        <h1 id="error-title" className="text-page-title mt-4">
+        <h1 id="error-title" className="text-page-title">
           Something Went Wrong
         </h1>
 
-        <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
-          We encountered an unexpected error while processing your request. Our team has been
-          notified and is working to resolve the issue.
+        <p className="mt-4 max-w-xl text-lg">
+          This page stopped working. The error has been reported. Try again, and if it keeps
+          happening, write to us.
         </p>
 
         {error.digest && (
-          <p className="label-mono mt-6 normal-case tracking-normal" aria-label="Error reference ID">
+          <p className="mt-6 text-muted-foreground" aria-label="Error reference ID">
             Error ID: {error.digest}
           </p>
         )}
@@ -72,15 +67,15 @@ export default function Error({
           </Button>
           <Link
             href="/"
-            className="label-mono label-link ink-underline transition-colors hover:text-primary"
+            className="label-link"
           >
             Return Home
           </Link>
         </div>
 
-        <p className="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
+        <p className="mt-12">
           Need help?{' '}
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="ink-underline text-primary">
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-4">
             Contact Support
           </a>
         </p>

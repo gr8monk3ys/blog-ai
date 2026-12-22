@@ -113,22 +113,22 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                   const title = e.target.value
                   updateEditingBook((prev) => ({ ...prev, title }))
                 }}
-                className="text-3xl font-bold border-b border-amber-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 dark:bg-transparent dark:text-gray-100"
+                className="input-field rounded-xs px-3 text-base h-11"
               />
               <button
                 onClick={() => setIsEditingTitle(false)}
-                className="ml-2 text-amber-700 hover:text-amber-800"
+                className="ml-2 text-foreground hover:text-foreground"
               >
                 Save
               </button>
             </div>
           ) : (
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center">
+            <h1 className="text-3xl font-bold text-foreground flex items-center">
               {editingBook.title}
               <button
                 aria-label="Edit book title"
                 onClick={() => setIsEditingTitle(true)}
-                className="ml-2 text-gray-400 hover:text-amber-700"
+                className="ml-2 text-muted-foreground hover:text-foreground"
               >
                 <PencilIcon aria-hidden="true" className="h-5 w-5" />
               </button>
@@ -137,7 +137,7 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
         </div>
         <button
           onClick={handleSaveBook}
-          className="bg-amber-700 text-white px-4 py-2 rounded-sm hover:bg-amber-800"
+          className="cta-primary px-4 py-2 rounded-xs"
         >
           Save Book
         </button>
@@ -145,11 +145,11 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
 
       <div className="mb-4">
         <div className="flex items-center mb-2">
-          <span className="text-sm text-gray-500 dark:text-gray-400 mr-2">Tags:</span>
+          <span className="text-sm text-muted-foreground mr-2">Tags:</span>
           <button
             aria-label={isEditingTags ? "Done editing tags" : "Edit tags"}
             onClick={() => setIsEditingTags(!isEditingTags)}
-            className="text-gray-400 hover:text-amber-700"
+            className="text-muted-foreground hover:text-foreground"
           >
             <PencilIcon aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -157,13 +157,13 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
         
         <div className="flex flex-wrap">
           {Array.from(new Set(editingBook.tags || [])).map((tag) => (
-            <span key={tag} className="inline-flex items-center bg-gray-200 dark:bg-gray-800 rounded-full px-3 py-1 text-sm font-semibold text-gray-700 dark:text-gray-300 mr-2 mb-2">
+            <span key={tag} className="inline-flex items-center bg-border rounded-xs px-3 py-1 text-sm font-semibold text-foreground mr-2 mb-2">
               {tag}
               {isEditingTags && (
                 <button
                   aria-label={`Remove tag ${tag}`}
                   onClick={() => handleRemoveTag(tag)}
-                  className="ml-1 text-gray-500 hover:text-red-500"
+                  className="ml-1 text-muted-foreground hover:text-destructive"
                 >
                   &times;
                 </button>
@@ -179,12 +179,12 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                 type="text"
                 value={newTag}
                 onChange={(e) => setNewTag(e.target.value)}
-                className="border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-l px-2 py-1 text-sm"
+                className="input-field rounded-xs px-3 text-base h-11"
                 placeholder="Add tag…"
               />
               <button
                 onClick={handleAddTag}
-                className="bg-amber-700 text-white rounded-r px-2 py-1 text-sm"
+                className="cta-primary rounded-r px-2 py-1 text-sm"
               >
                 Add
               </button>
@@ -201,32 +201,32 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                 {/* The edit button sits beside the disclosure button, not inside
                     it: interactive elements must not be nested. */}
                 <div className="flex items-center gap-2">
-                  <Disclosure.Button className="flex min-w-0 flex-1 justify-between px-4 py-2 text-lg font-medium text-left text-amber-900 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 rounded-lg hover:bg-amber-200 dark:hover:bg-amber-900/50 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-amber-500/75">
+                  <Disclosure.Button className="flex min-w-0 flex-1 justify-between px-4 py-2 text-lg font-medium text-left text-foreground bg-accent rounded-xs hover:bg-accent">
                     <span className="min-w-0 wrap-break-word">{chapter.title}</span>
                     <ChevronUpIcon aria-hidden="true"
                       className={`${
                         open ? 'transform rotate-180' : ''
-                      } w-5 h-5 shrink-0 text-amber-500`}
+                      } w-5 h-5 shrink-0 text-primary`}
                     />
                   </Disclosure.Button>
                   <button
                     type="button"
                     onClick={() => setIsEditingChapter(chapterIndex)}
-                    className="rounded-sm p-1 text-gray-400 hover:text-amber-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+                    className="rounded-xs p-1 text-muted-foreground hover:text-foreground"
                     aria-label={`Edit chapter title: ${chapter.title}`}
                   >
                     <PencilIcon aria-hidden="true" className="h-4 w-4" />
                   </button>
                 </div>
-                <Disclosure.Panel className="px-4 pt-4 pb-2 text-gray-500 dark:text-gray-400">
+                <Disclosure.Panel className="px-4 pt-4 pb-2 text-muted-foreground">
                   {chapter.topics.map((topic, topicIndex) => (
                     <div key={topicIndex} className="mb-6">
                       <div className="flex items-center mb-2">
-                        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">{topic.title}</h3>
+                        <h3 className="text-lg font-medium text-foreground">{topic.title}</h3>
                         <button
                           type="button"
                           onClick={() => setIsEditingTopic({ chapterIndex, topicIndex })}
-                          className="ml-2 text-gray-400 hover:text-amber-700"
+                          className="ml-2 text-muted-foreground hover:text-foreground"
                           aria-label={`Edit topic: ${topic.title}`}
                         >
                           <PencilIcon aria-hidden="true" className="h-4 w-4" />
@@ -254,7 +254,7 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-black/25" />
+            <div className="fixed inset-0 overlay-scrim" />
           </Transition.Child>
 
           <div className="fixed inset-0 overflow-y-auto overscroll-contain">
@@ -268,10 +268,10 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
               >
-                <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white dark:bg-gray-900 p-6 text-left align-middle shadow-xl transition">
+                <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-xs bg-card p-6 text-left align-middle transition">
                   <Dialog.Title
                     as="h3"
-                    className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100"
+                    className="text-lg font-medium leading-6 text-foreground"
                   >
                     Edit Chapter Title
                   </Dialog.Title>
@@ -291,21 +291,21 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                           }
                         }
                       }}
-                      className="w-full p-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-sm"
+                      className="input-field w-full rounded-xs px-3 text-base h-11"
                     />
                   </div>
 
                   <div className="mt-4 flex justify-end space-x-2">
                     <button
                       type="button"
-                      className="inline-flex justify-center rounded-md border border-transparent bg-gray-200 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+                      className="inline-flex justify-center rounded-xs border border-transparent bg-border px-4 py-2 text-sm font-medium text-foreground hover:bg-border"
                       onClick={() => setIsEditingChapter(null)}
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
-                      className="inline-flex justify-center rounded-md border border-transparent bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+                      className="cta-primary rounded-xs px-4 py-2 text-sm"
                       onClick={() => {
                         if (isEditingChapter !== null && editingBook.chapters[isEditingChapter]) {
                           handleUpdateChapterTitle(
@@ -337,7 +337,7 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-black/25" />
+            <div className="fixed inset-0 overlay-scrim" />
           </Transition.Child>
 
           <div className="fixed inset-0 overflow-y-auto overscroll-contain">
@@ -351,10 +351,10 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
               >
-                <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-2xl bg-white dark:bg-gray-900 p-6 text-left align-middle shadow-xl transition">
+                <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-xs bg-card p-6 text-left align-middle transition">
                   <Dialog.Title
                     as="h3"
-                    className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100"
+                    className="text-lg font-medium leading-6 text-foreground"
                   >
                     Edit Content
                   </Dialog.Title>
@@ -365,7 +365,7 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                       if (!topic) return null;
                       return (
                         <>
-                          <h4 className="text-md font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          <h4 className="text-md font-medium text-foreground mb-2">
                             {topic.title}
                           </h4>
                           <textarea
@@ -381,7 +381,7 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                                 updateEditingBook(updatedBook);
                               }
                             }}
-                            className="w-full p-2 border border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 rounded-sm"
+                            className="input-field w-full rounded-xs px-3 text-base py-2.5"
                             rows={10}
                           />
                         </>
@@ -392,14 +392,14 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
                   <div className="mt-4 flex justify-end space-x-2">
                     <button
                       type="button"
-                      className="inline-flex justify-center rounded-md border border-transparent bg-gray-200 dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-900 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+                      className="inline-flex justify-center rounded-xs border border-transparent bg-border px-4 py-2 text-sm font-medium text-foreground hover:bg-border"
                       onClick={() => setIsEditingTopic(null)}
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
-                      className="inline-flex justify-center rounded-md border border-transparent bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500"
+                      className="cta-primary rounded-xs px-4 py-2 text-sm"
                       onClick={() => {
                         if (isEditingTopic) {
                           const chapter = editingBook.chapters[isEditingTopic.chapterIndex];
@@ -424,10 +424,10 @@ function useBookEditorView({ book, filePath, onSave }: BookEditorProps) {
         </Dialog>
       </Transition>
 
-      <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-900 rounded-lg">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+      <div className="mt-6 p-4 bg-muted rounded-xs">
+        <p className="text-sm text-muted-foreground">
           Your book is being edited from: <br />
-          <code className="bg-gray-200 dark:bg-gray-800 dark:text-gray-300 px-2 py-1 rounded-sm">{filePath}</code>
+          <code className="bg-border px-2 py-1 rounded-xs">{filePath}</code>
         </p>
       </div>
     </div>

@@ -1,10 +1,8 @@
 import { forwardRef, type HTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
-// Card: Paper Card on Paper, 1px hairline, 18px radius, no shadow. Most
-// "cards" in the notebook are hairline-divided rows instead; use this for a
-// genuinely contained thing (a form, a plan). See DESIGN.md → Components →
-// Cards / Rows.
+// A white sheet with a hairline and no shadow. Use it for one contained thing
+// (a form, a plan); lists are divided rows. See DESIGN.md → Components.
 export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function Card(
   { className, ...props },
   ref
@@ -12,7 +10,7 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(f
   return (
     <div
       ref={ref}
-      className={cn('rounded-xl border border-border bg-card text-card-foreground', className)}
+      className={cn('rounded-xs border border-border bg-card text-card-foreground', className)}
       {...props}
     />
   )
@@ -24,10 +22,9 @@ export const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   }
 )
 
-// A heading, so the Serif Speaks Rule applies to it by element name.
 export const CardTitle = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(
   function CardTitle({ className, ...props }, ref) {
-    return <h3 ref={ref} className={cn('text-card-title font-display', className)} {...props} />
+    return <h3 ref={ref} className={cn('text-card-title', className)} {...props} />
   }
 )
 

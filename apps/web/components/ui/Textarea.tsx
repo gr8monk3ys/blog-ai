@@ -13,7 +13,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     <textarea
       ref={ref}
       className={cn(
-        'input-field flex min-h-20 w-full rounded-sm px-3 py-2 text-sm leading-relaxed disabled:cursor-not-allowed disabled:opacity-50',
+        'input-field flex min-h-20 w-full rounded-xs px-3 py-2 text-sm leading-relaxed disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       {...props}

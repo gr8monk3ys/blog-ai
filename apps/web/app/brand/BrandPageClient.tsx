@@ -3,55 +3,39 @@
 import type { ApiEnvelope } from '@/types/api'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { m, AnimatePresence } from 'framer-motion'
-import SiteHeader from '../../components/SiteHeader'
-import SiteFooter from '../../components/SiteFooter'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
+import { EmptyState } from '../../components/ui/EmptyState'
 import BrandProfileCard from '../../components/brand/BrandProfileCard'
 import BrandProfileForm, { BrandProfileFormData } from '../../components/brand/BrandProfileForm'
-import {
-  SparklesIcon,
-  PlusIcon,
-  XMarkIcon,
-} from '@heroicons/react/24/outline'
-import { BrandProfile, SAMPLE_BRAND_PROFILES } from '../../types/brand'
+import type { BrandProfile } from '../../types/brand'
 import { useConfirmModal } from '../../hooks/useConfirmModal'
 import { getDefaultHeaders } from '../../lib/api'
-
-async function loadBrandProfiles(): Promise<BrandProfile[]> {
-  try {
-    const response = await fetch('/api/brand-profiles', {
-      headers: await getDefaultHeaders(),
-    })
-    const data = (await response.json()) as ApiEnvelope<BrandProfile[]>
-    if (data.success && Array.isArray(data.data)) {
-      return data.data
-    }
-  } catch (error) {
-    console.error('Error fetching brand profiles:', error)
-  }
-
-  return SAMPLE_BRAND_PROFILES
-}
+import { fetchBrandProfiles, PROFILES_UNAVAILABLE } from '../../lib/brand-profiles'
 
 function useBrandPageView() {
   const { confirm, ConfirmModalComponent } = useConfirmModal()
 
-  const [profiles, setProfiles] = useState<BrandProfile[]>(SAMPLE_BRAND_PROFILES)
+  const [profiles, setProfiles] = useState<BrandProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [editingProfile, setEditingProfile] = useState<BrandProfile | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   // Fetch profiles from API
   useEffect(() => {
     let mounted = true
 
     const initializeProfiles = async () => {
-      const loadedProfiles = await loadBrandProfiles()
-      if (mounted) {
-        setProfiles(loadedProfiles)
-        setLoading(false)
+      try {
+        const loadedProfiles = await fetchBrandProfiles()
+        if (mounted) setProfiles(loadedProfiles)
+      } catch {
+        if (mounted) setLoadFailed(true)
+      } finally {
+        if (mounted) setLoading(false)
       }
     }
 
@@ -176,270 +160,130 @@ function useBrandPageView() {
     }
   }
 
+  const formOpen = showForm || editingProfile !== null
+  const closeForm = (): void => {
+    setShowForm(false)
+    setEditingProfile(null)
+  }
+
   return (
-    <>
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
-      {/* Confirm Modal */}
-      <ConfirmModalComponent />
-
-      {/* Hero Section */}
-      <section className="bg-linear-to-r from-amber-700 to-amber-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center"
-          >
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white/10 mb-6">
-              <SparklesIcon aria-hidden="true" className="w-8 h-8 text-white" />
-            </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
-              Brand Voice Profiles
-            </h1>
-            <p className="text-lg sm:text-xl text-amber-100 max-w-2xl mx-auto">
-              Define the positioning, tone, and examples that make your content feel like your
-              team instead of generic AI copy.
-            </p>
-          </m.div>
-        </div>
-      </section>
-
-      {/* Main Content */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.05 }}
-          className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/80 p-5 dark:border-amber-900/40 dark:bg-amber-950/30"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-amber-900 dark:text-amber-100">
-                Start Here If You Want Content Worth Paying For
-              </h2>
-              <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">
-                Brand voice is the foundation for the strongest paid workflow in this product.
-                After you save a profile, use bulk generation to turn that voice into repeatable
-                SEO content output.
-              </p>
-            </div>
-            <Link
-              href="/bulk"
-              className="inline-flex items-center justify-center rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-800"
-            >
-              Continue To Bulk Workflow
-            </Link>
-          </div>
-        </m.div>
-
-        {/* Error message */}
-        {error && (
-          <m.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 p-4 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-100 dark:border-red-800 flex items-center justify-between"
-          >
-            <span>{error}</span>
-            <button
-              aria-label="Dismiss error"
-              type="button"
-              onClick={() => setError(null)}
-              className="text-red-400 hover:text-red-600 dark:hover:text-red-300"
-            >
-              <XMarkIcon aria-hidden="true" className="w-5 h-5" />
-            </button>
-          </m.div>
-        )}
-
-        {/* Actions */}
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Your Brand Profiles
-            </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {profiles.length} profile{profiles.length !== 1 ? 's' : ''} created
-            </p>
-          </div>
-          {!showForm && !editingProfile && (
-            <button
-              type="button"
-              onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-amber-700 rounded-lg hover:bg-amber-800 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2"
-            >
-              <PlusIcon aria-hidden="true" className="w-4 h-4" />
-              Create Profile
-            </button>
-          )}
-        </div>
-
-        {/* Form */}
-        <AnimatePresence mode="wait">
-          {(showForm || editingProfile) && (
-            <m.div
-              key="form"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="mb-8"
-            >
-              <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs border border-gray-200 dark:border-gray-800 p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                    {editingProfile ? 'Edit Profile' : 'Create New Profile'}
-                  </h3>
-                  <button
-                    aria-label="Close form"
-                    type="button"
-                    onClick={() => {
-                      setShowForm(false)
-                      setEditingProfile(null)
-                    }}
-                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-                  >
-                    <XMarkIcon aria-hidden="true" className="w-5 h-5" />
-                  </button>
-                </div>
-                <BrandProfileForm
-                  key={editingProfile?.id ?? 'new-profile'}
-                  profile={editingProfile}
-                  onSubmit={editingProfile ? handleUpdateProfile : handleCreateProfile}
-                  onCancel={() => {
-                    setShowForm(false)
-                    setEditingProfile(null)
-                  }}
-                  isLoading={saving}
-                />
-              </div>
-            </m.div>
-          )}
-        </AnimatePresence>
-
-        {/* Profiles Grid */}
-        <AnimatePresence mode="wait">
-          {loading ? (
-            <m.div
-              key="loading"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-            >
-              {[1, 2, 3].map((slot) => (
-                <div
-                  key={`brand-skeleton-${slot}`}
-                  className="h-64 bg-gray-100 dark:bg-gray-800 rounded-xl animate-pulse"
-                />
-              ))}
-            </m.div>
-          ) : profiles.length === 0 ? (
-            <m.div
-              key="empty"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="text-center py-12 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800"
-            >
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                <SparklesIcon aria-hidden="true" className="w-8 h-8 text-gray-400" />
-              </div>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                No Brand Profiles Yet
-              </h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto mb-6">
-                Create your first brand voice profile to ensure consistent
-                messaging in your AI-generated content.
-              </p>
+    <AppShell
+      board
+      top={
+        <PageTop
+          plain
+          title="Brand voices"
+          lead="Save how your brand sounds once. Every draft can start from it, and be scored against it."
+          actions={
+            !formOpen && !loading && profiles.length > 0 ? (
               <button
                 type="button"
                 onClick={() => setShowForm(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-amber-700 rounded-lg hover:bg-amber-800 transition-colors"
+                className="cta-primary h-11 rounded-xs px-6"
               >
-                <PlusIcon aria-hidden="true" className="w-4 h-4" />
-                Create Your First Profile
+                New voice
               </button>
-            </m.div>
-          ) : (
-            <m.div
-              key="grid"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-            >
-              {profiles.map((profile, index) => (
-                <BrandProfileCard
-                  key={profile.id}
-                  profile={profile}
-                  index={index}
-                  onEdit={(p) => setEditingProfile(p)}
-                  onDelete={handleDeleteProfile}
-                  onSetDefault={handleSetDefault}
-                />
-              ))}
-            </m.div>
-          )}
-        </AnimatePresence>
-      </section>
+            ) : undefined
+          }
+        >
+          <nav aria-label="Brand voice tools" className="mt-5 flex flex-wrap gap-x-6">
+            <Link href="/brand/train" className="label-link">
+              Train a voice on your writing
+            </Link>
+            <Link href="/brand/score" className="label-link">
+              Score a draft
+            </Link>
+          </nav>
+        </PageTop>
+      }
+    >
+      <ConfirmModalComponent />
 
-      {/* Tips Section */}
-      <section className="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-          >
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6 text-center">
-              Tips for Creating Effective Brand Profiles
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-                <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center mb-4">
-                  <span className="text-lg font-bold text-amber-700">1</span>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                  Be Specific with Tone
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Choose 3-5 tone keywords that truly represent your brand. Avoid
-                  generic terms and be as specific as possible.
-                </p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-                <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center mb-4">
-                  <span className="text-lg font-bold text-amber-700">2</span>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                  Provide Example Content
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Include a paragraph of your best content as an example. This helps
-                  the AI understand your unique voice and style.
-                </p>
-              </div>
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-                <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center mb-4">
-                  <span className="text-lg font-bold text-amber-700">3</span>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                  Define Words to Avoid
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  List words and phrases that do not fit your brand. This helps
-                  ensure generated content stays authentic to your voice.
-                </p>
-              </div>
-            </div>
-          </m.div>
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start justify-between gap-4 border-l-4 border-destructive bg-card p-4 text-destructive"
+        >
+          <p>{error}</p>
+          <button type="button" onClick={() => setError(null)} className="label-link text-sm">
+            Dismiss
+          </button>
         </div>
-      </section>
+      )}
 
-      </main>
-      <SiteFooter />
-    </>
+      {formOpen && (
+        <section className="sheet mb-8 p-5 sm:p-8" aria-labelledby="voice-form-heading">
+          <h2 id="voice-form-heading" className="text-section-title mb-6">
+            {editingProfile ? `Edit ${editingProfile.name}` : 'New voice'}
+          </h2>
+          <BrandProfileForm
+            key={editingProfile?.id ?? 'new-profile'}
+            profile={editingProfile}
+            onSubmit={editingProfile ? handleUpdateProfile : handleCreateProfile}
+            onCancel={closeForm}
+            isLoading={saving}
+          />
+        </section>
+      )}
+
+      {loading ? (
+        <div role="status" className="space-y-5">
+          <span className="sr-only">Loading your brand voices</span>
+          {[1, 2].map((slot) => (
+            <div key={slot} className="sheet h-56 animate-pulse" />
+          ))}
+        </div>
+      ) : loadFailed ? (
+        <EmptyState
+          title="Your brand voices didn’t load"
+          action={
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="cta-primary h-11 rounded-xs px-6"
+            >
+              Try again
+            </button>
+          }
+        >
+          {PROFILES_UNAVAILABLE.split('. ')[1]}
+        </EmptyState>
+      ) : profiles.length === 0 ? (
+        !formOpen && (
+          <EmptyState
+            title="No brand voices yet"
+            action={
+              <button
+                type="button"
+                onClick={() => setShowForm(true)}
+                className="cta-primary h-12 rounded-xs px-7 text-base"
+              >
+                Create your first voice
+              </button>
+            }
+          >
+            Pick a few words for how you sound, list the ones you’d never use, and paste a paragraph
+            you’re proud of.
+          </EmptyState>
+        )
+      ) : (
+        <div className="space-y-5">
+          {profiles.map((profile) => (
+            <BrandProfileCard
+              key={profile.id}
+              profile={profile}
+              onEdit={(p) => {
+                setShowForm(false)
+                setEditingProfile(p)
+                window.scrollTo({ top: 0 })
+              }}
+              onDelete={handleDeleteProfile}
+              onSetDefault={handleSetDefault}
+            />
+          ))}
+        </div>
+      )}
+    </AppShell>
   )
 }
 

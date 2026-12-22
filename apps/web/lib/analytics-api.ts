@@ -13,7 +13,6 @@ import type {
   CategoryBreakdown,
   TimeRangeOption,
 } from '../types/analytics'
-import { getCategoryColor } from '../types/analytics'
 
 // API endpoint base
 const ANALYTICS_API_BASE = `${API_BASE_URL}/api/${API_VERSION}/analytics`
@@ -138,7 +137,6 @@ export async function getCategoryBreakdown(
       category: item.category,
       count: item.count,
       percentage: item.percentage,
-      color: getCategoryColor(item.category),
     }))
   } catch (err) {
     if (process.env.NODE_ENV === 'production') throw err
@@ -271,19 +269,18 @@ function getMockTimelineData(timeRange: TimeRangeOption): TimelineDataPoint[] {
 
 function getMockCategoryBreakdown(): CategoryBreakdown[] {
   return [
-    { category: 'blog', count: 412, percentage: 33, color: getCategoryColor('blog') },
-    { category: 'email', count: 268, percentage: 21.5, color: getCategoryColor('email') },
+    { category: 'blog', count: 412, percentage: 33 },
+    { category: 'email', count: 268, percentage: 21.5 },
     {
       category: 'social-media',
       count: 224,
       percentage: 18,
-      color: getCategoryColor('social-media'),
     },
-    { category: 'business', count: 156, percentage: 12.5, color: getCategoryColor('business') },
-    { category: 'seo', count: 98, percentage: 7.9, color: getCategoryColor('seo') },
-    { category: 'naming', count: 45, percentage: 3.6, color: getCategoryColor('naming') },
-    { category: 'video', count: 32, percentage: 2.6, color: getCategoryColor('video') },
-    { category: 'rewriting', count: 12, percentage: 0.9, color: getCategoryColor('rewriting') },
+    { category: 'business', count: 156, percentage: 12.5 },
+    { category: 'seo', count: 98, percentage: 7.9 },
+    { category: 'naming', count: 45, percentage: 3.6 },
+    { category: 'video', count: 32, percentage: 2.6 },
+    { category: 'rewriting', count: 12, percentage: 0.9 },
   ]
 }
 

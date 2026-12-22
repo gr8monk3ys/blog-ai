@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { motion } from 'framer-motion'
 import type {
   ContentFormatId,
   ContentFormatInfo,
@@ -26,75 +25,52 @@ function FormatSelectorComponent({
   onTransform,
 }: FormatSelectorProps) {
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-        Select Target Formats
-        <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-2">
-          ({selectedFormats.length}/6 selected)
-        </span>
+    <section className="sheet p-5 sm:p-6" aria-labelledby="formats-heading">
+      <h2 id="formats-heading" className="text-card-title">
+        Turn it into
       </h2>
+      <p className="mt-1 text-muted-foreground">Up to six. {selectedFormats.length} picked.</p>
 
-      <div className="grid grid-cols-2 gap-3">
+      <ul className="mt-4 divide-y divide-border border-y border-border">
         {formats.map((format) => {
-          const isSelected = selectedFormats.includes(format.format)
           const preview = previews.get(format.format)
-
           return (
-            <motion.button
-              key={format.format}
-              onClick={() => onToggleFormat(format.format)}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className={`p-4 rounded-lg text-left transition ${
-                isSelected
-                  ? 'bg-amber-50 dark:bg-amber-900/30 border-2 border-amber-500'
-                  : 'bg-gray-50 dark:bg-gray-800/50 border-2 border-transparent hover:border-gray-200 dark:hover:border-gray-700'
-              }`}
-            >
-              <div className="min-w-0">
-                <p className="font-medium text-gray-900 dark:text-gray-100">{format.name}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{format.platform}</p>
-              </div>
-              {preview && (
-                <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 line-clamp-2">
-                  {preview.sample_hook}
-                </p>
-              )}
-            </motion.button>
+            <li key={format.format}>
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 py-3 hover:bg-accent">
+                <input
+                  type="checkbox"
+                  name="format"
+                  checked={selectedFormats.includes(format.format)}
+                  onChange={() => onToggleFormat(format.format)}
+                  className="mt-0.5 size-5 shrink-0 accent-foreground"
+                />
+                <span className="min-w-0">
+                  <span className="font-semibold">{format.name}</span>
+                  {preview && (
+                    <span className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+                      {preview.sample_hook}
+                    </span>
+                  )}
+                </span>
+              </label>
+            </li>
           )
         })}
-      </div>
+      </ul>
 
       <button
+        type="button"
         onClick={onTransform}
         disabled={isTransforming || selectedFormats.length === 0}
-        className="w-full mt-6 py-3 px-4 bg-amber-700 text-white rounded-lg hover:bg-amber-800 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed transition-colors font-medium"
+        className="cta-primary mt-6 h-12 w-full rounded-xs px-4 text-base"
       >
-        {isTransforming ? (
-          <span className="flex items-center justify-center gap-2">
-            <svg aria-hidden="true" className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-                fill="none"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-              />
-            </svg>
-            Transforming…
-          </span>
-        ) : (
-          `Remix to ${selectedFormats.length} Format${selectedFormats.length !== 1 ? 's' : ''}`
-        )}
+        {isTransforming
+          ? 'Remixing…'
+          : selectedFormats.length === 0
+            ? 'Pick a format to remix'
+            : `Remix into ${selectedFormats.length} format${selectedFormats.length !== 1 ? 's' : ''}`}
       </button>
-    </div>
+    </section>
   )
 }
 

@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Wordmark } from '../../components/brand/Wordmark'
 import OnboardingWizard from '../../components/onboarding/OnboardingWizard'
 
 /* -------------------------------------------------------------------------- */
@@ -89,42 +91,30 @@ function useClerkUserName(): { name: string; isLoaded: boolean } {
 /**
  * `/onboarding` -- Multi-step first-time user setup page.
  *
- * Renders the onboarding wizard in a distraction-free layout (no header/footer).
+ * No site header or footer, so the setup is the only thing on the page, but
+ * there is always a way out: home on the wordmark, and straight to the editor.
  */
 export default function OnboardingPageClient() {
   const { name: userName, isLoaded } = useClerkUserName()
 
-  if (!isLoaded) {
-    return (
-      <main id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center">
-        <div className="flex items-center gap-3" role="status" aria-label="Loading">
-          <div className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse" />
-          <div
-            className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse"
-            style={{ animationDelay: '150ms' }}
-          />
-          <div
-            className="h-2.5 w-2.5 rounded-full bg-amber-600 animate-pulse"
-            style={{ animationDelay: '300ms' }}
-          />
-        </div>
-      </main>
-    )
-  }
-
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen flex flex-col items-center justify-center px-4 py-12 sm:py-16">
-      {/* Skip link for keyboard users */}
-      <a
-        href="#onboarding-wizard"
-        className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-4 focus-visible:left-4 focus-visible:z-50 focus-visible:rounded-lg focus-visible:bg-amber-700 focus-visible:px-4 focus-visible:py-2 focus-visible:text-sm focus-visible:font-medium focus-visible:text-white"
-      >
-        Skip to onboarding wizard
-      </a>
-
-      <div id="onboarding-wizard" className="w-full">
-        <OnboardingWizard initialName={userName} />
+    <main id="main-content" tabIndex={-1} className="board min-h-screen px-4 pt-6 pb-16 sm:px-6">
+      <div className="mx-auto mb-8 flex max-w-2xl items-center justify-between gap-4 sm:mb-14">
+        <Link href="/" className="py-2">
+          <Wordmark />
+        </Link>
+        <Link href="/generate" className="label-link text-sm">
+          Set up later
+        </Link>
       </div>
+
+      {isLoaded ? (
+        <OnboardingWizard initialName={userName} />
+      ) : (
+        <div role="status" className="sheet mx-auto h-96 max-w-2xl animate-pulse">
+          <span className="sr-only">Loading</span>
+        </div>
+      )}
     </main>
   )
 }

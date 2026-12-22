@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import { CheckIcon } from '@heroicons/react/24/outline'
 import SiteHeader from '../components/SiteHeader'
 import SiteFooter from '../components/SiteFooter'
 import { useAuth } from '../lib/clerk-ui'
@@ -18,19 +17,17 @@ import {
   CAPABILITIES,
 } from './_home/data'
 
-// The home page as a proofing desk (DESIGN.md → Proposal: The Proofing Desk).
-// The `proof-desk` wrapper switches the whole document to the desk's tokens:
-// cool off-white, black ink, one correction pencil. The hero shows the
-// product (a voice sample beside a draft marked up against it); everything
-// under it stays quiet so that exhibit is the one loud thing. Nothing
-// animates itself in: the first paint is the final paint.
+// The home page is the layout board (DESIGN.md): the hero lays a draft on it,
+// marked up against a voice sample, and everything under it stays quiet so
+// that sheet is the one loud thing. Nothing animates itself in: the first
+// paint is the final paint.
 
-const primaryButton = 'cta-primary h-12 rounded-xs px-7 text-base font-semibold'
+const primaryButton = 'cta-primary h-12 rounded-xs px-7 text-base'
 const secondaryButton = 'cta-secondary h-12 rounded-xs px-7 text-base'
 const textLink =
-  'font-medium underline decoration-border decoration-2 underline-offset-4 transition-colors hover:text-mark hover:decoration-mark'
+  'font-semibold underline decoration-input decoration-2 underline-offset-4 hover:decoration-mark'
 const section = 'mx-auto max-w-7xl px-4 py-16 sm:px-6 md:py-20 lg:px-8 lg:py-24'
-const sectionTitle = 'text-[clamp(1.75rem,3.4vw,2.6rem)] text-balance'
+const sectionTitle = 'text-section-title lg:text-[2.75rem]'
 const lead = 'mt-4 max-w-prose text-lg leading-relaxed text-muted-foreground text-pretty'
 
 interface Cta {
@@ -59,7 +56,7 @@ export default function Home(): React.ReactElement {
     : { href: '/pricing', label: 'View plans' }
 
   return (
-    <div className="proof-desk">
+    <>
       {/* Rendered here, not in the server page: a server component's output is
        * sent twice (HTML and the RSC payload), a client component's once, and
        * the home document has a byte budget (scripts/check-lighthouse-score.mjs). */}
@@ -80,7 +77,7 @@ export default function Home(): React.ReactElement {
         <ClosingCta primary={primaryCta} />
       </main>
       <SiteFooter />
-    </div>
+    </>
   )
 }
 
@@ -99,43 +96,45 @@ function Rule(): React.ReactElement {
 
 function Hero({ primary, secondary }: { primary: Cta; secondary: Cta }): React.ReactElement {
   return (
-    <section className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 md:pb-20 lg:px-8 lg:pt-16">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
-        {/* The h1 is the LCP element and paints in the server HTML. */}
-        <h1 className="text-[clamp(2.6rem,6.4vw,5.4rem)] font-extrabold leading-none tracking-[-0.04em]">
-          Drafts your editor doesn&rsquo;t have to rewrite.
-        </h1>
-        <div className="lg:pb-2">
-          <p className="max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
-            Blog AI learns your brand&rsquo;s voice from writing you&rsquo;ve already published,
-            drafts SEO posts in it, and scores every draft against it. Review becomes a
-            read-through, not a rewrite.
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Link href={primary.href} className={primaryButton}>
-              {primary.label}
-            </Link>
-            <Link href={secondary.href} className={secondaryButton}>
-              {secondary.label}
-            </Link>
+    <>
+      <section className="board border-b-2 border-foreground">
+        <div className="mx-auto max-w-7xl px-4 pt-10 pb-12 sm:px-6 lg:px-8 lg:pt-14 lg:pb-16">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:gap-16">
+            {/* The h1 is the LCP element and paints in the server HTML. */}
+            <h1 className="text-display">Drafts your editor doesn&rsquo;t have to rewrite.</h1>
+            <div className="lg:pb-2">
+              <p className="max-w-xl text-lg leading-relaxed text-pretty">
+                Blog AI learns your brand&rsquo;s voice from writing you&rsquo;ve already published,
+                drafts SEO posts in it, and scores every draft against it. Review becomes a
+                read-through, not a rewrite.
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Link href={primary.href} className={primaryButton}>
+                  {primary.label}
+                </Link>
+                <Link href={secondary.href} className={secondaryButton}>
+                  {secondary.label}
+                </Link>
+              </div>
+              <p className="mt-4">
+                The free plan needs no credit card. Voice training and scoring come with Pro.
+              </p>
+            </div>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            The free plan needs no credit card. Voice training and scoring come with Pro.
-          </p>
+
+          <ProofExhibit className="mt-12 lg:mt-14" />
         </div>
-      </div>
+      </section>
 
-      <ProofExhibit className="mt-12 lg:mt-16" />
-
-      <dl className="mt-14 grid gap-x-10 gap-y-7 border-t-2 border-foreground pt-8 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+      <dl className="mx-auto grid max-w-7xl gap-x-10 gap-y-7 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] lg:px-8 lg:py-14">
         {advertised(BENEFITS).map((benefit) => (
           <div key={benefit.title}>
-            <dt className="font-semibold">{benefit.title}</dt>
+            <dt className="text-card-title">{benefit.title}</dt>
             <dd className="mt-1.5 leading-relaxed text-muted-foreground">{benefit.description}</dd>
           </div>
         ))}
       </dl>
-    </section>
+    </>
   )
 }
 
@@ -150,7 +149,7 @@ function Demo(): React.ReactElement {
         A walk through saving your brand voice, picking a workflow and queuing a batch of drafts.
       </p>
       <video
-        className="mt-10 aspect-video w-full max-w-4xl border border-border bg-card"
+        className="mt-10 aspect-video w-full max-w-4xl border-2 border-foreground bg-card"
         src="/videos/blog-ai-demo.mp4"
         controls
         playsInline
@@ -201,7 +200,7 @@ function ToolTypes(): React.ReactElement {
         one prompt box for everything.
       </p>
       <nav className="mt-8 max-w-4xl" aria-label="Browse tools by category">
-        <ul className="flex flex-wrap gap-x-7 gap-y-3 text-lg">
+        <ul className="flex flex-wrap gap-x-9 gap-y-4 text-2xl tracking-tight">
           {TOOL_CATEGORY_LINKS.map((category) => (
             <li key={category.key}>
               <Link href={`/tools/category/${category.key}`} className={textLink}>
@@ -242,12 +241,7 @@ function Capabilities(): React.ReactElement {
   )
 }
 
-/**
- * The pricing teaser as a ledger on a white proof sheet: three columns divided
- * by hairlines, the price set large in tabular figures, features as hairline
- * rows with the check in ink. The hero holds this view's one primary button,
- * so every plan's action here is the secondary shape.
- */
+/** Three plans on one sheet, divided by hairlines. */
 function Plans(): React.ReactElement {
   return (
     <section className={section}>
@@ -257,27 +251,21 @@ function Plans(): React.ReactElement {
         bulk production.
       </p>
 
-      <div className="mt-12 grid divide-y divide-border border border-border bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
+      <div className="mt-12 grid divide-y divide-border border-2 border-foreground bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
         {PRICING_TIERS.map((tier) => (
           <div key={tier.name} className="flex flex-col p-6 sm:p-8">
-            <div className="flex items-baseline justify-between gap-4">
-              <h3 className="text-2xl">{tier.name}</h3>
-              {tier.highlighted ? (
-                <span className="font-margin text-lg italic text-mark">Most teams pick this</span>
-              ) : null}
-            </div>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{tier.description}</p>
+            <h3 className="text-2xl">{tier.name}</h3>
+            <p className="mt-2 text-muted-foreground">{tier.description}</p>
 
             <p className="mt-6 flex items-baseline gap-1.5">
               <span className="text-5xl font-extrabold tracking-tight tabular-nums">{tier.price}</span>
-              <span className="text-sm text-muted-foreground">{tier.period}</span>
+              <span className="text-muted-foreground">{tier.period}</span>
             </p>
 
             <ul className="mt-8 grow divide-y divide-border border-y border-border" role="list">
               {withoutUnavailableFeatures(tier.features).map((feature) => (
-                <li key={feature} className="flex items-start gap-3 py-3 text-sm">
-                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />
-                  <span>{feature}</span>
+                <li key={feature} className="py-2.5">
+                  {feature}
                 </li>
               ))}
             </ul>
@@ -300,13 +288,13 @@ function Plans(): React.ReactElement {
 
 function ClosingCta({ primary }: { primary: Cta }): React.ReactElement {
   return (
-    <section className="border-t-2 border-foreground">
+    <section className="board border-t-2 border-foreground">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end lg:gap-16 lg:px-8 lg:py-24">
-        <h2 className="text-[clamp(2rem,4.4vw,3.6rem)] font-extrabold leading-none tracking-[-0.04em]">
+        <h2 className="text-page-title">
           Give your editor a lighter week.
         </h2>
         <div>
-          <p className="max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
+          <p className="max-w-xl text-lg leading-relaxed text-pretty">
             Use Blog AI when prompt-by-prompt writing stops scaling and every draft needs the same
             voice, structure and keywords.
           </p>

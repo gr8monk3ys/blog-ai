@@ -65,8 +65,8 @@ describe('brand assets', () => {
       expect(path?.getAttribute('d')).toBe(MARK_PATH)
       expect(path?.getAttribute('fill-rule')).toBe('evenodd')
     }
-    expect(readFileSync(join(BRAND, 'mark.svg'), 'utf8')).toContain('#2a3f79')
-    expect(readFileSync(join(BRAND, 'mark-dark.svg'), 'utf8')).toContain('#a0b2e3')
+    expect(readFileSync(join(BRAND, 'mark.svg'), 'utf8')).toContain('#c31d28')
+    expect(readFileSync(join(BRAND, 'mark-dark.svg'), 'utf8')).toContain('#f77e86')
     expect(readFileSync(join(BRAND, 'mark-mono.svg'), 'utf8')).toContain('fill="#000"')
   })
 
@@ -109,8 +109,8 @@ describe('brand assets', () => {
     expect(existsSync(join(PUBLIC, 'icon.svg'))).toBe(false)
     expect(existsSync(join(PUBLIC, 'manifest.json'))).toBe(false)
     const manifest = readFileSync(join(ROOT, 'app', 'manifest.ts'), 'utf8')
-    expect(manifest).toContain("theme_color: '#2a3f79'")
-    expect(manifest).toContain("background_color: '#f9f8f5'")
+    expect(manifest).toContain("theme_color: '#d2eaf4'")
+    expect(manifest).toContain("background_color: '#ffffff'")
     expect(manifest).toContain('/android-chrome-512x512.png')
     const layout = readFileSync(join(ROOT, 'app', 'layout.tsx'), 'utf8')
     expect(layout).toContain('/favicon.ico')

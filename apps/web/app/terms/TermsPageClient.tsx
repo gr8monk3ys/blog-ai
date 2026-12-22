@@ -1,24 +1,16 @@
-import SiteHeader from '../../components/SiteHeader'
-import SiteFooter from '../../components/SiteFooter'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
 
 const LAST_UPDATED = 'February 22, 2026'
 const LEGAL_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@lscaturchio.xyz'
 
-// A legal page on the notebook: the reading column (42rem), a wall label with
-// the date, the title in Fraunces, the terms in `prose` on the tokens.
 export default function TermsPageClient(): React.ReactElement {
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader />
-
-      <main id="main-content" tabIndex={-1} className="flex-1 py-12 md:py-16">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
-          <p className="label-mono">Legal · Last updated {LAST_UPDATED}</p>
-          <h1 className="text-page-title mt-3">Terms of Service</h1>
-
-          <hr className="gallery-rule mt-10" />
-
-          <div className="prose prose-notebook mt-10 max-w-none">
+    <AppShell
+      width="max-w-3xl"
+      top={<PageTop width="max-w-3xl" title="Terms of Service" lead={`Last updated ${LAST_UPDATED}`} />}
+    >
+      <div className="prose prose-board max-w-none">
             <p>
               These Terms of Service (“Terms”) govern your access to
               and use of Blog AI (“we”, “our”, or
@@ -193,11 +185,7 @@ export default function TermsPageClient(): React.ReactElement {
               If you have questions about these Terms, please contact us at{' '}
               <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>.
             </p>
-          </div>
-        </div>
-      </main>
-
-      <SiteFooter />
-    </div>
+      </div>
+    </AppShell>
   )
 }

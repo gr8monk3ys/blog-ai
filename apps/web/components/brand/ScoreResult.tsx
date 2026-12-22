@@ -1,70 +1,59 @@
 'use client'
 
 import React, { memo } from 'react'
-import { motion } from 'framer-motion'
 import type { VoiceScore } from '@/types/brand'
+import { Meter } from '../ui/Meter'
 
 interface ScoreResultProps {
   score: VoiceScore
 }
 
-function getQualityColor(score: number) {
-  if (score >= 0.8) return 'text-emerald-600 dark:text-emerald-400'
-  if (score >= 0.6) return 'text-yellow-600 dark:text-yellow-400'
-  return 'text-red-600 dark:text-red-400'
-}
+const percent = (value: number): number => Math.round(value * 100)
 
-function ScoreResultComponent({ score }: ScoreResultProps) {
+function ScoreResultComponent({ score }: ScoreResultProps): React.ReactElement {
+  const parts = [
+    { label: 'Tone', value: percent(score.tone_match) },
+    { label: 'Vocabulary', value: percent(score.vocabulary_match) },
+    { label: 'Style', value: percent(score.style_match) },
+  ]
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mt-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg"
-    >
-      <div className="flex items-center justify-between mb-4">
-        <h4 className="font-medium text-gray-900 dark:text-gray-100">Voice Match Score</h4>
-        <span
-          className={`text-2xl font-bold ${getQualityColor(score.overall_score)}`}
-        >
-          {Math.round(score.overall_score * 100)}%
+    <div>
+      <p className="flex items-baseline gap-2">
+        <span className="text-5xl font-extrabold tracking-tight tabular-nums">
+          {percent(score.overall_score)}%
         </span>
-      </div>
+        <span className="text-muted-foreground">voice match</span>
+      </p>
 
-      <div className="grid grid-cols-3 gap-2 text-sm">
-        <div className="text-center p-2 bg-white dark:bg-gray-900 rounded-sm">
-          <div className="font-medium text-gray-900 dark:text-gray-100">
-            {Math.round(score.tone_match * 100)}%
+      <dl className="mt-5 space-y-3">
+        {parts.map((part) => (
+          <div key={part.label} className="grid grid-cols-[6rem_1fr_3rem] items-center gap-3">
+            <dt>{part.label}</dt>
+            <dd>
+              <Meter value={part.value} />
+            </dd>
+            <dd className="text-right font-semibold tabular-nums">{part.value}%</dd>
           </div>
-          <div className="text-gray-500 dark:text-gray-400">Tone</div>
-        </div>
-        <div className="text-center p-2 bg-white dark:bg-gray-900 rounded-sm">
-          <div className="font-medium text-gray-900 dark:text-gray-100">
-            {Math.round(score.vocabulary_match * 100)}%
-          </div>
-          <div className="text-gray-500 dark:text-gray-400">Vocabulary</div>
-        </div>
-        <div className="text-center p-2 bg-white dark:bg-gray-900 rounded-sm">
-          <div className="font-medium text-gray-900 dark:text-gray-100">
-            {Math.round(score.style_match * 100)}%
-          </div>
-          <div className="text-gray-500 dark:text-gray-400">Style</div>
-        </div>
-      </div>
+        ))}
+      </dl>
 
       {score.suggestions.length > 0 && (
-        <div className="mt-4">
-          <h5 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Suggestions</h5>
-          <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-            {score.suggestions.map((s, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <span className="text-amber-500">&bull;</span>
-                {s}
+        <div className="mt-6 border-t border-border pt-5">
+          <h3 className="font-bold">What to change</h3>
+          <ol className="mt-3 space-y-3 text-mark">
+            {score.suggestions.map((suggestion, i) => (
+              <li key={i} className="grid grid-cols-[1.25rem_1fr] gap-1 font-medium leading-snug">
+                <span aria-hidden="true" className="text-sm leading-snug font-semibold">
+                  {i + 1}
+                </span>
+                {suggestion}
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       )}
-    </motion.div>
+    </div>
   )
 }
 

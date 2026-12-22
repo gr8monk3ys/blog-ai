@@ -2,7 +2,6 @@
 
 import type { ErrorBody } from '@/types/api'
 import { useState } from 'react'
-import { XMarkIcon, EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../../../lib/api'
 import type { ToastOptions } from '../../../../hooks/useToast'
 import type { WebhookSubscription, WebhookEventType } from '../../../../types/webhooks'
@@ -73,26 +72,14 @@ export default function CreateWebhookForm({ editingSubscription, onClose, onSucc
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-          {isEditing ? 'Edit Webhook' : 'New Webhook'}
-        </h2>
-        <button
-          aria-label="Close"
-          type="button"
-          onClick={onClose}
-          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-        >
-          <XMarkIcon aria-hidden="true" className="w-5 h-5" />
-        </button>
-      </div>
+    <div className="sheet p-5 sm:p-6">
+      <h2 className="text-card-title mb-5">{isEditing ? 'Edit webhook' : 'New webhook'}</h2>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* URL */}
         <div>
-          <label htmlFor="wh-url" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-            Endpoint URL <span className="text-red-500">*</span>
+          <label htmlFor="wh-url" className="block mb-1.5 font-semibold">
+            Send events to
           </label>
           <input
             name="wh-url"
@@ -102,26 +89,24 @@ export default function CreateWebhookForm({ editingSubscription, onClose, onSucc
             type="url"
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
-            placeholder="https://your-app.com/webhooks/blog-ai…"
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500 font-mono"
+            placeholder="https://example.com/hooks/blog-ai"
+            className="input-field w-full font-mono rounded-xs px-3 text-base h-11"
             required
           />
         </div>
 
         {/* Event types */}
         <fieldset>
-          <legend className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Event Types <span className="text-red-500">*</span>
-          </legend>
+          <legend className="mb-2 font-semibold">Which events</legend>
           <EventTypeSelector selected={eventTypes} onChange={setEventTypes} />
         </fieldset>
 
         {/* Secret */}
         <div>
-          <label htmlFor="wh-secret" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+          <label htmlFor="wh-secret" className="block mb-1.5 font-semibold">
             Signing secret (optional)
           </label>
-          <div className="relative">
+          <div className="flex items-center gap-4">
             <input
               name="wh-secret"
               autoComplete="off"
@@ -129,24 +114,26 @@ export default function CreateWebhookForm({ editingSubscription, onClose, onSucc
               type={showSecret ? 'text' : 'password'}
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
-              placeholder={isEditing ? 'Leave empty to keep current…' : 'e.g. whsec_3f9a…'}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 pr-10 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500 font-mono"
+              placeholder={isEditing ? 'Leave empty to keep the current one' : ''}
+              className="input-field h-11 w-full rounded-xs px-3 font-mono text-base"
               maxLength={256}
             />
             <button
               type="button"
+              aria-pressed={showSecret}
+              aria-label="Show signing secret"
               onClick={() => setShowSecret(!showSecret)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+              className="label-link shrink-0"
             >
-              {showSecret ? <EyeSlashIcon aria-hidden="true" className="w-4 h-4" /> : <EyeIcon aria-hidden="true" className="w-4 h-4" />}
+              {showSecret ? 'Hide' : 'Show'}
             </button>
           </div>
         </div>
 
         {/* Description */}
         <div>
-          <label htmlFor="wh-desc" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-            Description (optional)
+          <label htmlFor="wh-desc" className="block mb-1.5 font-semibold">
+            Note to yourself (optional)
           </label>
           <input
             name="wh-desc"
@@ -155,25 +142,25 @@ export default function CreateWebhookForm({ editingSubscription, onClose, onSucc
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. Sync published posts to our CMS…"
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+            placeholder="Copies published posts into the CMS"
+            className="input-field w-full rounded-xs px-3 text-base h-11"
             maxLength={500}
           />
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-3 pt-2">
+        <div className="flex items-center gap-6 pt-2">
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium bg-amber-700 text-white hover:bg-amber-800 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed transition-colors"
+            className="cta-primary h-11 rounded-xs px-6"
           >
-            {saving ? 'Saving…' : isEditing ? 'Update Webhook' : 'Create Webhook'}
+            {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Create webhook'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+            className="label-link"
           >
             Cancel
           </button>

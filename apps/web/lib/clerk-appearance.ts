@@ -1,19 +1,16 @@
 /**
- * Clerk's `appearance` mapped onto the notebook's tokens, shared by the
- * sign-in, sign-up and /auth pages.
+ * Clerk's `appearance` mapped onto the app's tokens, shared by the sign-in,
+ * sign-up and /auth pages.
  *
  * The colours are the CSS custom properties from app/globals.css rather than
- * hex values, so the same object renders Iron Gall on paper by day and the
- * lifted Iron Gall on night under `.dark` with no second theme object. The
- * radius is the field radius (8px) and the type is the body voice; Clerk's
- * card chrome (shadow, border) is flattened through `elements` so the form
- * sits on the paper like every other surface (DESIGN.md → Elevation → The
- * Flat Paper Rule).
+ * hex values, so one object covers light and dark. Each page puts the form on
+ * a sheet of its own, so Clerk's card chrome (shadow, border) is flattened
+ * through `elements`.
  */
 export const clerkAppearance = {
   variables: {
     colorPrimary: 'hsl(var(--primary))',
-    colorBackground: 'hsl(var(--background))',
+    colorBackground: 'hsl(var(--card))',
     colorForeground: 'hsl(var(--foreground))',
     colorMutedForeground: 'hsl(var(--muted-foreground))',
     colorMuted: 'hsl(var(--muted))',
@@ -25,20 +22,19 @@ export const clerkAppearance = {
     colorSuccess: 'hsl(var(--success))',
     colorWarning: 'hsl(var(--warning))',
     colorNeutral: 'hsl(var(--foreground))',
-    borderRadius: '8px',
-    fontFamily: 'var(--font-body), ui-sans-serif, system-ui, sans-serif',
-    fontFamilyButtons: 'var(--font-body), ui-sans-serif, system-ui, sans-serif',
+    borderRadius: '2px',
+    fontFamily: 'var(--font-proof), ui-sans-serif, system-ui, sans-serif',
+    fontFamilyButtons: 'var(--font-proof), ui-sans-serif, system-ui, sans-serif',
   },
   elements: {
     rootBox: 'w-full',
-    cardBox: 'w-full shadow-none',
-    card: 'bg-transparent shadow-none px-0 py-0',
+    cardBox: 'w-full',
+    card: 'bg-transparent px-0 py-0',
     footer: 'bg-transparent',
-    // Font via the token rather than the `font-display` class: the element
-    // takes one style, and it also has to vanish when the start step's title
-    // is blanked below (Clerk already hides an empty subtitle the same way).
+    // The title has to vanish when the start step's is blanked below (Clerk
+    // already hides an empty subtitle the same way).
     headerTitle: {
-      fontFamily: 'var(--font-display)',
+      fontWeight: 700,
       '&:empty': { display: 'none' },
     },
   },

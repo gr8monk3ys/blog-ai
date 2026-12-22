@@ -28,17 +28,14 @@ export type RecurrenceType = 'none' | 'daily' | 'weekly' | 'monthly'
 
 export interface PlatformConfig {
   name: string
-  color: string
-  bgColor: string
   maxChars: number
-  icon: string
 }
 
 export const PLATFORM_CONFIG: Record<SocialPlatform, PlatformConfig> = {
-  twitter: { name: 'Twitter / X', color: 'text-sky-600', bgColor: 'bg-sky-100', maxChars: 280, icon: 'X' },
-  linkedin: { name: 'LinkedIn', color: 'text-blue-700', bgColor: 'bg-blue-100', maxChars: 3000, icon: 'in' },
-  facebook: { name: 'Facebook', color: 'text-blue-600', bgColor: 'bg-blue-100', maxChars: 63206, icon: 'f' },
-  instagram: { name: 'Instagram', color: 'text-pink-600', bgColor: 'bg-pink-100', maxChars: 2200, icon: 'ig' },
+  twitter: { name: 'Twitter / X', maxChars: 280 },
+  linkedin: { name: 'LinkedIn', maxChars: 3000 },
+  facebook: { name: 'Facebook', maxChars: 63206 },
+  instagram: { name: 'Instagram', maxChars: 2200 },
 }
 
 export interface SocialAccount {
