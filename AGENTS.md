@@ -158,7 +158,6 @@ Cut by `release-please` from the conventional commits on main. Before merging a 
   `uv.lock` with the change.
 - `apps/api/.env` is a symlink to the root `.env`; a populated `.env` makes `/health` report
   `degraded` and fails `test_api.py::TestHealthEndpoint` — run pytest without it.
-- Node is pinned to `22.x` in `package.json` engines; Node 24 broke the Vercel build.
 - Coverage thresholds (Vitest `thresholds`, pytest `--cov-fail-under`, the e2e coverage gate)
   are ratchets: raise them, never lower them to pass a build.
 - Lighthouse builds with `NEXT_PUBLIC_API_URL=http://127.0.0.1:3000` on purpose: the home page
