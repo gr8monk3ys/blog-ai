@@ -49,5 +49,5 @@ Paste each command and its output line under `## Evidence` in the PR, next to th
 
 ```sh
 kill $web $api
-git checkout apps/web/next-env.d.ts && rm -f apps/web/AGENTS.md   # `next dev` writes both
+git checkout apps/web/next-env.d.ts apps/web/AGENTS.md   # `next dev` may rewrite both
 ```
