@@ -14,7 +14,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     <select
       ref={ref}
       className={cn(
-        'input-field flex h-10 w-full rounded-sm px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50',
+        'input-field flex h-10 w-full rounded-xs px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
       {...props}

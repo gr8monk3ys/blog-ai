@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { PlusIcon, RocketLaunchIcon } from '@heroicons/react/24/outline'
-import { AnimatePresence, motion } from 'framer-motion'
+import { EmptyState } from '../../../components/ui/EmptyState'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../../lib/api'
 import type { ToastOptions } from '../../../hooks/useToast'
 import type { ConfirmOptions } from '../../../hooks/useConfirmModal'
@@ -94,73 +93,54 @@ export default function CampaignsTab({ showToast, confirm }: CampaignsTabProps) 
 
   if (loading) {
     return (
-      <div className="space-y-4 animate-pulse">
-        {[1, 2].map((n) => (
-          <div key={n} className="rounded-xl border border-gray-200 dark:border-gray-700 p-5">
-            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-1/3 mb-2" />
-            <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-sm w-1/2" />
-          </div>
-        ))}
+      <div role="status" className="sheet h-40 animate-pulse">
+        <span className="sr-only">Loading your campaigns</span>
       </div>
     )
   }
 
-  return (
+  const create = (
+    <button
+      type="button"
+      onClick={() => setShowForm(true)}
+      className="cta-primary h-11 rounded-xs px-6"
+    >
+      New campaign
+    </button>
+  )
+
+  if (showForm) {
+    return (
+      <CreateCampaignForm
+        accounts={accounts}
+        onClose={() => setShowForm(false)}
+        onSuccess={() => {
+          setShowForm(false)
+          fetchData()
+        }}
+        showToast={showToast}
+      />
+    )
+  }
+
+  return campaigns.length === 0 ? (
+    <EmptyState title="No campaigns yet" action={create}>
+      A campaign sends one idea to several platforms, with the text adjusted for each.
+    </EmptyState>
+  ) : (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Campaigns</h2>
-        {!showForm && (
-          <button
-            type="button"
-            onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-amber-700 text-white hover:bg-amber-800 transition-colors"
-          >
-            <PlusIcon aria-hidden="true" className="w-4 h-4" />
-            New Campaign
-          </button>
-        )}
-      </div>
-
-      <AnimatePresence mode="wait">
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="mb-6 overflow-hidden"
-          >
-            <CreateCampaignForm
-              accounts={accounts}
-              onClose={() => setShowForm(false)}
-              onSuccess={() => { setShowForm(false); fetchData() }}
-              showToast={showToast}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {campaigns.length === 0 ? (
-        <div className="text-center py-16">
-          <RocketLaunchIcon aria-hidden="true" className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
-          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">No Campaigns Yet</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Create a campaign to schedule content across multiple platforms.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {campaigns.map((campaign) => (
-            <CampaignCard
-              key={campaign.id}
-              campaign={campaign}
-              onPause={handlePause}
-              onResume={handleResume}
-              onCancel={handleCancel}
-            />
-          ))}
-        </div>
-      )}
+      <ul className="sheet divide-y divide-border">
+        {campaigns.map((campaign) => (
+          <CampaignCard
+            key={campaign.id}
+            campaign={campaign}
+            onPause={handlePause}
+            onResume={handleResume}
+            onCancel={handleCancel}
+          />
+        ))}
+      </ul>
+      <div className="mt-6">{create}</div>
     </div>
   )
 }

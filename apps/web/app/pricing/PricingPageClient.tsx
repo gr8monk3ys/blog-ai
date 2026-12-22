@@ -3,10 +3,8 @@
 import { useState, useEffect, useEffectEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { CheckIcon, MinusIcon } from '@heroicons/react/24/outline'
-import SiteHeader from '../../components/SiteHeader'
-import SiteFooter from '../../components/SiteFooter'
-import { Badge } from '../../components/ui/Badge'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
 import { buttonVariants } from '../../components/ui/Button'
 import { isClerkConfigured, useAuth, useClerkUnavailable } from '../../lib/clerk-ui'
 import { UsageTier } from '../../types/usage'
@@ -34,25 +32,35 @@ const ALREADY_SUBSCRIBED = 'ALREADY_SUBSCRIBED'
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@lscaturchio.xyz'
 
 const TIER_POSITIONING: Record<Exclude<UsageTier, 'business'>, {
-  audience: string
   valueProp: string
   cta: string
 }> = {
   free: {
-    audience: 'Best for evaluation',
-    valueProp: 'Test the core writing workflow before you commit to a paid content process.',
+    valueProp: 'For trying the core workflow before you pay for anything.',
     cta: 'Start Free',
   },
   starter: {
-    audience: 'Best for solo operators',
-    valueProp: 'Use Starter when you publish regularly and need more volume and exports without team complexity.',
+    valueProp: 'For one person publishing regularly who needs more drafts and exports.',
     cta: 'Choose Starter',
   },
   pro: {
-    audience: 'Best for lean marketing teams',
-    valueProp: 'Use Pro when brand voice consistency, bulk generation, and higher monthly throughput directly save the team time.',
+    valueProp: 'For a small team that needs every draft on voice, and batches of them.',
     cta: 'Choose Pro',
   },
+}
+
+/** "200 generations a month, up to 50 a day", from whichever fields the API sent. */
+function limitsLabel(tier: PublicPricingTier): string {
+  const monthly = tier.monthly_limit ?? tier.generations_per_month
+  const month =
+    typeof monthly !== 'number'
+      ? 'Generations'
+      : monthly === -1
+        ? 'Unlimited generations'
+        : `${formatNumber(monthly)} generations a month`
+  return typeof tier.daily_limit === 'number' && tier.daily_limit !== -1
+    ? `${month}, up to ${formatNumber(tier.daily_limit)} a day`
+    : month
 }
 
 const COMPARISON_ROWS: Array<{ name: string } & Record<Exclude<UsageTier, 'business'>, boolean>> = [
@@ -74,9 +82,7 @@ interface PricingPageClientProps {
   initialTiers: PublicPricingTier[]
 }
 
-// The pricing page on the notebook: an index header, the plans as a ledger
-// on tinted paper (DESIGN.md → Components → Cards / Rows), the comparison as
-// a hairline table, the FAQ as a definition list. Nothing animates itself in.
+// The plans side by side, then every limit in one table, then the questions.
 export default function PricingPage({ initialTiers }: PricingPageClientProps) {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly')
   const [currentTier, setCurrentTier] = useState<UsageTier | null>(null)
@@ -287,10 +293,8 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
         type="button"
         onClick={() => setBillingCycle(cycle)}
         aria-pressed={selected}
-        className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
-          selected
-            ? 'border border-border bg-card text-foreground'
-            : 'text-muted-foreground hover:text-primary'
+        className={`inline-flex min-h-11 items-center gap-2 px-5 font-semibold md:min-h-10 ${
+          selected ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
         }`}
       >
         {label}
@@ -299,281 +303,222 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
   }
 
   return (
-    <>
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="min-h-screen">
-        {/* Index header */}
-        <section className="mx-auto max-w-5xl px-4 pb-10 pt-12 sm:px-6 md:pt-16 lg:px-8">
-          <header className="max-w-2xl">
-            <p className="label-mono">Pricing</p>
-            <h1 className="text-page-title mt-3">
-              Pricing For Brand-Safe Content Production
-            </h1>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground text-pretty">
-              Pick the plan that matches your publishing volume and workflow maturity. Start free,
-              move to Starter when you publish regularly, and upgrade to Pro when the team needs
-              brand controls and bulk production.
-            </p>
-          </header>
-
-          {/* Billing toggle: a segmented pill on tinted paper. */}
-          <div
-            className="mt-8 inline-flex items-center gap-1 rounded-full bg-muted/70 p-1"
-            role="group"
-            aria-label="Billing cycle"
-          >
-            {billingButton('monthly', 'Monthly')}
-            {billingButton(
-              'yearly',
-              <>
-                Yearly
-                <span className="label-mono text-success">Save 17%</span>
-              </>
-            )}
+    <AppShell
+      board
+      className="pt-8 pb-16"
+      top={
+        <PageTop
+          plain
+          title="Pricing for brand-safe content"
+          lead="Start free. Move to Starter when you publish regularly, and to Pro when drafts have to sound like the brand every time."
+        >
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div
+              className="inline-flex rounded-xs border-2 border-foreground bg-card"
+              role="group"
+              aria-label="Billing cycle"
+            >
+              {billingButton('monthly', 'Monthly')}
+              {billingButton('yearly', 'Yearly')}
+            </div>
+            <span className="font-semibold">Yearly saves 17%</span>
           </div>
 
           {success && (
-            <p
-              className="mt-6 max-w-2xl border-l-2 border-success py-1 pl-4 text-sm text-success"
-              role="status"
-            >
+            <p className="notice mt-6 max-w-2xl text-success" role="status">
               {success}
             </p>
           )}
           {error && (
             <p
-              className="mt-6 max-w-2xl border-l-2 border-destructive py-1 pl-4 text-sm text-destructive"
+              className="mt-6 max-w-2xl border-l-4 border-destructive bg-card px-4 py-3 text-destructive"
               role="alert"
             >
               {error}
             </p>
           )}
-        </section>
+        </PageTop>
+      }
+    >
+      <section
+        aria-label="Plans"
+        className="sheet grid grid-cols-1 divide-y divide-border md:grid-cols-3 md:grid-rows-[repeat(4,auto)] md:divide-x md:divide-y-0"
+      >
+        {tiers.map((tier) => {
+          const price = billingCycle === 'monthly' ? tier.price_monthly : tier.price_yearly
+          const perMonth =
+            billingCycle === 'yearly' && tier.price_yearly > 0
+              ? Math.round(tier.price_yearly / 12)
+              : tier.price_monthly
+          const isCurrent = tier.id === currentTier
+          const positioning = TIER_POSITIONING[tier.id as Exclude<UsageTier, 'business'>]
+          const stripePriceId =
+            billingCycle === 'monthly' ? tier.stripe_price_id_monthly : tier.stripe_price_id_yearly
+          const stripeAvailable = tier.id === 'free' || Boolean(stripePriceId)
+          const checkoutPending = loading || !pricingLoaded
 
-        {/* The ledger: three columns on tinted paper, hairlines between. */}
-        <section className="mx-auto max-w-5xl px-4 pb-16 sm:px-6 lg:px-8">
-          <div className="grid divide-y divide-border/70 border border-border/70 bg-muted/55 md:grid-cols-3 md:divide-x md:divide-y-0">
-            {tiers.map((tier, index) => {
-              const price = billingCycle === 'monthly' ? tier.price_monthly : tier.price_yearly
-              const perMonth = billingCycle === 'yearly' && tier.price_yearly > 0
-                ? Math.round(tier.price_yearly / 12)
-                : tier.price_monthly
-              const isPopular = tier.id === 'pro'
-              const isCurrent = tier.id === currentTier
-              const positioning = TIER_POSITIONING[tier.id as Exclude<UsageTier, 'business'>]
-              const stripePriceId =
-                billingCycle === 'monthly'
-                  ? tier.stripe_price_id_monthly
-                  : tier.stripe_price_id_yearly
-              const stripeAvailable = tier.id === 'free' || Boolean(stripePriceId)
-              const checkoutPending = loading || !pricingLoaded
+          return (
+            // Four rows shared across the plans, so the prices, the buttons
+            // and the lists line up whatever each one has to say.
+            <article
+              key={tier.id}
+              aria-labelledby={`plan-${tier.id}`}
+              className="p-6 sm:p-8 md:row-span-4 md:grid md:grid-rows-subgrid md:gap-y-0"
+            >
+              <div>
+                {/* h2, not h3: the only heading above it is the page h1. */}
+                <h2 id={`plan-${tier.id}`} className="text-section-title">
+                  {tier.name}
+                </h2>
+                {isCurrent && <p className="mt-1 font-semibold text-success">Your current plan</p>}
+                <p className="mt-2 text-pretty">
+                  {positioning?.valueProp || tier.description || ''}
+                </p>
+              </div>
 
-              return (
-                <div key={tier.id} className="flex flex-col p-6 sm:p-8">
-                  <p className="label-mono">
-                    {String(index + 1).padStart(2, '0')}
-                    {positioning ? ` · ${positioning.audience}` : ''}
+              <div className="pt-6">
+                <p className="flex items-baseline gap-2">
+                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
+                    ${price === 0 ? '0' : perMonth}
+                  </span>
+                  <span className="text-muted-foreground">a month</span>
+                </p>
+                {billingCycle === 'yearly' && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {price > 0 ? `$${price} billed annually` : 'Free either way'}
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    {/* h2, not h3: the only heading above it is the page h1. */}
-                    <h2 className="text-section-title">{tier.name}</h2>
-                    {isCurrent ? (
-                      <Badge variant="success">Current Plan</Badge>
-                    ) : isPopular ? (
-                      <Badge>Most Popular</Badge>
-                    ) : null}
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {tier.description || ''}
-                  </p>
+                )}
+              </div>
 
-                  {/* Price in mono tabular; the period as a wall label. */}
-                  <p className="mt-6 flex items-baseline gap-2">
-                    <span className="text-section-title font-mono font-medium tabular-nums tracking-tight">
-                      ${price === 0 ? '0' : perMonth}
-                    </span>
-                    <span className="label-mono">/ month</span>
-                  </p>
-                  {billingCycle === 'yearly' && price > 0 && (
-                    <p className="label-mono mt-2">${price} billed annually</p>
-                  )}
+              <div className="pt-6">
+                {/* A visitor not known to be signed in gets a sign-up link
+                    at once (offerSignUp). For a signed-in one, while the
+                    plans are still the server-rendered ones we do not know
+                    the Stripe price ids yet, so the button stays disabled
+                    ("Loading…") until the fetch settles. A paid plan
+                    without a price id for this cycle cannot be bought online;
+                    say so rather than offer a checkout that can only fail. */}
+                {offerSignUp && (!pricingLoaded || stripeAvailable) ? (
+                  <Link
+                    href={signUpPathFor(tier.id, billingCycle)}
+                    className={getButtonClassName(tier.id)}
+                  >
+                    {positioning?.cta || 'Get started'}
+                  </Link>
+                ) : checkoutPending || stripeAvailable ? (
+                  <button
+                    type="button"
+                    onClick={() => !isCurrent && handleUpgrade(tier.id)}
+                    disabled={checkoutPending || isCurrent || upgrading !== null}
+                    className={getButtonClassName(tier.id)}
+                  >
+                    {getButtonText(tier.id)}
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" disabled className={getButtonClassName(tier.id)}>
+                      Checkout unavailable
+                    </button>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      Online checkout is not set up for this plan yet.{' '}
+                      <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">
+                        Email us
+                      </a>{' '}
+                      to subscribe.
+                    </p>
+                  </>
+                )}
+              </div>
 
-                  <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-                    {positioning?.valueProp || ''}
-                  </p>
-
-                  {/* Limits as two hairline rows with tabular figures. */}
-                  <dl className="mt-6 divide-y divide-border/70 border-y border-border/70 text-sm">
-                    <div className="flex items-center justify-between gap-4 py-2.5">
-                      <dt className="text-muted-foreground">Daily limit</dt>
-                      <dd className="font-mono tabular-nums">
-                        {tier.daily_limit === -1 ? 'Unlimited' : (tier.daily_limit ?? '—')}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 py-2.5">
-                      <dt className="text-muted-foreground">Monthly limit</dt>
-                      <dd className="font-mono tabular-nums">
-                        {tier.monthly_limit === -1
-                          ? 'Unlimited'
-                          : typeof tier.monthly_limit === 'number'
-                          ? formatNumber(tier.monthly_limit)
-                          : typeof tier.generations_per_month === 'number'
-                          ? formatNumber(tier.generations_per_month)
-                          : '—'}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {/* A visitor not known to be signed in gets a sign-up link
-                      at once (offerSignUp). For a signed-in one, while the
-                      plans are still the server-rendered ones we do not know
-                      the Stripe price ids yet, so the button stays disabled
-                      ("Loading…") until the fetch settles. A paid plan
-                      without a price id for this cycle cannot be bought online;
-                      say so rather than offer a checkout that can only fail. */}
-                  <div className="mt-8">
-                    {offerSignUp && (!pricingLoaded || stripeAvailable) ? (
-                      <Link
-                        href={signUpPathFor(tier.id, billingCycle)}
-                        className={getButtonClassName(tier.id)}
-                      >
-                        {positioning?.cta || 'Get started'}
-                      </Link>
-                    ) : checkoutPending || stripeAvailable ? (
-                      <button
-                        type="button"
-                        onClick={() => !isCurrent && handleUpgrade(tier.id)}
-                        disabled={checkoutPending || isCurrent || upgrading !== null}
-                        className={getButtonClassName(tier.id)}
-                      >
-                        {getButtonText(tier.id)}
-                      </button>
-                    ) : (
-                      <>
-                        <button type="button" disabled className={getButtonClassName(tier.id)}>
-                          Checkout unavailable
-                        </button>
-                        <p className="mt-3 text-sm text-muted-foreground">
-                          Online checkout is not set up for this plan yet.{' '}
-                          <a href={`mailto:${SUPPORT_EMAIL}`} className="ink-underline">
-                            Email us
-                          </a>{' '}
-                          to subscribe.
-                        </p>
-                      </>
-                    )}
-                  </div>
-
-                  <h3 className="label-mono mt-8">What’s Included</h3>
-                  <ul className="mt-3 grow divide-y divide-border/70 border-y border-border/70">
-                    {tier.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-3 py-3 text-sm">
-                        <CheckIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                        <span>{feature}</span>
+              <div className="pt-8">
+                <h3 className="font-bold">What you get</h3>
+                <ul className="mt-2 divide-y divide-border border-y border-border">
+                  <li className="py-2.5">{limitsLabel(tier)}</li>
+                  {tier.features
+                    .filter((feature) => !/generations per month$/i.test(feature))
+                    .map((feature) => (
+                      <li key={feature} className="py-2.5">
+                        {feature}
                       </li>
                     ))}
-                  </ul>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-
-        <hr className="gallery-rule" />
-
-        {/* Feature comparison: a hairline table, heads as wall labels. */}
-        <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
-          <p className="label-mono">Compare</p>
-          <h2 className="text-section-title mt-3">Feature Comparison</h2>
-
-          <div className="mt-8 overflow-x-auto">
-            <table className="w-full border-y border-border text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className="label-mono py-3 pr-8 text-left font-medium">
-                    Feature
-                  </th>
-                  {tiers.map((tier) => (
-                    <th
-                      key={tier.id}
-                      scope="col"
-                      className="label-mono px-4 py-3 text-center font-medium"
-                    >
-                      {tier.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/70">
-                {COMPARISON_ROWS.filter(
-                  (row) =>
-                    row.name !== RESEARCH_MODE_FEATURE ||
-                    tiers.some((tier) => tier.features.includes(RESEARCH_MODE_FEATURE))
-                ).map((row) => (
-                  <tr key={row.name}>
-                    <th scope="row" className="py-3.5 pr-8 text-left font-normal text-foreground">
-                      {row.name}
-                    </th>
-                    {tiers.map((tier) => {
-                      const included = row[tier.id as Exclude<UsageTier, 'business'>] ?? false
-                      return (
-                        <td key={tier.id} className="px-4 py-3.5 text-center">
-                          {included ? (
-                            <>
-                              <CheckIcon className="mx-auto size-4 text-primary" aria-hidden="true" />
-                              <span className="sr-only">Included</span>
-                            </>
-                          ) : (
-                            <>
-                              <MinusIcon className="mx-auto size-4 text-muted-foreground" aria-hidden="true" />
-                              <span className="sr-only">Not included</span>
-                            </>
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <hr className="gallery-rule" />
-
-        {/* FAQ as a definition list on hairlines. */}
-        <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
-          <p className="label-mono">FAQ</p>
-          <h2 className="text-section-title mt-3">Frequently Asked Questions</h2>
-          <dl className="mt-8 divide-y divide-border border-y border-border">
-            {PRICING_FAQ.map((faq) => (
-              <div key={faq.q} className="py-6">
-                <dt>
-                  <h3 className="text-subsection">{faq.q}</h3>
-                </dt>
-                <dd className="mt-2 leading-relaxed text-muted-foreground">{faq.a}</dd>
+                </ul>
               </div>
-            ))}
-          </dl>
-        </section>
+            </article>
+          )
+        })}
+      </section>
 
-        <hr className="gallery-rule" />
+      <section className="sheet mt-10 p-6 sm:p-8" aria-labelledby="compare-heading">
+        <h2 id="compare-heading" className="text-section-title">
+          Side by side
+        </h2>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b-2 border-foreground">
+                <th scope="col" className="py-3 pr-6 text-left font-semibold">
+                  Feature
+                </th>
+                {tiers.map((tier) => (
+                  <th key={tier.id} scope="col" className="px-3 py-3 text-left font-semibold sm:w-36">
+                    {tier.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {COMPARISON_ROWS.filter(
+                (row) =>
+                  row.name !== RESEARCH_MODE_FEATURE ||
+                  tiers.some((tier) => tier.features.includes(RESEARCH_MODE_FEATURE))
+              ).map((row) => (
+                <tr key={row.name}>
+                  <th scope="row" className="py-3 pr-6 text-left font-normal">
+                    {row.name}
+                  </th>
+                  {tiers.map((tier) => {
+                    const included = row[tier.id as Exclude<UsageTier, 'business'>] ?? false
+                    return (
+                      <td
+                        key={tier.id}
+                        className={`px-3 py-3 ${included ? 'font-semibold' : 'text-muted-foreground'}`}
+                      >
+                        {included ? 'Yes' : 'No'}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-        {/* Final CTA: a wall label, a title, one primary button. */}
-        <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="label-mono">Get started</p>
-            <h2 className="text-section-title mt-3">Ready to Create Amazing Content?</h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted-foreground text-pretty">
-              Start with our free plan and upgrade when you need more.
-            </p>
-            <Link href="/sign-up" className={buttonVariants({ size: 'lg', className: 'mt-8' })}>
-              Start Creating for Free
-            </Link>
-          </div>
-        </section>
-      </main>
-      <SiteFooter />
-    </>
+      <section className="sheet mt-10 p-6 sm:p-8" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" className="text-section-title">
+          Questions people ask first
+        </h2>
+        <dl className="mt-6 grid gap-x-12 gap-y-8 md:grid-cols-2">
+          {PRICING_FAQ.map((faq) => (
+            <div key={faq.q}>
+              <dt>
+                <h3 className="text-card-title">{faq.q}</h3>
+              </dt>
+              <dd className="mt-2 leading-relaxed">{faq.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mt-14">
+        <h2 className="text-section-title">Try it on one post first</h2>
+        <p className="mt-2 max-w-xl text-lg">
+          The free plan is enough to see whether the drafts sound like you.
+        </p>
+        <Link href="/sign-up" className="cta-primary mt-6 h-12 rounded-xs px-7 text-base">
+          Start Creating for Free
+        </Link>
+      </section>
+    </AppShell>
   )
 }

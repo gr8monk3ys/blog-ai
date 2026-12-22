@@ -1,12 +1,7 @@
 'use client'
 
-import { Fragment, useRef, useEffect, useCallback } from 'react'
+import { Fragment, useRef } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
-import {
-  ExclamationTriangleIcon,
-  InformationCircleIcon,
-  ExclamationCircleIcon,
-} from '@heroicons/react/24/outline'
 
 export type ConfirmModalVariant = 'danger' | 'warning' | 'info'
 
@@ -21,36 +16,12 @@ export interface ConfirmModalProps {
   variant?: ConfirmModalVariant
 }
 
-// The icon takes the signal colour on its -muted wash; the confirm button is
-// the view's one primary button, except for a destructive confirmation, which
-// is the paper-card button with Error text (DESIGN.md → Components → Buttons).
-const variantConfig: Record<
-  ConfirmModalVariant,
-  {
-    icon: React.ElementType
-    iconBgColor: string
-    iconColor: string
-    confirmButton: string
-  }
-> = {
-  danger: {
-    icon: ExclamationCircleIcon,
-    iconBgColor: 'bg-destructive-muted',
-    iconColor: 'text-destructive',
-    confirmButton: 'cta-secondary text-destructive hover:text-destructive',
-  },
-  warning: {
-    icon: ExclamationTriangleIcon,
-    iconBgColor: 'bg-warning-muted',
-    iconColor: 'text-warning',
-    confirmButton: 'cta-primary',
-  },
-  info: {
-    icon: InformationCircleIcon,
-    iconBgColor: 'bg-info-muted',
-    iconColor: 'text-info',
-    confirmButton: 'cta-primary',
-  },
+// The confirm button is the one filled button, except when it destroys
+// something: then it is outlined in the error colour and Cancel has the focus.
+const CONFIRM_BUTTON: Record<ConfirmModalVariant, string> = {
+  danger: 'cta-secondary border-destructive text-destructive hover:text-destructive',
+  warning: 'cta-primary',
+  info: 'cta-primary',
 }
 
 export default function ConfirmModal({
@@ -65,28 +36,6 @@ export default function ConfirmModal({
 }: ConfirmModalProps) {
   const confirmButtonRef = useRef<HTMLButtonElement>(null)
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
-  const config = variantConfig[variant]
-  const Icon = config.icon
-
-  // Handle Enter key press for confirmation
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && isOpen) {
-        event.preventDefault()
-        onConfirm()
-      }
-    },
-    [isOpen, onConfirm]
-  )
-
-  useEffect(() => {
-    if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown)
-      return () => {
-        document.removeEventListener('keydown', handleKeyDown)
-      }
-    }
-  }, [isOpen, handleKeyDown])
 
   return (
     <Transition appear show={isOpen} as={Fragment}>
@@ -94,7 +43,7 @@ export default function ConfirmModal({
         as="div"
         className="relative z-50"
         onClose={onClose}
-        initialFocus={cancelButtonRef}
+        initialFocus={variant === 'danger' ? cancelButtonRef : confirmButtonRef}
       >
         {/* Backdrop: a modal separates with the scrim, not a shadow or a blur. */}
         <Transition.Child
@@ -121,29 +70,11 @@ export default function ConfirmModal({
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground p-6 text-left align-middle transition">
-                <div className="flex items-start gap-4">
-                  {/* Icon */}
-                  <div
-                    className={`shrink-0 flex items-center justify-center w-12 h-12 rounded-full ${config.iconBgColor}`}
-                  >
-                    <Icon
-                      aria-hidden="true"
-                      className={`w-6 h-6 ${config.iconColor}`}
-                    />
-                  </div>
-
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <Dialog.Title as="h3" className="text-card-title font-display">
-                      {title}
-                    </Dialog.Title>
-
-                    <Dialog.Description className="mt-2 text-sm text-muted-foreground">
-                      {message}
-                    </Dialog.Description>
-                  </div>
-                </div>
+              <Dialog.Panel className="w-full max-w-md rounded-xs border border-foreground bg-popover p-6 text-left text-popover-foreground transition">
+                <Dialog.Title as="h2" className="text-card-title">
+                  {title}
+                </Dialog.Title>
+                <Dialog.Description className="mt-2">{message}</Dialog.Description>
 
                 {/* Actions */}
                 <div className="mt-6 flex justify-end gap-3">
@@ -151,7 +82,7 @@ export default function ConfirmModal({
                     ref={cancelButtonRef}
                     type="button"
                     onClick={onClose}
-                    className="cta-secondary rounded-lg px-4 py-2 text-sm"
+                    className="cta-secondary h-11 rounded-xs px-5"
                   >
                     {cancelLabel}
                   </button>
@@ -159,7 +90,7 @@ export default function ConfirmModal({
                     ref={confirmButtonRef}
                     type="button"
                     onClick={onConfirm}
-                    className={`rounded-lg px-4 py-2 text-sm ${config.confirmButton}`}
+                    className={`h-11 rounded-xs px-5 ${CONFIRM_BUTTON[variant]}`}
                   >
                     {confirmLabel}
                   </button>

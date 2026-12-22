@@ -24,19 +24,16 @@ const FOOTER_LINKS = {
 }
 
 const footerLink =
-  'ink-underline text-sm text-foreground/80 transition-colors hover:text-mark'
+  'ink-underline inline-block py-1 text-[0.9375rem]'
 
 /**
- * The colophon (DESIGN.md → Components → Navigation → Footer): a 60% hairline
- * above, a `1.1fr / 2fr` editorial split, the typeset wordmark (DESIGN.md →
- * Proposal: The Proofing Desk), column heads in sentence case, links in the
- * body sans that take the ink underline, and a hairline before the legal
- * line. Flat paper; no fill change.
+ * The footer: a black rule, the wordmark and one line on what this is, then
+ * three short lists of links.
  */
 export default function SiteFooter(): React.ReactElement {
   const showBlog = useShowBlogInNav()
   return (
-    <footer className="border-t border-border/60">
+    <footer className="border-t-2 border-foreground bg-card">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-12 sm:px-6 md:grid-cols-[1.1fr_2fr] md:gap-16 md:py-16 lg:px-8">
         <div className="max-w-sm">
           <Link href="/" className="inline-flex items-center py-1">
@@ -53,10 +50,10 @@ export default function SiteFooter(): React.ReactElement {
             const id = `footer-${heading.toLowerCase()}-heading`
             return (
               <nav key={heading} aria-labelledby={id}>
-                <p id={id} className="text-sm font-semibold text-foreground">
+                <p id={id} className="font-bold">
                   {heading}
                 </p>
-                <ul className="mt-4 flex flex-col items-start gap-3">
+                <ul className="mt-3 flex flex-col items-start gap-1">
                   {links
                     .filter((link) => showBlog || link.href !== '/blog')
                     .map((link) => (
@@ -79,7 +76,7 @@ export default function SiteFooter(): React.ReactElement {
           <p>&copy; {new Date().getFullYear()} Blog AI. All rights reserved.</p>
           <p>
             Drafts with Claude by default, or OpenAI if you prefer. Built by{' '}
-            <a href="https://lscaturchio.xyz" className="ink-underline hover:text-primary">
+            <a href="https://lscaturchio.xyz" className="ink-underline">
               Lorenzo Scaturchio
             </a>
           </p>

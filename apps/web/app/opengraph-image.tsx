@@ -3,40 +3,32 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { MARK_PATH } from '../components/brand/Logo'
-
 // Node.js runtime, not edge: nothing here is request-dependent, so Next
 // prerenders the card at build time and no function ships for it.
-export const alt = 'Blog AI — Brand-Consistent AI Content'
+export const alt = 'Blog AI: drafts your editor doesn’t have to rewrite'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-// The notebook's stationery, as literal values: @vercel/og renders no CSS
-// variables. Paper #f9f8f5, ink #1a1f23, muted #606976, hairline #e2dbd5,
-// Iron Gall #2a3f79 — the same tokens as app/globals.css.
-const PAPER = '#f9f8f5'
-const INK = '#1a1f23'
-const INK_MUTED = '#606976'
-const HAIRLINE = '#e2dbd5'
-const IRON_GALL = '#2a3f79'
+// A white sheet on the layout board, as literal values: @vercel/og renders no
+// CSS variables. The same colours as app/globals.css.
+const BOARD = '#d2eaf4'
+const GRID = '#acdaec'
+const INK = '#101419'
+const MARK = '#c31d28'
 
-// @vercel/og needs a static TTF/WOFF, not the variable woff2 the pages use.
-// The @fontsource packages are hoisted to the workspace root by Bun, so the
-// build (cwd apps/web) finds them two directories up; a cwd at the repo root
-// finds them directly.
-function fontFile(relative: string): string {
+// @vercel/og needs a static WOFF, not the variable woff2 the pages use. The
+// package is hoisted to the workspace root by Bun, so the build (cwd apps/web)
+// finds it two directories up; a cwd at the repo root finds it directly.
+function fontFile(weight: 500 | 800): string {
+  const file = `node_modules/@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-${weight}-normal.woff`
   for (const base of [process.cwd(), join(process.cwd(), '..', '..')]) {
-    const candidate = join(base, 'node_modules', relative)
-    if (existsSync(candidate)) return candidate
+    if (existsSync(join(base, file))) return join(base, file)
   }
-  throw new Error(`opengraph-image: font not found in node_modules: ${relative}`)
+  throw new Error(`opengraph-image: font not found: ${file}`)
 }
 
 export default async function Image() {
-  const [displayFont, monoFont] = await Promise.all([
-    readFile(fontFile('@fontsource/fraunces/files/fraunces-latin-700-normal.woff')),
-    readFile(fontFile('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff')),
-  ])
+  const [medium, heavy] = await Promise.all([readFile(fontFile(500)), readFile(fontFile(800))])
 
   return new ImageResponse(
     (
@@ -45,86 +37,60 @@ export default async function Image() {
           width: '100%',
           height: '100%',
           display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: '72px 80px',
-          backgroundColor: PAPER,
+          padding: '56px 64px',
+          backgroundColor: BOARD,
+          backgroundImage: `linear-gradient(${GRID} 2px, transparent 2px), linear-gradient(90deg, ${GRID} 2px, transparent 2px)`,
+          backgroundSize: '32px 32px',
+          fontFamily: 'Schibsted Grotesk',
           color: INK,
         }}
       >
-        {/* Wall label: the mono kicker above the title. */}
         <div
           style={{
+            flex: 1,
             display: 'flex',
-            alignItems: 'center',
-            gap: 18,
-            fontFamily: 'IBM Plex Mono',
-            fontSize: 20,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            color: INK_MUTED,
-          }}
-        >
-          {/* The paragraph mark. Satori serialises inline SVG, so the evenodd
-              cut-out shows the paper through the pilcrow. */}
-          <svg width={28} height={28} viewBox="0 0 24 24">
-            <path fill={IRON_GALL} fillRule="evenodd" d={MARK_PATH} />
-          </svg>
-          <span>A manuscript in progress</span>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div
-            style={{
-              display: 'flex', // Satori: any node with several children must be flex
-              fontFamily: 'Fraunces',
-              fontSize: 112,
-              fontWeight: 700,
-              lineHeight: 1.02,
-              letterSpacing: '-3px',
-              color: INK,
-            }}
-          >
-            Blog&nbsp;<span style={{ color: IRON_GALL }}>AI</span>
-          </div>
-          <div
-            style={{
-              marginTop: 28,
-              fontSize: 32,
-              lineHeight: 1.4,
-              maxWidth: 900,
-              color: INK_MUTED,
-            }}
-          >
-            Train your brand voice once, run repeatable SEO content workflows, and generate
-            publish-ready drafts faster.
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
+            flexDirection: 'column',
             justifyContent: 'space-between',
-            borderTop: `1px solid ${HAIRLINE}`,
-            paddingTop: 24,
-            fontFamily: 'IBM Plex Mono',
-            fontSize: 20,
-            letterSpacing: '0.16em',
-            textTransform: 'uppercase',
-            color: INK_MUTED,
+            padding: '52px 60px 48px',
+            backgroundColor: '#ffffff',
+            border: `2px solid ${INK}`,
           }}
         >
-          <span>Brand voice · SEO workflows · Drafts</span>
-          <span>Free to start</span>
+          <div style={{ display: 'flex', fontSize: 44, fontWeight: 800, letterSpacing: '-1.5px' }}>
+            Blog
+            {/* The proofreader's "insert here", under the space. */}
+            <svg width={22} height={52} viewBox="0 0 22 52">
+              <path d="M4 50 11 42 18 50" stroke={MARK} strokeWidth={4} fill="none" />
+            </svg>
+            AI
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              fontSize: 84,
+              fontWeight: 800,
+              lineHeight: 1.04,
+              letterSpacing: '-3.5px',
+            }}
+          >
+            Drafts your editor doesn’t have to rewrite.
+          </div>
+
+          <div style={{ display: 'flex', fontSize: 32, fontWeight: 500, lineHeight: 1.35 }}>
+            <span style={{ color: MARK, textDecoration: 'line-through', marginRight: 14 }}>
+              Unlock synergy.
+            </span>
+            It learns your brand’s voice and drafts in it.
+          </div>
         </div>
       </div>
     ),
     {
       ...size,
       fonts: [
-        { name: 'Fraunces', data: displayFont, weight: 700, style: 'normal' },
-        { name: 'IBM Plex Mono', data: monoFont, weight: 500, style: 'normal' },
+        { name: 'Schibsted Grotesk', data: medium, weight: 500, style: 'normal' },
+        { name: 'Schibsted Grotesk', data: heavy, weight: 800, style: 'normal' },
       ],
     }
   )

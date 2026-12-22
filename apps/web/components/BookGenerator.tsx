@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Switch } from '@headlessui/react';
-import { BookOpenIcon, LightBulbIcon, PencilIcon, AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
+import { Toggle } from './ui/Toggle';
 import { BookGenerationOptions } from '../types/book';
 import { BookGenerationResponse, ContentGenerationResponse } from '../types/content';
 import { API_ENDPOINTS, getDefaultHeaders, checkServerConnection } from '../lib/api';
@@ -172,8 +171,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
 
   const heading = (
     <div className="flex items-center mb-6">
-      <BookOpenIcon aria-hidden="true" className="h-5 w-5 text-amber-700 mr-2" />
-      <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Book Generator</h2>
+      <h2 className="text-xl font-bold text-foreground">Book Generator</h2>
     </div>
   )
 
@@ -181,8 +179,8 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
     return (
       <div>
         {heading}
-        <div className="rounded-lg border border-border bg-card p-6">
-          <p className="label-mono text-muted-foreground">Starter and Pro</p>
+        <div className="sheet p-6">
+          <p className="text-sm text-muted-foreground">Starter and Pro</p>
           <p className="mt-2 text-sm text-foreground">
             Book generation is on the Starter and Pro plans.
           </p>
@@ -199,10 +197,9 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
       {heading}
       
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-4 border border-amber-100 dark:border-amber-800">
+        <div>
           <div className="flex items-center mb-2">
-            <PencilIcon aria-hidden="true" className="h-4 w-4 text-amber-700 mr-2" />
-            <label htmlFor="title" className="block text-sm font-medium text-amber-800 dark:text-amber-400">
+            <label htmlFor="title" className="block font-semibold">
               Book Title
             </label>
           </div>
@@ -213,21 +210,20 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
             id="title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 bg-white dark:bg-gray-800 dark:text-gray-100"
+            className="input-field mt-1 block w-full rounded-xs px-3 text-base h-11"
             placeholder="Enter book title…"
             required
           />
         </div>
 
-        <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-800">
+        <div className="border-t border-border pt-5">
           <div className="flex items-center mb-3">
-            <AdjustmentsHorizontalIcon aria-hidden="true" className="h-4 w-4 text-amber-700 mr-2" />
-            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Book Structure</h3>
+            <h3 className="text-subsection">Book Structure</h3>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="numChapters" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="numChapters" className="block font-semibold">
                 Number of Chapters
               </label>
               <input
@@ -240,11 +236,11 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
                 onChange={(e) => setNumChapters(parseInt(e.target.value, 10))}
                 min={1}
                 max={20}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500"
+                className="input-field mt-1 block w-full rounded-xs px-3 text-base h-11"
               />
             </div>
             <div>
-              <label htmlFor="sectionsPerChapter" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="sectionsPerChapter" className="block font-semibold">
                 Topics per Chapter
               </label>
               <input
@@ -257,7 +253,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
                 onChange={(e) => setSectionsPerChapter(parseInt(e.target.value, 10))}
                 min={1}
                 max={10}
-                className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500"
+                className="input-field mt-1 block w-full rounded-xs px-3 text-base h-11"
               />
             </div>
           </div>
@@ -265,7 +261,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label htmlFor="keywords" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="keywords" className="block font-semibold">
               Keywords (comma separated)
             </label>
             <input
@@ -275,13 +271,13 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
               id="keywords"
               value={keywords}
               onChange={(e) => setKeywords(e.target.value)}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500"
+              className="input-field mt-1 block w-full rounded-xs px-3 text-base h-11"
               placeholder="AI, technology, future…"
             />
           </div>
 
           <div>
-            <label htmlFor="tone" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="tone" className="block font-semibold">
               Tone
             </label>
             <select
@@ -289,7 +285,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
               id="tone"
               value={tone}
               onChange={(e) => setTone(e.target.value as BookGenerationOptions['tone'])}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500"
+              className="input-field mt-1 block w-full rounded-xs px-3 text-base h-11"
             >
               <option value="informative">Informative</option>
               <option value="conversational">Conversational</option>
@@ -301,7 +297,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
           </div>
 
           <div>
-            <label htmlFor="provider" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            <label htmlFor="provider" className="block font-semibold">
               Model Provider
             </label>
             <select
@@ -312,7 +308,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
                 hasUserSelection.current = true
                 setProviderType(e.target.value as LlmProviderType)
               }}
-              className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500"
+              className="input-field mt-1 block w-full rounded-xs px-3 text-base h-11"
               disabled={(availableProviders || []).length <= 1}
             >
               {(availableProviders || []).map((p) => (
@@ -324,65 +320,25 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
           </div>
         </div>
 
-        <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-800">
+        <div className="border-t border-border pt-5">
           <div className="flex items-center mb-3">
-            <LightBulbIcon aria-hidden="true" className="h-4 w-4 text-amber-700 mr-2" />
-            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Advanced Options</h3>
+            <h3 className="text-subsection">Extra passes</h3>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="flex items-center space-x-3">
-              <Switch
-                checked={useResearch}
-                onChange={setUseResearch}
-                aria-label="Use web research"
-                className={`${
-                  useResearch ? 'bg-amber-600' : 'bg-gray-200'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  className={`${
-                    useResearch ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300">Use web research</span>
+              <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Use web research" />
+              <span className="text-sm text-foreground">Use web research</span>
             </div>
 
             <div className="flex items-center space-x-3">
-              <Switch
-                checked={proofread}
-                onChange={setProofread}
-                aria-label="Proofread content"
-                className={`${
-                  proofread ? 'bg-amber-600' : 'bg-gray-200'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  className={`${
-                    proofread ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300">Proofread content</span>
+              <Toggle checked={proofread} onChange={setProofread} aria-label="Proofread content" />
+              <span className="text-sm text-foreground">Proofread content</span>
             </div>
 
             <div className="flex items-center space-x-3">
-              <Switch
-                checked={humanize}
-                onChange={setHumanize}
-                aria-label="Humanize content"
-                className={`${
-                  humanize ? 'bg-amber-600' : 'bg-gray-200'
-                } relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2`}
-              >
-                <span
-                  className={`${
-                    humanize ? 'translate-x-6' : 'translate-x-1'
-                  } inline-block h-4 w-4 transform rounded-full bg-white transition-transform`}
-                />
-              </Switch>
-              <span className="text-sm text-gray-700 dark:text-gray-300">Humanize content</span>
+              <Toggle checked={humanize} onChange={setHumanize} aria-label="Humanize content" />
+              <span className="text-sm text-foreground">Humanize content</span>
             </div>
           </div>
 
@@ -397,13 +353,13 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
         </div>
 
         {error && (
-          <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm" role="alert">
+          <div className="border-t-2 border-mark bg-destructive-muted px-4 py-3" role="alert">
             <p className="font-medium">Error</p>
             <p>{error}</p>
             <button
               type="button"
               onClick={() => setError(null)}
-              className="mt-2 text-xs bg-red-100 hover:bg-red-200 px-2 py-1 rounded-sm transition-colors"
+              className="label-link mt-1"
             >
               Dismiss
             </button>
@@ -412,7 +368,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
 
         <button
           type="submit"
-          className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-xs text-sm font-medium text-white bg-linear-to-r from-amber-700 to-amber-800 hover:from-amber-800 hover:to-amber-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-500 transition"
+          className="cta-primary h-14 w-full rounded-xs text-lg"
         >
           Generate Book
         </button>

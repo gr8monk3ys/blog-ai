@@ -5,8 +5,8 @@
  *
  *   bun run brand:generate        (node scripts/generate-brand.mjs)
  *
- * The mark is the paragraph mark: a square Iron Gall plate with a pilcrow (¶)
- * cut out of it (DESIGN.md → Components → Mark and Wordmark). This script is
+ * The mark is the paragraph mark: a square red-pencil plate with a pilcrow (¶)
+ * cut out of it (DESIGN.md → Mark and wordmark). This script is
  * the source of truth for everything under apps/web/public/brand/, the
  * favicons and app icons in apps/web/public/, and docs/brand/lockups.png; the
  * PNGs are committed so the build never has to run it.
@@ -38,17 +38,17 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = join(ROOT, 'apps', 'web', 'public')
 const BRAND = join(PUBLIC, 'brand')
 const DOCS = join(ROOT, 'docs', 'brand')
-const FONT = join(ROOT, 'node_modules/@fontsource/fraunces/files/fraunces-latin-700-normal.woff')
+const FONT = join(ROOT, 'node_modules/@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-800-normal.woff')
 
 /* ------------------------------------------------------------------ tokens */
 
 // DESIGN.md → Colors. Literal because an SVG file has no CSS variables.
-const IRON_GALL = '#2a3f79'
-const IRON_GALL_NIGHT = '#a0b2e3'
-const PAPER = '#f9f8f5'
-const NIGHT = '#111317'
-const INK = '#1a1f23'
-const NIGHT_INK = '#fafafa'
+const MARK = '#c31d28'
+const MARK_NIGHT = '#f77e86'
+const SHEET = '#ffffff'
+const NIGHT = '#0e151b'
+const INK = '#101419'
+const NIGHT_INK = '#eff3f5'
 
 /* -------------------------------------------------------------------- mark */
 
@@ -59,9 +59,9 @@ const MARK_PATH =
 const PILCROW_PATH = MARK_PATH.slice(MARK_PATH.indexOf('M9.6'))
 const MARK_UNITS = 24
 
-// Fraunces 700: sCapHeight 1400 / unitsPerEm 2000.
-const CAP_HEIGHT = 0.7
-const TRACKING = -0.02
+// Schibsted Grotesk 800: sCapHeight 1440 / unitsPerEm 2048.
+const CAP_HEIGHT = 0.703
+const TRACKING = -0.035
 
 const markPath = (fill) => `<path fill="${fill}" fill-rule="evenodd" d="${MARK_PATH}"/>`
 
@@ -72,17 +72,17 @@ function markSvg(fill) {
 
 /**
  * The mark with the pilcrow filled (the favicon form). Outside the plate
- * stays transparent, but the ¶ is paper rather than a hole so the favicon
+ * stays transparent, but the ¶ is white rather than a hole so the favicon
  * reads the same on a light and a dark tab strip.
  */
 function faviconSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARK_UNITS} ${MARK_UNITS}"><path fill="${PAPER}" d="${PILCROW_PATH}"/>${markPath(IRON_GALL)}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARK_UNITS} ${MARK_UNITS}"><path fill="${SHEET}" d="${PILCROW_PATH}"/>${markPath(MARK)}</svg>`
 }
 
-/** The mark on a paper ground with `padding` (fraction of the side) around it. No transparency. */
+/** The mark on a white ground with `padding` (fraction of the side) around it. No transparency. */
 function appIconSvg(padding) {
   const inner = 1 - padding * 2
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="${PAPER}"/><g transform="translate(${padding} ${padding}) scale(${inner / MARK_UNITS})">${markPath(IRON_GALL)}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="${SHEET}"/><g transform="translate(${padding} ${padding}) scale(${inner / MARK_UNITS})">${markPath(MARK)}</g></svg>`
 }
 
 /* ---------------------------------------------------------------- wordmark */
@@ -128,9 +128,16 @@ function wordmark(font, x, y, fontSize) {
   return {
     blog: pathData(blog),
     ai: pathData(ai),
+    // The proofreader's "insert here", centred under the word space.
+    caret: caretPath((a.x2 + b.x1) / 2, y + fontSize * 0.04, fontSize * 0.11),
+    caretWidth: fontSize * 0.06,
     bbox: { x1: a.x1, y1: Math.min(a.y1, b.y1), x2: b.x2, y2: Math.max(a.y2, b.y2) },
   }
 }
+
+/** An open chevron with its point at (x, y), `half` wide on each side. */
+const caretPath = (x, y, half) =>
+  `M${r2(x - half)} ${r2(y + half)}L${r2(x)} ${r2(y)}L${r2(x + half)} ${r2(y + half)}`
 
 const r2 = (n) => Math.round(n * 100) / 100
 
@@ -140,7 +147,7 @@ const r2 = (n) => Math.round(n * 100) / 100
  * the same gap, wordmark centred beneath with cap height M/2. The viewBox is
  * tight around the ink.
  */
-function lockupSvg(font, { variant, markFill, inkFill, accentFill }) {
+function lockupSvg(font, { variant, markFill, inkFill }) {
   const M = 96
   const GAP = M / 2
   let markX, markY, wm
@@ -161,14 +168,16 @@ function lockupSvg(font, { variant, markFill, inkFill, accentFill }) {
   const x1 = Math.min(markX, wm.bbox.x1)
   const y1 = Math.min(markY, wm.bbox.y1)
   const x2 = Math.max(markX + M, wm.bbox.x2)
-  const y2 = Math.max(markY + M, wm.bbox.y2)
+  // The caret hangs below the baseline.
+  const y2 = Math.max(markY + M, wm.bbox.y2) + wm.caretWidth * 3
   const scale = M / MARK_UNITS
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(x1)} ${r2(y1)} ${r2(x2 - x1)} ${r2(y2 - y1)}">` +
     `<title>Blog AI</title>` +
     `<g transform="translate(${r2(markX)} ${r2(markY)}) scale(${r2(scale)})">${markPath(markFill)}</g>` +
     `<path fill="${inkFill}" d="${wm.blog}"/>` +
-    `<path fill="${accentFill}" d="${wm.ai}"/>` +
+    `<path fill="${inkFill}" d="${wm.ai}"/>` +
+    `<path fill="none" stroke="${markFill}" stroke-width="${r2(wm.caretWidth)}" d="${wm.caret}"/>` +
     `</svg>`
   )
 }
@@ -191,10 +200,10 @@ const dataUri = (buf) => `data:image/png;base64,${buf.toString('base64')}`
  */
 function contactSheet(font) {
   const W = 1200
-  const H = 760
+  const H = 560
   const rows = [
-    { y: 0, bg: PAPER, mark: IRON_GALL, ink: INK, label: INK },
-    { y: H / 2, bg: NIGHT, mark: IRON_GALL_NIGHT, ink: NIGHT_INK, label: NIGHT_INK },
+    { y: 0, bg: SHEET, mark: MARK, ink: INK },
+    { y: H / 2, bg: NIGHT, mark: MARK_NIGHT, ink: NIGHT_INK },
   ]
   const parts = []
   for (const row of rows) {
@@ -211,13 +220,11 @@ function contactSheet(font) {
       variant: 'horizontal',
       markFill: row.mark,
       inkFill: row.ink,
-      accentFill: row.mark,
     })
     const stacked = lockupSvg(font, {
       variant: 'stacked',
       markFill: row.mark,
       inkFill: row.ink,
-      accentFill: row.mark,
     })
     const hw = 420
     parts.push(
@@ -226,9 +233,6 @@ function contactSheet(font) {
     const sw = 200
     parts.push(
       `<image x="${x + 48 + hw + 96}" y="${row.y + 40}" width="${sw}" height="${sw * 1.1}" preserveAspectRatio="xMidYMin" href="${dataUri(png(stacked, sw * 2, row.bg))}"/>`
-    )
-    parts.push(
-      `<text x="48" y="${row.y + H / 2 - 40}" font-family="ui-monospace, Menlo, monospace" font-size="13" letter-spacing="2" fill="${row.label}" opacity="0.6">${row.bg === PAPER ? 'PAPER · IRON GALL #2A3F79' : 'NIGHT · IRON GALL #A0B2E3'} · MARK 16 / 32 / 88 · HORIZONTAL · STACKED</text>`
     )
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${parts.join('')}</svg>`
@@ -243,32 +247,28 @@ async function main() {
   const font = await loadFont()
 
   const svgs = {
-    'mark.svg': markSvg(IRON_GALL),
-    'mark-dark.svg': markSvg(IRON_GALL_NIGHT),
+    'mark.svg': markSvg(MARK),
+    'mark-dark.svg': markSvg(MARK_NIGHT),
     'mark-mono.svg': markSvg('#000'),
     'logo-horizontal.svg': lockupSvg(font, {
       variant: 'horizontal',
-      markFill: IRON_GALL,
+      markFill: MARK,
       inkFill: INK,
-      accentFill: IRON_GALL,
     }),
     'logo-horizontal-dark.svg': lockupSvg(font, {
       variant: 'horizontal',
-      markFill: IRON_GALL_NIGHT,
+      markFill: MARK_NIGHT,
       inkFill: NIGHT_INK,
-      accentFill: IRON_GALL_NIGHT,
     }),
     'logo-stacked.svg': lockupSvg(font, {
       variant: 'stacked',
-      markFill: IRON_GALL,
+      markFill: MARK,
       inkFill: INK,
-      accentFill: IRON_GALL,
     }),
     'logo-stacked-dark.svg': lockupSvg(font, {
       variant: 'stacked',
-      markFill: IRON_GALL_NIGHT,
+      markFill: MARK_NIGHT,
       inkFill: NIGHT_INK,
-      accentFill: IRON_GALL_NIGHT,
     }),
   }
   for (const [name, svg] of Object.entries(svgs)) {

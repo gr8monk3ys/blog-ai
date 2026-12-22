@@ -14,7 +14,7 @@ test.describe('Mobile Responsiveness', () => {
 
     expect(response?.status()).toBeLessThan(500)
     await expect(page.locator('body')).toContainText(
-      /Pricing For Brand-Safe Content Production/i
+      /Pricing for brand-safe content/i
     )
   })
 

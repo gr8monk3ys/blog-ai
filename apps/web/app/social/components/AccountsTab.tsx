@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { PlusIcon, UserGroupIcon } from '@heroicons/react/24/outline'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../../lib/api'
 import type { ToastOptions } from '../../../hooks/useToast'
 import type { ConfirmOptions } from '../../../hooks/useConfirmModal'
 import type { SocialAccount } from '../../../types/social'
 import { PLATFORM_CONFIG } from '../../../types/social'
+import { EmptyState } from '../../../components/ui/EmptyState'
 import AccountCard from './AccountCard'
 import ConnectAccountModal from './ConnectAccountModal'
 
@@ -61,55 +61,35 @@ export default function AccountsTab({ showToast, confirm }: AccountsTabProps) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {[1, 2].map((n) => (
-          <div key={n} className="rounded-xl border border-gray-200 dark:border-gray-700 p-5 animate-pulse">
-            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-1/2 mb-2" />
-            <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-sm w-1/3" />
-          </div>
-        ))}
-      </div>
-    )
-  }
+  const connect = (
+    <button
+      type="button"
+      onClick={() => setShowModal(true)}
+      className="cta-primary h-11 rounded-xs px-6"
+    >
+      Connect an account
+    </button>
+  )
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Connected Accounts</h2>
-        <button
-          type="button"
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-amber-700 text-white hover:bg-amber-800 transition-colors"
-        >
-          <PlusIcon aria-hidden="true" className="w-4 h-4" />
-          Connect Account
-        </button>
-      </div>
-
-      {accounts.length === 0 ? (
-        <div className="text-center py-16">
-          <UserGroupIcon aria-hidden="true" className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
-          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">No Accounts Connected</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            Connect your social media accounts to start scheduling posts.
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-amber-700 text-white hover:bg-amber-800 transition-colors"
-          >
-            <PlusIcon aria-hidden="true" className="w-4 h-4" />
-            Connect Account
-          </button>
+      {loading ? (
+        <div role="status" className="sheet h-40 animate-pulse">
+          <span className="sr-only">Loading your accounts</span>
         </div>
+      ) : accounts.length === 0 ? (
+        <EmptyState title="No accounts connected" action={connect}>
+          Connect one and you can schedule posts to it from here.
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {accounts.map((account) => (
-            <AccountCard key={account.id} account={account} onDisconnect={handleDisconnect} />
-          ))}
-        </div>
+        <>
+          <ul className="sheet divide-y divide-border">
+            {accounts.map((account) => (
+              <AccountCard key={account.id} account={account} onDisconnect={handleDisconnect} />
+            ))}
+          </ul>
+          <div className="mt-6">{connect}</div>
+        </>
       )}
 
       {showModal && (

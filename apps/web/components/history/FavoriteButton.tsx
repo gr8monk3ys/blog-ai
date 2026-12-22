@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { StarIcon } from '@heroicons/react/24/outline'
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid'
 import { historyApi } from '../../lib/history-api'
@@ -72,65 +71,45 @@ export default function FavoriteButton({
         aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
         aria-pressed={isFavorite}
         className={`
-          group relative inline-flex items-center justify-center
-          ${buttonSizeClasses[size]}
-          rounded-lg transition duration-200
-          focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2
+          inline-flex min-h-11 min-w-11 items-center justify-center rounded-xs md:min-h-8 md:min-w-8
+          ${buttonSizeClasses[size]} duration-200
           ${
             isFavorite
-              ? 'text-amber-500 hover:text-amber-700'
-              : 'text-gray-400 hover:text-amber-500'
+              ? 'text-mark'
+              : 'text-muted-foreground hover:text-foreground'
           }
-          ${isLoading ? 'opacity-50 cursor-wait' : 'hover:bg-gray-100'}
+          ${isLoading ? 'opacity-50 cursor-wait' : 'hover:bg-muted'}
           disabled:cursor-not-allowed
         `}
       >
-        <AnimatePresence mode="wait">
+        <>
           {isFavorite ? (
-            <motion.div
+            <div
               key="filled"
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.5, opacity: 0 }}
-              transition={{ duration: 0.15 }}
             >
               <StarIconSolid
                 className={`${sizeClasses[size]} ${isLoading ? 'animate-pulse' : ''}`}
                 aria-hidden="true"
               />
-            </motion.div>
+            </div>
           ) : (
-            <motion.div
+            <div
               key="outline"
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.5, opacity: 0 }}
-              transition={{ duration: 0.15 }}
             >
               <StarIcon
                 className={`${sizeClasses[size]} ${isLoading ? 'animate-pulse' : ''}`}
                 aria-hidden="true"
               />
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
 
-        {/* Ripple effect on click */}
-        <span
-          className={`
-            absolute inset-0 rounded-lg
-            ${isFavorite ? 'bg-amber-500' : 'bg-gray-500'}
-            opacity-0 group-active:opacity-10
-            transition-opacity
-          `}
-          aria-hidden="true"
-        />
       </button>
 
       {showLabel && (
         <span
           className={`ml-1.5 text-sm ${
-            isFavorite ? 'text-amber-700' : 'text-gray-500'
+            isFavorite ? 'text-foreground' : 'text-muted-foreground'
           }`}
         >
           {isFavorite ? 'Favorited' : 'Favorite'}
@@ -138,19 +117,16 @@ export default function FavoriteButton({
       )}
 
       {/* Error tooltip */}
-      <AnimatePresence>
+      <>
         {error && (
-          <motion.span
-            initial={{ opacity: 0, x: -5 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -5 }}
-            className="ml-2 text-xs text-red-500"
+          <span
+            className="ml-2 text-sm text-destructive"
             role="alert"
           >
             {error}
-          </motion.span>
+          </span>
         )}
-      </AnimatePresence>
+      </>
     </div>
   )
 }

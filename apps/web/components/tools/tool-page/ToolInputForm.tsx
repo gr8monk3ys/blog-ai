@@ -1,6 +1,5 @@
 'use client'
 
-import { SparklesIcon } from '@heroicons/react/24/outline'
 import BrandVoiceSelector from '../../brand/BrandVoiceSelector'
 import AdvancedOptions from './AdvancedOptions'
 import { getInputLabel, getInputPlaceholder } from './utils'
@@ -34,38 +33,7 @@ interface ToolInputFormProps {
   onSubmit: (e: React.FormEvent) => void
 }
 
-/**
- * Loading spinner for the submit button
- */
-function LoadingSpinner() {
-  return (
-    <svg aria-hidden="true"
-      className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <circle
-        className="opacity-25"
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="4"
-      />
-      <path
-        className="opacity-75"
-        fill="currentColor"
-        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-      />
-    </svg>
-  )
-}
-
-/**
- * Main input form for content generation
- * Renders the form fields without outer wrapper (wrapper provided by parent)
- */
+/** What to write, and how. The rarely needed settings fold away under it. */
 export default function ToolInputForm({
   tool,
   inputText,
@@ -91,98 +59,71 @@ export default function ToolInputForm({
   onSubmit,
 }: ToolInputFormProps) {
   return (
-    <div className="p-6">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-        Create Content
-      </h2>
-
-      <form onSubmit={onSubmit} className="space-y-5">
-        {/* Main input */}
-        <div>
-          <label
-            htmlFor="input"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-          >
-            {getInputLabel(tool)}
-          </label>
-          <textarea
-            name="input"
-            autoComplete="off"
-            id="input"
-            value={inputText}
-            onChange={(e) => onInputTextChange(e.target.value)}
-            rows={4}
-            className="block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 text-sm"
-            placeholder={getInputPlaceholder(tool)}
-            required
-          />
-        </div>
-
-        {/* Tone selector */}
-        <div>
-          <label
-            htmlFor="tone"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-          >
-            Tone
-          </label>
-          <select
-            name="tone"
-            id="tone"
-            value={tone}
-            onChange={(e) => onToneChange(e.target.value)}
-            className="block w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500 text-sm"
-          >
-            {TONE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Advanced options */}
-        <AdvancedOptions
-          useResearch={useResearch}
-          onUseResearchChange={onUseResearchChange}
-          generateVariations={generateVariations}
-          onGenerateVariationsChange={onGenerateVariationsChange}
-          variationCount={variationCount}
-          onVariationCountChange={onVariationCountChange}
-          keywords={keywords}
-          onKeywordsChange={onKeywordsChange}
-          providerType={providerType}
-          availableProviders={availableProviders}
-          onProviderTypeChange={onProviderTypeChange}
+    <form onSubmit={onSubmit} className="sheet space-y-5 p-5 sm:p-6">
+      <div>
+        <label htmlFor="input" className="block font-semibold">
+          {getInputLabel(tool)}
+        </label>
+        <textarea
+          name="input"
+          autoComplete="off"
+          id="input"
+          value={inputText}
+          onChange={(e) => onInputTextChange(e.target.value)}
+          rows={6}
+          className="input-field mt-2 block w-full rounded-xs px-3 py-2.5 text-base"
+          placeholder={getInputPlaceholder(tool)}
+          required
         />
+      </div>
 
-        {/* Brand Voice Selector */}
-        <BrandVoiceSelector
-          enabled={brandVoiceEnabled}
-          onEnabledChange={onBrandVoiceEnabledChange}
-          selectedProfile={selectedBrandProfile}
-          onProfileChange={onSelectedBrandProfileChange}
-        />
-
-        {/* Submit button */}
-        <button
-          type="submit"
-          disabled={loading || !inputText.trim()}
-          className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-xs text-sm font-medium text-white bg-linear-to-r from-amber-700 to-amber-800 hover:from-amber-800 hover:to-amber-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-500 transition disabled:opacity-50 disabled:cursor-not-allowed"
+      <div>
+        <label htmlFor="tone" className="block font-semibold">
+          Tone
+        </label>
+        <select
+          name="tone"
+          id="tone"
+          value={tone}
+          onChange={(e) => onToneChange(e.target.value)}
+          className="input-field mt-2 block h-11 w-full rounded-xs px-3 text-base"
         >
-          {loading ? (
-            <>
-              <LoadingSpinner />
-              Generating…
-            </>
-          ) : (
-            <>
-              <SparklesIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-              Generate Content
-            </>
-          )}
-        </button>
-      </form>
-    </div>
+          {TONE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <BrandVoiceSelector
+        enabled={brandVoiceEnabled}
+        onEnabledChange={onBrandVoiceEnabledChange}
+        selectedProfile={selectedBrandProfile}
+        onProfileChange={onSelectedBrandProfileChange}
+      />
+
+      <AdvancedOptions
+        useResearch={useResearch}
+        onUseResearchChange={onUseResearchChange}
+        generateVariations={generateVariations}
+        onGenerateVariationsChange={onGenerateVariationsChange}
+        variationCount={variationCount}
+        onVariationCountChange={onVariationCountChange}
+        keywords={keywords}
+        onKeywordsChange={onKeywordsChange}
+        providerType={providerType}
+        availableProviders={availableProviders}
+        onProviderTypeChange={onProviderTypeChange}
+      />
+
+      <button
+        type="submit"
+        disabled={loading || !inputText.trim()}
+        className="cta-primary h-12 w-full rounded-xs text-base"
+      >
+        {loading ? 'Writing…' : 'Write it'}
+      </button>
+    </form>
   )
 }

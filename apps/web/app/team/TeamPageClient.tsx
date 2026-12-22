@@ -1,18 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Tab } from '@headlessui/react'
-import { UserGroupIcon, PlusIcon } from '@heroicons/react/24/outline'
 import type { Organization, OrganizationMember, OrganizationInvite } from '../../types/team'
 import { apiFetch, API_ENDPOINTS } from '../../lib/api'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
+import { EmptyState } from '../../components/ui/EmptyState'
 import CreateOrgModal from '../../components/team/CreateOrgModal'
 import MembersList from '../../components/team/MembersList'
 import InviteForm from '../../components/team/InviteForm'
 import { formatDisplayDate } from '@/lib/format'
-
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(' ')
-}
 
 export default function TeamPageClient() {
   const [orgs, setOrgs] = useState<Organization[]>([])
@@ -72,64 +71,77 @@ export default function TeamPageClient() {
 
   if (loading) {
     return (
-      <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 py-12">
-        <div className="animate-pulse space-y-4">
-          <div className="h-8 bg-gray-200 dark:bg-gray-800 rounded-sm w-48" />
-          <div className="h-64 bg-gray-200 dark:bg-gray-800 rounded-sm" />
+      <AppShell board top={<PageTop plain title="Team" />}>
+        <div role="status" className="sheet h-64 animate-pulse">
+          <span className="sr-only">Loading your team</span>
         </div>
-      </main>
+      </AppShell>
     )
   }
 
   if (unavailable) {
     return (
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-        <p className="label-mono">Team</p>
-        <h1 className="text-page-title mt-3">Team workspaces aren&rsquo;t available yet</h1>
-        <p className="mt-4 text-muted-foreground">
-          Your drafts, brand voices and history stay in your own account in the meantime.
-        </p>
-      </main>
+      <AppShell
+        board
+        top={
+          <PageTop
+            plain
+            title="Team workspaces aren’t available yet"
+            lead="Your drafts, brand voices and history stay in your own account in the meantime."
+          />
+        }
+      >
+        <Link href="/generate" className="cta-primary h-12 rounded-xs px-7 text-base">
+          Write a draft
+        </Link>
+      </AppShell>
     )
   }
 
-  return (
-    <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          <UserGroupIcon aria-hidden="true" className="h-6 w-6 text-amber-700" />
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Team</h1>
-        </div>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-amber-700 rounded-lg hover:bg-amber-800 transition-colors"
-        >
-          <PlusIcon aria-hidden="true" className="h-4 w-4" />
-          New Organization
-        </button>
-      </div>
+  const create = (
+    <button
+      type="button"
+      onClick={() => setShowCreateModal(true)}
+      className="cta-primary h-11 rounded-xs px-6"
+    >
+      New organization
+    </button>
+  )
 
+  return (
+    <AppShell
+      board
+      top={
+        <PageTop
+          plain
+          title="Team"
+          lead="Share brand voices and drafts with the people you publish with."
+          actions={orgs.length > 0 ? create : undefined}
+        />
+      }
+    >
       {orgs.length === 0 ? (
-        <div className="text-center py-16 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
-          <UserGroupIcon aria-hidden="true" className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-4 text-sm font-medium text-gray-900 dark:text-gray-100">No Organizations</h3>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Create an organization to collaborate with your team.
-          </p>
-        </div>
+        <EmptyState title="No organization yet" action={create}>
+          Make one, then invite people by email.
+        </EmptyState>
       ) : (
         <>
-          {/* Org selector */}
           {orgs.length > 1 && (
-            <div className="mb-6">
+            <div className="mb-6 max-w-md">
+              <label htmlFor="team-org" className="mb-1 block font-semibold">
+                Organization
+              </label>
               <select
+                id="team-org"
                 name="id"
                 value={activeOrg?.id || ''}
                 onChange={(e) => setActiveOrg(orgs.find((o) => o.id === e.target.value) || null)}
-                className="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-amber-500"
+                className="input-field h-11 w-full rounded-xs px-3 text-base"
               >
                 {orgs.map((org) => (
-                  <option key={org.id} value={org.id}>{org.name}</option>
+                  <option key={org.id} value={org.id}>
+                    {org.name}
+                  </option>
                 ))}
               </select>
             </div>
@@ -137,25 +149,17 @@ export default function TeamPageClient() {
 
           {activeOrg && (
             <Tab.Group>
-              <Tab.List className="flex space-x-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 mb-6">
+              <Tab.List className="mb-6 flex flex-wrap gap-1">
                 {['Members', 'Invites', 'Settings'].map((tab) => (
                   <Tab
                     key={tab}
-                    className={({ selected }) =>
-                      classNames(
-                        'w-full rounded-md py-2 text-sm font-medium leading-5 transition-colors',
-                        selected
-                          ? 'bg-white dark:bg-gray-900 text-amber-700 dark:text-amber-400 shadow-sm'
-                          : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-                      )
-                    }
+                    className="min-h-11 rounded-xs px-3 text-[0.9375rem] font-semibold hover:bg-accent data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[selected]:hover:bg-primary md:min-h-9"
                   >
                     {tab}
                   </Tab>
                 ))}
               </Tab.List>
               <Tab.Panels>
-                {/* Members */}
                 <Tab.Panel>
                   <MembersList
                     orgId={activeOrg.id}
@@ -166,51 +170,43 @@ export default function TeamPageClient() {
                   />
                 </Tab.Panel>
 
-                {/* Invites */}
                 <Tab.Panel className="space-y-6">
                   {(currentUserRole === 'owner' || currentUserRole === 'admin') && (
                     <InviteForm orgId={activeOrg.id} onInviteSent={fetchOrgDetails} />
                   )}
                   {invites.length > 0 ? (
-                    <div className="space-y-2">
+                    <ul className="sheet divide-y divide-border">
                       {invites.map((invite) => (
-                        <div
+                        <li
                           key={invite.id}
-                          className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800"
+                          className="flex flex-wrap items-baseline justify-between gap-x-6 px-5 py-4 sm:px-6"
                         >
-                          <div>
-                            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{invite.email}</p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                              {invite.role} &middot; {invite.status}
-                            </p>
-                          </div>
-                          <span className="text-xs text-gray-400">
-                            Expires {formatDisplayDate(invite.expires_at)}
+                          <span className="font-semibold">{invite.email}</span>
+                          <span className="text-sm text-muted-foreground">
+                            <span className="capitalize">{invite.role}</span>, {invite.status},
+                            expires {formatDisplayDate(invite.expires_at)}
                           </span>
-                        </div>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   ) : (
-                    <p className="text-sm text-gray-500 dark:text-gray-400">No pending invites.</p>
+                    <p>No pending invites.</p>
                   )}
                 </Tab.Panel>
 
-                {/* Settings */}
                 <Tab.Panel>
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Organization Name</h3>
-                      <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{activeOrg.name}</p>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Slug</h3>
-                      <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{activeOrg.slug}</p>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Plan</h3>
-                      <p className="mt-1 text-sm text-gray-900 dark:text-gray-100 capitalize">{activeOrg.plan_tier}</p>
-                    </div>
-                  </div>
+                  <dl className="sheet divide-y divide-border">
+                    {[
+                      ['Organization name', activeOrg.name],
+                      ['Web address name', activeOrg.slug],
+                      ['Plan', activeOrg.plan_tier],
+                    ].map(([label, value]) => (
+                      <div key={label} className="grid gap-1 px-5 py-4 sm:grid-cols-[14rem_1fr] sm:px-6">
+                        <dt className="font-semibold">{label}</dt>
+                        <dd className={label === 'Plan' ? 'capitalize' : undefined}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 </Tab.Panel>
               </Tab.Panels>
             </Tab.Group>
@@ -223,6 +219,6 @@ export default function TeamPageClient() {
         onClose={() => setShowCreateModal(false)}
         onCreated={fetchOrgs}
       />
-    </main>
+    </AppShell>
   )
 }

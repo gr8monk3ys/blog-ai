@@ -11,7 +11,7 @@ test.describe('Pricing Page', () => {
 
   test('pricing page renders hero heading', async ({ page }) => {
     await expect(page.locator('body')).toContainText(
-      /Pricing For Brand-Safe Content Production/i
+      /Pricing for brand-safe content/i
     )
   })
 
@@ -21,12 +21,14 @@ test.describe('Pricing Page', () => {
   })
 
   test('pricing page renders feature comparison section', async ({ page }) => {
-    await expect(page.locator('body')).toContainText(/Feature Comparison/i)
+    const table = page.getByRole('region', { name: 'Side by side' }).getByRole('table')
+    await expect(table.getByRole('columnheader', { name: 'Starter' })).toBeVisible()
+    await expect(table.getByRole('row', { name: /^Brand voice training/ })).toContainText('Yes')
   })
 
   test('pricing page renders FAQ section', async ({ page }) => {
     await expect(page.locator('body')).toContainText(
-      /Frequently Asked Questions/i
+      /Questions people ask first/i
     )
     await expect(page.locator('body')).toContainText(
       /Can I upgrade or downgrade anytime/i
@@ -35,7 +37,7 @@ test.describe('Pricing Page', () => {
 
   test('pricing page renders footer CTA', async ({ page }) => {
     await expect(page.locator('body')).toContainText(
-      /Ready to create amazing content/i
+      /Try it on one post first/i
     )
     await expect(
       page.getByRole('link', { name: /Start Creating for Free/i })
@@ -59,7 +61,7 @@ test.describe('Pricing Page', () => {
     for (const plan of ['Free', 'Starter', 'Pro']) {
       expect(html).toContain(`>${plan}</h2>`)
     }
-    expect(html.match(/included/gi)?.length ?? 0).toBeGreaterThanOrEqual(3)
+    expect(html.match(/What you get/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
   })
 
   test('plan card headings do not skip a level', async ({ page }) => {
@@ -78,6 +80,8 @@ test.describe('Pricing Page', () => {
   }) => {
     const yearlyButton = page.getByRole('button', { name: /yearly/i })
     await yearlyButton.click()
-    await expect(page.locator('body')).toContainText(/Save 17%/i)
+    await expect(yearlyButton).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('body')).toContainText(/Yearly saves 17%/i)
+    await expect(page.getByRole('article', { name: 'Pro' })).toContainText(/billed annually/i)
   })
 })

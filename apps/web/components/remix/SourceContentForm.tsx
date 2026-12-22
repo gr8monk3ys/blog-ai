@@ -9,6 +9,8 @@ interface SourceContentFormProps {
   onTitleChange: (title: string) => void
   onContentChange: (content: string) => void
   onAnalyze: () => void
+  /** Settings that belong to the same sheet, under the text. */
+  children?: React.ReactNode
 }
 
 function SourceContentFormComponent({
@@ -18,16 +20,15 @@ function SourceContentFormComponent({
   onTitleChange,
   onContentChange,
   onAnalyze,
+  children,
 }: SourceContentFormProps) {
   const wordCount = sourceContent.split(/\s+/).filter(Boolean).length
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Source Content</h2>
-
-      <div className="space-y-4">
+    <section className="sheet p-5 sm:p-6" aria-label="Original post">
+      <div className="space-y-5">
         <div>
-          <label htmlFor="remix-source-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <label htmlFor="remix-source-title" className="block mb-1 font-semibold">
             Title
           </label>
           <input id="remix-source-title"
@@ -36,36 +37,39 @@ function SourceContentFormComponent({
             type="text"
             value={sourceTitle}
             onChange={(e) => onTitleChange(e.target.value)}
-            placeholder="Enter your content title…"
-            className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:border-transparent"
+            placeholder="Optional"
+            className="input-field w-full rounded-xs px-3 text-base h-11"
           />
         </div>
 
         <div>
-          <label htmlFor="remix-source-content-body" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Content Body
+          <label htmlFor="remix-source-content-body" className="block mb-1 font-semibold">
+            Original post
           </label>
           <textarea id="remix-source-content-body"
             name="sourceContent"
             autoComplete="off"
             value={sourceContent}
             onChange={(e) => onContentChange(e.target.value)}
-            placeholder="Paste your blog post, article, or any content here…"
+            placeholder="Paste it here…"
             rows={12}
-            className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:border-transparent resize-none"
+            className="input-field w-full rounded-xs px-3 text-base py-2.5"
           />
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{wordCount} words</p>
+          <p className="text-sm text-muted-foreground mt-1">{wordCount} words</p>
         </div>
 
+        {children}
+
         <button
+          type="button"
           onClick={onAnalyze}
           disabled={isAnalyzing || !sourceContent.trim()}
-          className="w-full py-2 px-4 bg-gray-800 dark:bg-gray-700 text-white rounded-lg hover:bg-gray-700 dark:hover:bg-gray-600 disabled:bg-gray-300 dark:disabled:bg-gray-800 disabled:cursor-not-allowed transition-colors"
+          className="cta-secondary h-11 rounded-xs px-5"
         >
-          {isAnalyzing ? 'Analyzing…' : 'Analyze Content'}
+          {isAnalyzing ? 'Reading…' : 'Suggest formats for it'}
         </button>
       </div>
-    </div>
+    </section>
   )
 }
 

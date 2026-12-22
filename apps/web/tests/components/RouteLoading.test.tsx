@@ -12,10 +12,9 @@ describe('RouteLoading', () => {
     expect(screen.getByText('Loading your workspace…')).toBeInTheDocument()
   })
 
-  it('renders a spinner animation element', () => {
-    const { container } = render(<RouteLoading />)
-    const spinner = container.querySelector('.animate-spin')
-    expect(spinner).toBeInTheDocument()
+  it('announces itself, so the wait is not only visible', () => {
+    render(<RouteLoading />)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your workspace…')
   })
 
   it('is wrapped in a centered container', () => {

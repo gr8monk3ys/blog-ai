@@ -3,7 +3,6 @@
 import type { ApiEnvelope } from '@/types/api'
 import { Suspense, useState, useMemo, useEffect } from 'react'
 import { useParams } from 'next/navigation'
-import { m } from 'framer-motion'
 import { TOOL_CATEGORIES, SAMPLE_TOOLS } from '../../../types/tools'
 import type { TemplateCategory } from '../../../types/templates'
 import type { ExportFormat } from '../../../components/ExportMenu'
@@ -13,6 +12,8 @@ import type { LlmProviderType } from '../../../types/llm'
 import { historyApi } from '../../../lib/history-api'
 import { toolsApi } from '../../../lib/tools-api'
 import { API_ENDPOINTS, apiFetch, getDefaultHeaders } from '../../../lib/api'
+import AppShell from '../../../components/AppShell'
+import { PageTop } from '../../../components/PageTop'
 import SaveTemplateModal from '../../../components/templates/SaveTemplateModal'
 import type { PlagiarismCheckResponse, PlagiarismCheckResult } from '../../../types/plagiarism'
 import { useLlmConfig } from '../../../hooks/useLlmConfig'
@@ -21,8 +22,6 @@ import { useLlmConfig } from '../../../hooks/useLlmConfig'
 import {
   ToastNotification,
   ToolNotFound,
-  ToolPageHeader,
-  ToolHeaderSection,
   ToolInputForm,
   ToolOutput,
   ToolSidebar,
@@ -522,84 +521,73 @@ function useToolPageContentView() {
   ).slice(0, 3)
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
-      {/* Toast notification for export */}
-      <ToastNotification toast={exportToast} />
+    <AppShell
+      board
+      top={
+        <PageTop
+          plain
+          back={{ href: `/tools/category/${tool.category}`, label: `${categoryInfo.name} tools` }}
+          title={tool.name}
+          lead={tool.description}
+        />
+      }
+    >
+      <ToastNotification
+        toast={exportToast}
+        onClose={() => setExportToast({ show: false, message: '', type: 'success' })}
+      />
 
-      {/* Header */}
-      <ToolPageHeader />
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[5fr_7fr]">
+        <ToolInputForm
+          tool={tool}
+          inputText={inputText}
+          onInputTextChange={setInputText}
+          tone={tone}
+          onToneChange={setTone}
+          useResearch={useResearch}
+          onUseResearchChange={setUseResearch}
+          generateVariations={generateVariations}
+          onGenerateVariationsChange={setGenerateVariations}
+          variationCount={variationCount}
+          onVariationCountChange={setVariationCount}
+          keywords={keywords}
+          onKeywordsChange={setKeywords}
+          providerType={providerType}
+          availableProviders={availableProviders}
+          onProviderTypeChange={setProviderType}
+          brandVoiceEnabled={brandVoiceEnabled}
+          onBrandVoiceEnabledChange={setBrandVoiceEnabled}
+          selectedBrandProfile={selectedBrandProfile}
+          onSelectedBrandProfileChange={setSelectedBrandProfile}
+          loading={loading}
+          onSubmit={handleSubmit}
+        />
+        <ToolOutput
+          tool={tool}
+          inputText={inputText}
+          output={output}
+          variations={variations}
+          selectedVariation={selectedVariation}
+          onVariationSelect={handleVariationSelect}
+          contentScore={contentScore}
+          scoringLoading={scoringLoading}
+          plagiarismResult={plagiarismResult}
+          plagiarismLoading={plagiarismLoading}
+          plagiarismError={plagiarismError}
+          onPlagiarismCheck={runPlagiarismCheck}
+          savedContentId={savedContentId}
+          isFavorite={isFavorite}
+          onFavoriteToggle={setIsFavorite}
+          copied={copied}
+          onCopy={handleCopy}
+          onExportComplete={handleExportComplete}
+          onSaveTemplateClick={() => setShowSaveTemplateModal(true)}
+          loading={loading}
+        />
+      </div>
 
-      {/* Tool Header */}
-      <ToolHeaderSection tool={tool} categoryInfo={categoryInfo} />
+      <ToolSidebar relatedTools={relatedTools} />
 
-      {/* Main Content */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Input Form with Output */}
-          <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-            className="lg:col-span-2"
-          >
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs border border-gray-200 dark:border-gray-800 overflow-hidden">
-              <ToolInputForm
-                tool={tool}
-                inputText={inputText}
-                onInputTextChange={setInputText}
-                tone={tone}
-                onToneChange={setTone}
-                useResearch={useResearch}
-                onUseResearchChange={setUseResearch}
-                generateVariations={generateVariations}
-                onGenerateVariationsChange={setGenerateVariations}
-                variationCount={variationCount}
-                onVariationCountChange={setVariationCount}
-                keywords={keywords}
-                onKeywordsChange={setKeywords}
-                providerType={providerType}
-                availableProviders={availableProviders}
-                onProviderTypeChange={setProviderType}
-                brandVoiceEnabled={brandVoiceEnabled}
-                onBrandVoiceEnabledChange={setBrandVoiceEnabled}
-                selectedBrandProfile={selectedBrandProfile}
-                onSelectedBrandProfileChange={setSelectedBrandProfile}
-                loading={loading}
-                onSubmit={handleSubmit}
-              />
-
-              {/* Output section */}
-              <ToolOutput
-                tool={tool}
-                inputText={inputText}
-                output={output}
-                variations={variations}
-                selectedVariation={selectedVariation}
-                onVariationSelect={handleVariationSelect}
-                contentScore={contentScore}
-                scoringLoading={scoringLoading}
-                plagiarismResult={plagiarismResult}
-                plagiarismLoading={plagiarismLoading}
-                plagiarismError={plagiarismError}
-                onPlagiarismCheck={runPlagiarismCheck}
-                savedContentId={savedContentId}
-                isFavorite={isFavorite}
-                onFavoriteToggle={setIsFavorite}
-                copied={copied}
-                onCopy={handleCopy}
-                onExportComplete={handleExportComplete}
-                onSaveTemplateClick={() => setShowSaveTemplateModal(true)}
-                loading={loading}
-              />
-            </div>
-          </m.div>
-
-          {/* Sidebar */}
-          <ToolSidebar relatedTools={relatedTools} />
-        </div>
-      </section>
-
-      {/* Save Template Modal */}
       <SaveTemplateModal
         isOpen={showSaveTemplateModal}
         onClose={() => setShowSaveTemplateModal(false)}
@@ -613,7 +601,7 @@ function useToolPageContentView() {
           keywords: parseKeywords(keywords),
         }}
       />
-    </main>
+    </AppShell>
   )
 }
 
@@ -621,7 +609,7 @@ export default function ToolPageClient() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+        <main className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
           Loading tool…
         </main>
       }

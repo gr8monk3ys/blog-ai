@@ -79,47 +79,29 @@ export default function SocialCallbackPage() {
   }, [])
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="text-center">
-        {status === 'processing' && (
-          <>
-            <svg aria-hidden="true" className="animate-spin h-8 w-8 mx-auto text-amber-700 mb-4" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-            <p className="text-sm text-gray-600 dark:text-gray-400">Connecting your account…</p>
-          </>
-        )}
+    <main id="main-content" tabIndex={-1} className="board flex min-h-screen items-center p-6">
+      <div role="status" className="sheet mx-auto w-full max-w-sm p-6">
+        {status === 'processing' && <h1 className="text-card-title">Connecting your account…</h1>}
         {status === 'success' && (
           <>
-            <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
-              <svg aria-hidden="true" className="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Account connected!</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">This window will close automatically.</p>
+            <h1 className="text-card-title">Account connected</h1>
+            <p className="mt-2 text-muted-foreground">This window closes by itself.</p>
           </>
         )}
         {status === 'error' && (
           <>
-            <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
-              <svg aria-hidden="true" className="w-6 h-6 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </div>
-            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Connection failed</p>
-            <p className="text-xs text-red-600 dark:text-red-400 mt-1 max-w-xs">{errorMessage}</p>
+            <h1 className="text-card-title">That account didn’t connect</h1>
+            <p className="mt-2 text-destructive">{errorMessage}</p>
             <button
               type="button"
               onClick={() => window.close()}
-              className="mt-4 px-4 py-2 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+              className="cta-secondary mt-5 h-11 rounded-xs px-5"
             >
               Close
             </button>
           </>
         )}
       </div>
-    </div>
+    </main>
   )
 }

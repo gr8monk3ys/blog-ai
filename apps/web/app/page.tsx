@@ -10,12 +10,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
-// The home page is the proofing desk (DESIGN.md → Proposal), so the browser
-// chrome matches its cool desk rather than the notebook's warm paper.
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
-    { media: '(prefers-color-scheme: dark)', color: '#121317' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f9fb' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e151b' },
   ],
 }
 

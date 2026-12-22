@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
+vi.mock('../../components/SiteHeader', () => ({ default: () => null }))
+
 import PlagiarismPageClient from '../../app/plagiarism/PlagiarismPageClient'
 import { API_ENDPOINTS } from '../../lib/api'
 

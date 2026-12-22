@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { m, AnimatePresence } from 'framer-motion'
 import {
   CheckCircleIcon,
   ExclamationCircleIcon,
@@ -20,8 +19,8 @@ export interface ToastProps {
   onClose: () => void
 }
 
-// A toast is a slip of paper card with a hairline; only the icon carries the
-// signal colour (DESIGN.md → Colors → Signal). No shadow, no tinted fill.
+// A slip of white sheet with a black edge; only the icon carries the signal
+// colour (DESIGN.md → Colors → Signal). No shadow, no tinted fill.
 const variantConfig: Record<ToastVariant, { icon: React.ElementType; iconColor: string }> = {
   success: { icon: CheckCircleIcon, iconColor: 'text-success' },
   error: { icon: ExclamationCircleIcon, iconColor: 'text-destructive' },
@@ -49,14 +48,10 @@ export default function Toast({
   }, [isVisible, duration, onClose])
 
   return (
-    <AnimatePresence>
+    <>
       {isVisible && (
-        <m.div
-          initial={{ opacity: 0, y: -20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -20, scale: 0.95 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-lg border border-border bg-card text-card-foreground"
+        <div
+          className="fixed inset-x-4 top-20 z-50 flex items-center gap-3 rounded-xs border border-foreground bg-card py-2 pr-2 pl-4 text-card-foreground sm:left-auto sm:max-w-md"
           role="alert"
           aria-live="polite"
         >
@@ -64,19 +59,19 @@ export default function Toast({
             aria-hidden="true"
             className={`w-5 h-5 shrink-0 ${config.iconColor}`}
           />
-          <span className="text-sm font-medium">
+          <span className="flex-1 font-medium">
             {message}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="ml-2 p-1 rounded-full text-muted-foreground hover:text-primary hover:bg-muted transition-colors"
+            className="flex size-11 items-center justify-center rounded-xs hover:bg-accent"
             aria-label="Dismiss notification"
           >
-            <XMarkIcon className="w-4 h-4" aria-hidden="true" />
+            <XMarkIcon className="size-5" aria-hidden="true" />
           </button>
-        </m.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   )
 }

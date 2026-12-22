@@ -9,10 +9,8 @@ import Link from 'next/link'
  *
  * Handles errors that occur outside of the normal app layout, including
  * errors in the root layout itself. It renders a completely self-contained
- * document without relying on any shared layout or stylesheet, so the
- * notebook's stationery is written out here by hand: paper and Iron Gall
- * (DESIGN.md → Colors), the body sans and a mono label from the system
- * stacks, flat surfaces, one primary action.
+ * document without relying on any shared layout or stylesheet, so the board's
+ * light tokens (DESIGN.md) are written out here by hand.
  *
  * Note: This component must define its own <html> and <body> tags as it
  * replaces the entire document when triggered.
@@ -43,58 +41,33 @@ export default function GlobalError({
   }, [error])
 
   // Inline styles: Tailwind and globals.css are not available in global error.
-  // Paper #f9f8f5, Ink #1a1f23, Ink Muted #606976, Hairline #e2dbd5, Iron
-  // Gall #2a3f79 — the light tokens from DESIGN.md.
   const styles = {
     body: {
       margin: 0,
-      padding: '1rem',
-      fontFamily: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif",
-      background: '#f9f8f5',
-      color: '#1a1f23',
+      padding: '1.5rem',
+      boxSizing: 'border-box',
+      fontFamily: "'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif",
+      backgroundColor: '#d1ebf5',
+      backgroundImage:
+        'linear-gradient(#acdaec 1px, transparent 1px), linear-gradient(90deg, #acdaec 1px, transparent 1px)',
+      backgroundSize: '24px 24px',
+      color: '#101419',
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      lineHeight: 1.65,
+      lineHeight: 1.6,
     } as const,
-    container: {
-      maxWidth: '42rem',
-      width: '100%',
-    },
-    label: {
-      margin: 0,
-      fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-      fontSize: '0.72rem',
-      fontWeight: 500,
-      letterSpacing: '0.16em',
-      textTransform: 'uppercase' as const,
-      color: '#606976',
-    },
+    container: { maxWidth: '42rem', width: '100%' },
     title: {
-      fontFamily: "Fraunces, ui-serif, Georgia, serif",
-      fontSize: 'clamp(1.9rem, 3.6vw, 3.2rem)',
-      fontWeight: 700,
-      lineHeight: 1.12,
-      letterSpacing: '-0.03em',
-      marginTop: '1rem',
-      marginBottom: 0,
+      fontSize: 'clamp(2rem, 4.4vw, 3.5rem)',
+      fontWeight: 800,
+      lineHeight: 1.02,
+      letterSpacing: '-0.035em',
+      margin: 0,
     },
-    message: {
-      color: '#606976',
-      fontSize: '1.125rem',
-      lineHeight: 1.65,
-      marginTop: '1rem',
-      marginBottom: 0,
-      maxWidth: '36rem',
-    },
-    errorId: {
-      fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-      fontSize: '0.8rem',
-      color: '#606976',
-      marginTop: '1.5rem',
-      wordBreak: 'break-all' as const,
-    },
+    message: { fontSize: '1.125rem', margin: '1rem 0 0', maxWidth: '36rem' },
+    errorId: { margin: '1.5rem 0 0', wordBreak: 'break-all' as const },
     actions: {
       display: 'flex',
       flexWrap: 'wrap' as const,
@@ -103,31 +76,18 @@ export default function GlobalError({
       marginTop: '2rem',
     },
     btnPrimary: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
       height: '3rem',
       padding: '0 2rem',
-      borderRadius: '0.875rem',
+      borderRadius: '3px',
       fontSize: '1rem',
-      fontWeight: 500,
+      fontWeight: 650,
       fontFamily: 'inherit',
       cursor: 'pointer',
-      background: '#2a3f79',
+      background: '#101419',
       color: '#ffffff',
-      border: '1px solid rgba(42, 63, 121, 0.42)',
-      boxShadow: '0 1px 0 rgba(42, 63, 121, 0.25)',
+      border: 0,
     },
-    link: {
-      fontFamily: "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
-      fontSize: '0.72rem',
-      fontWeight: 500,
-      letterSpacing: '0.16em',
-      textTransform: 'uppercase' as const,
-      color: '#2a3f79',
-      textDecoration: 'underline',
-      textUnderlineOffset: '4px',
-    },
+    link: { color: '#101419', fontWeight: 600, textUnderlineOffset: '4px' },
   }
 
   return (
@@ -139,16 +99,13 @@ export default function GlobalError({
       </head>
       <body style={styles.body}>
         <main style={styles.container} role="main" aria-labelledby="error-title">
-          <p style={styles.label}>Error</p>
-
           <h1 id="error-title" style={styles.title}>
             Something Went Wrong
           </h1>
 
           <p style={styles.message}>
-            We encountered an unexpected error. Our team has been notified and
-            is working to fix the issue. Please try again or return to the home
-            page.
+            The page stopped working. The error has been reported. Try again, or go back to the
+            home page.
           </p>
 
           {error.digest && (

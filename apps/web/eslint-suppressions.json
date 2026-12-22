@@ -83,9 +83,6 @@
     }
   },
   "app/brand/BrandPageClient.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
@@ -97,7 +94,7 @@
   },
   "app/brand/train/VoiceTrainingPageClient.tsx": {
     "anti-slop/no-restating-comment": {
-      "count": 6
+      "count": 5
     },
     "max-lines-per-function": {
       "count": 1
@@ -105,20 +102,12 @@
   },
   "app/bulk/BulkGenerationPageClient.tsx": {
     "anti-slop/no-restating-comment": {
-      "count": 6
+      "count": 3
     },
     "complexity": {
       "count": 1
     },
     "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "app/generate/GeneratePageClient.tsx": {
-    "anti-slop/no-restating-comment": {
       "count": 1
     },
     "max-lines-per-function": {
@@ -191,9 +180,6 @@
     },
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "app/onboarding/OnboardingPageClient.tsx": {
@@ -202,9 +188,6 @@
     }
   },
   "app/plagiarism/PlagiarismPageClient.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 2
-    },
     "complexity": {
       "count": 1
     },
@@ -217,7 +200,7 @@
       "count": 2
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "app/pricing/tiers.ts": {
@@ -239,24 +222,11 @@
     }
   },
   "app/settings/webhooks/WebhooksPageClient.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
   },
   "app/settings/webhooks/components/CreateWebhookForm.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "app/settings/webhooks/components/SubscriptionCard.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 2
-    }
-  },
-  "app/social/callback/page.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -292,20 +262,11 @@
     }
   },
   "app/tool-directory/page.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 1
     }
   },
   "app/tools/[slug]/ToolPageClient.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 5
-    },
     "complexity": {
       "count": 1
     },
@@ -351,9 +312,6 @@
     "complexity": {
       "count": 2
     },
-    "max-lines": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -395,38 +353,8 @@
       "count": 1
     }
   },
-  "components/analytics/PieChart.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/analytics/TimelineChart.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "anti-slop/no-restating-comment": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/brand/BrandProfileCard.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "components/brand/BrandProfileForm.tsx": {
     "complexity": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
@@ -434,15 +362,7 @@
     }
   },
   "components/brand/BrandVoiceSelector.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/content-generator/FactCheckResults.tsx": {
-    "anti-slop/no-restating-comment": {
       "count": 1
     }
   },
@@ -465,44 +385,10 @@
       "count": 1
     }
   },
-  "components/fact-check/FactCheckPanel.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/history/FavoriteButton.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/history/HistoryCard.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/history/HistoryFilters.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "components/onboarding/OnboardingWizard.tsx": {
     "anti-slop/no-restating-comment": {
       "count": 1
     },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "components/remix/ResultsPanel.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -517,28 +403,10 @@
       "count": 1
     }
   },
-  "components/templates/TemplateCard.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 1
-    }
-  },
   "components/templates/TemplateGrid.tsx": {
     "anti-slop/no-restating-comment": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/tools/ContentScore.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/tools/PlagiarismCheck.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -548,34 +416,13 @@
       "count": 1
     }
   },
-  "components/tools/VariationCompare.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "components/tools/index.ts": {
     "no-restricted-syntax": {
       "count": 1
     }
   },
-  "components/tools/tool-page/AdvancedOptions.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/tools/tool-page/ToolInputForm.tsx": {
-    "anti-slop/no-restating-comment": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "components/tools/tool-page/ToolOutput.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },
@@ -588,11 +435,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "components/ui/ConfirmModal.tsx": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -700,12 +542,12 @@
   },
   "tests/lib/design-tokens.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 30
+      "count": 8
     }
   },
   "tests/lib/fonts.test.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
+      "count": 1
     }
   },
   "tests/lib/history-api.test.ts": {

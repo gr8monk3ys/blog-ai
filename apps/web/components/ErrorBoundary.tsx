@@ -75,14 +75,14 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-[200px] items-center justify-center p-6">
           <div className="w-full max-w-md border-y border-border py-8" role="alert">
-            <p className="label-mono text-destructive">Error</p>
+            <p className="text-sm text-destructive">Error</p>
             <h2 className="text-card-title mt-3">Something Went Wrong</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               An unexpected error occurred. Our team has been notified.
             </p>
             {/* Show event ID for support reference without exposing error details */}
             {this.state.eventId && (
-              <p className="label-mono mt-3 normal-case tracking-normal">
+              <p className="text-sm text-muted-foreground mt-3 normal-case tracking-normal">
                 Error ID: {this.state.eventId.substring(0, 8)}
               </p>
             )}

@@ -5,6 +5,8 @@ import TeamPageClient from '../../../app/team/TeamPageClient'
 
 const mockApiFetch = vi.fn()
 
+vi.mock('../../../components/SiteHeader', () => ({ default: () => <header /> }))
+
 vi.mock('../../../lib/api', () => ({
   apiFetch: (...args: unknown[]) => mockApiFetch(...args),
   API_ENDPOINTS: {

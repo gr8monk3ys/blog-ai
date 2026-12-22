@@ -1,7 +1,6 @@
 'use client'
 
 import React, { memo } from 'react'
-import { PlusIcon } from '@heroicons/react/24/outline'
 
 interface SampleFormProps {
   title: string
@@ -27,58 +26,77 @@ function SampleFormComponent({
   const wordCount = content.split(/\s+/).filter(Boolean).length
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-        <PlusIcon aria-hidden="true" className="w-5 h-5" />
-        Add Voice Sample
+    <section className="sheet p-5 sm:p-6" aria-labelledby="add-sample-heading">
+      <h2 id="add-sample-heading" className="text-card-title">
+        Add a writing sample
       </h2>
-
-      <div className="space-y-4">
-        <input
-          name="title"
-          autoComplete="off"
-          type="text"
-          value={title}
-          onChange={(e) => onTitleChange(e.target.value)}
-          placeholder="e.g. Launch announcement (optional)…"
-          className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg"
-        />
-
-        <select
-          name="contentType"
-          value={contentType}
-          onChange={(e) => onContentTypeChange(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg"
-        >
-          <option value="text">General Text</option>
-          <option value="blog">Blog Post</option>
-          <option value="email">Email</option>
-          <option value="social">Social Media</option>
-          <option value="website">Website Copy</option>
-        </select>
-
-        <textarea
-          name="content"
-          autoComplete="off"
-          value={content}
-          onChange={(e) => onContentChange(e.target.value)}
-          placeholder="Paste your content sample here… (min 50 characters)"
-          rows={6}
-          className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg resize-none"
-        />
-
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-500 dark:text-gray-400">{wordCount} words</span>
-          <button
-            onClick={onSubmit}
-            disabled={isLoading || content.length < 50}
-            className="px-4 py-2 bg-amber-700 text-white rounded-lg hover:bg-amber-800 disabled:bg-gray-300 dark:disabled:bg-gray-700"
-          >
-            Add Sample
-          </button>
+      <div className="mt-5 space-y-5">
+        <div>
+          <label htmlFor="sample-content" className="mb-1 block font-semibold">
+            Your writing
+          </label>
+          <textarea
+            id="sample-content"
+            name="content"
+            autoComplete="off"
+            aria-describedby="sample-content-hint"
+            value={content}
+            onChange={(e) => onContentChange(e.target.value)}
+            placeholder="Paste something you’ve already published…"
+            rows={8}
+            className="input-field w-full rounded-xs px-3 py-2.5 text-base"
+          />
+          <p id="sample-content-hint" className="mt-1 text-sm text-muted-foreground">
+            {content.length > 0 && content.length < 50
+              ? `${50 - content.length} more characters needed.`
+              : `At least 50 characters. ${wordCount} words so far.`}
+          </p>
         </div>
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_12rem]">
+          <div>
+            <label htmlFor="sample-title" className="mb-1 block font-semibold">
+              Name <span className="font-normal text-muted-foreground">(optional)</span>
+            </label>
+            <input
+              id="sample-title"
+              name="title"
+              autoComplete="off"
+              type="text"
+              value={title}
+              onChange={(e) => onTitleChange(e.target.value)}
+              placeholder="Launch announcement"
+              className="input-field h-11 w-full rounded-xs px-3 text-base"
+            />
+          </div>
+          <div>
+            <label htmlFor="sample-type" className="mb-1 block font-semibold">
+              Kind of writing
+            </label>
+            <select
+              id="sample-type"
+              name="contentType"
+              value={contentType}
+              onChange={(e) => onContentTypeChange(e.target.value)}
+              className="input-field h-11 w-full rounded-xs px-3 text-base"
+            >
+              <option value="text">General text</option>
+              <option value="blog">Blog post</option>
+              <option value="email">Email</option>
+              <option value="social">Social media</option>
+              <option value="website">Website copy</option>
+            </select>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onSubmit}
+          disabled={isLoading || content.length < 50}
+          className="cta-primary h-11 rounded-xs px-6"
+        >
+          Add sample
+        </button>
       </div>
-    </div>
+    </section>
   )
 }
 

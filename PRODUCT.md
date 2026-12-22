@@ -90,12 +90,12 @@ per-operation rate limits. Brand voice is trained from the user's own samples an
 ## Brand Commitments
 
 - Name: "Blog AI". Title pattern "Blog AI — Brand-Consistent AI Content".
-- Mark: a sparkles icon (`public/icon.svg`, Heroicons `SparklesIcon` in the header).
+- Mark: a pilcrow cut out of a red-pencil plate; the wordmark has a red caret under the space.
 - Voice **(inferred from copy)**: direct, operational, anti-generic. Copy talks about
   workflows, standards and reuse ("Stop restarting from prompts and pasting between
   tools"), not about magic. Headlines are sentence-case statements.
-- Existing visual system: amber primary, Inter body, Source Serif 4 display, light cream
-  canvas with an optional dark theme. Recorded in DESIGN.md; not a product decision here.
+- Visual system: a paste-up board. White sheets on non-photo blue, black Schibsted Grotesk,
+  one red pencil. Recorded in DESIGN.md; not a product decision here.
 
 ## Evidence on Hand
 

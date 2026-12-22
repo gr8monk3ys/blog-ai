@@ -1,4 +1,4 @@
-// The proofing desk's hero exhibit: a voice sample on one side, a generated
+// The home page's exhibit: a voice sample on one side, a generated
 // draft marked up against it on the other, and the voice-match score the
 // app really reports (tone, vocabulary, style). Built in HTML so it stays
 // crisp, selectable and readable by a screen reader. It is an illustration,
@@ -49,7 +49,7 @@ function VoiceSample(): React.ReactElement {
     <div className="border-b border-border px-5 py-6 sm:px-6 md:row-span-2 md:border-r md:border-b-0 lg:row-span-1">
       <p className="text-sm font-semibold">Your voice sample</p>
       <p className="mt-0.5 text-sm text-muted-foreground">From the Fernwood Coffee newsletter</p>
-      <blockquote className="mt-4 border-l-2 border-foreground pl-4 text-base leading-relaxed">
+      <blockquote className="mt-4 text-base leading-relaxed">
         We roast on Tuesdays and ship on Wednesdays. That&rsquo;s the whole schedule. If a bag
         sits for more than a week, we don&rsquo;t sell it. We drink it.
       </blockquote>
@@ -130,7 +130,7 @@ function MarginNotes(): React.ReactElement {
             <span aria-hidden="true" className="pt-0.5 text-sm font-semibold">
               {index + 1}
             </span>
-            <span className="font-margin text-base italic leading-snug">{note}</span>
+            <span className="text-base font-medium leading-snug">{note}</span>
           </li>
         ))}
       </ol>
@@ -141,9 +141,9 @@ function MarginNotes(): React.ReactElement {
 export default function ProofExhibit({ className }: { className?: string }): React.ReactElement {
   return (
     <figure className={className}>
-      <div className="border border-border bg-card">
+      <div className="sheet crop-marks border-0">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border px-5 py-2.5 sm:px-6">
-          <span className="font-margin text-lg italic text-mark">Example proof</span>
+          <span className="font-bold text-mark">Example proof</span>
           <span className="text-sm text-muted-foreground">
             Fernwood Coffee is a made-up brand.
           </span>
@@ -154,7 +154,7 @@ export default function ProofExhibit({ className }: { className?: string }): Rea
           <MarginNotes />
         </div>
       </div>
-      <figcaption className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
+      <figcaption className="mt-6 max-w-prose text-sm leading-relaxed">
         An illustration written for this page, not a customer&rsquo;s draft. Blog AI scores each
         draft for tone, vocabulary and style and lists what to change; here those suggestions
         are drawn as proof marks.

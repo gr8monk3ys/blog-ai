@@ -19,15 +19,8 @@ function QualityBadgeComponent({ score }: QualityBadgeProps) {
             ? 'C'
             : 'D'
 
-  const color =
-    score.overall >= 0.8
-      ? 'bg-green-100 text-green-800'
-      : score.overall >= 0.6
-        ? 'bg-yellow-100 text-yellow-800'
-        : 'bg-red-100 text-red-800'
-
   return (
-    <span className={`px-2 py-1 rounded-sm text-sm font-medium ${color}`}>
+    <span className="text-sm tabular-nums">
       {grade} ({Math.round(score.overall * 100)}%)
     </span>
   )

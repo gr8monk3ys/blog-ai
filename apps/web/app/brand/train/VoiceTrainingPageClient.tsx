@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useCallback } from 'react'
-import Link from 'next/link'
-import { AnimatePresence, m } from 'framer-motion'
 import { API_ENDPOINTS, apiFetch } from '@/lib/api'
 import { useConfirmModal } from '@/hooks/useConfirmModal'
+import AppShell from '@/components/AppShell'
+import { PageTop } from '@/components/PageTop'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import {
   ProfileSelector,
@@ -18,7 +18,6 @@ import type {
   VoiceScore,
   TrainingStatus,
 } from '@/types/brand'
-import { ArrowLeftIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline'
 
 interface SampleListItem {
   id: string
@@ -231,94 +230,73 @@ function useVoiceTrainingPageContentView() {
   }, [profileId, testContent, fingerprint])
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* Confirm Modal */}
+    <AppShell
+      board
+      top={
+        <PageTop
+          plain
+          back={{ href: '/brand', label: 'All brand voices' }}
+          title="Train a voice"
+          lead="Paste writing you’re proud of. Blog AI learns its tone, vocabulary and style, and scores new drafts against it."
+        >
+          <div className="mt-6">
+            <ProfileSelector
+              profileId={profileId}
+              onProfileIdChange={setProfileId}
+              onLoad={handleProfileLoad}
+            />
+          </div>
+        </PageTop>
+      }
+    >
       <ConfirmModalComponent />
 
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-          <Link
-            href="/brand"
-            className="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-          >
-            <ArrowLeftIcon aria-hidden="true" className="w-4 h-4" />
-            Back to Profiles
-          </Link>
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start justify-between gap-4 border-l-4 border-destructive bg-card p-4 text-destructive"
+        >
+          <p>{error}</p>
+          <button type="button" onClick={() => setError(null)} className="label-link text-sm">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-8">
+        <div className="space-y-6">
+          <SampleForm
+            title={newSampleTitle}
+            content={newSampleContent}
+            contentType={newSampleType}
+            isLoading={isLoading}
+            onTitleChange={setNewSampleTitle}
+            onContentChange={setNewSampleContent}
+            onContentTypeChange={setNewSampleType}
+            onSubmit={addSample}
+          />
+          <SamplesList samples={samples} onDelete={deleteSample} />
         </div>
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Voice Training Studio</h1>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
-            Train your brand voice with content samples for consistent AI-generated content
-          </p>
-        </div>
-
-        {/* Error Alert */}
-        <AnimatePresence>
-          {error && (
-            <m.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mb-6 p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400 flex items-center gap-2"
-            >
-              <ExclamationCircleIcon aria-hidden="true" className="w-5 h-5" />
-              {error}
-              <button onClick={() => setError(null)} className="ml-auto text-red-500">
-                &times;
-              </button>
-            </m.div>
-          )}
-        </AnimatePresence>
-
-        {/* Profile Selection */}
-        <ProfileSelector
-          profileId={profileId}
-          onProfileIdChange={setProfileId}
-          onLoad={handleProfileLoad}
-          isLoading={isLoading}
-        />
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left Column - Samples */}
-          <div className="space-y-6">
-            <SampleForm
-              title={newSampleTitle}
-              content={newSampleContent}
-              contentType={newSampleType}
-              isLoading={isLoading}
-              onTitleChange={setNewSampleTitle}
-              onContentChange={setNewSampleContent}
-              onContentTypeChange={setNewSampleType}
-              onSubmit={addSample}
-            />
-
-            <SamplesList samples={samples} onDelete={deleteSample} />
-          </div>
-
-          {/* Right Column - Training & Testing */}
-          <div className="space-y-6">
-            <TrainingPanel
-              trainingStatus={trainingStatus}
-              sampleCount={samples.length}
-              fingerprint={fingerprint}
-              isTraining={isTraining}
-              onTrain={trainVoice}
-            />
-
-            <TestContentPanel
-              testContent={testContent}
-              onContentChange={setTestContent}
-              onScore={scoreContent}
-              isScoring={isScoring}
-              canScore={!!fingerprint}
-              scoreResult={scoreResult}
-            />
-          </div>
+        <div className="space-y-6">
+          <TrainingPanel
+            trainingStatus={trainingStatus}
+            sampleCount={samples.length}
+            fingerprint={fingerprint}
+            isTraining={isTraining}
+            onTrain={trainVoice}
+          />
+          <TestContentPanel
+            testContent={testContent}
+            onContentChange={setTestContent}
+            onScore={scoreContent}
+            isScoring={isScoring}
+            canScore={!!fingerprint}
+            scoreResult={scoreResult}
+          />
         </div>
       </div>
-    </main>
+    </AppShell>
   )
 }
 

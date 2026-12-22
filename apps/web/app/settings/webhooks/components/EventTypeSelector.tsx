@@ -27,41 +27,34 @@ export default function EventTypeSelector({ selected, onChange }: EventTypeSelec
   }
 
   return (
-    <div className="space-y-4">
-      {Object.entries(EVENT_TYPE_GROUPS).map(([key, group]) => {
-        const allSelected = group.types.every((t) => selected.includes(t))
-        return (
-          <div key={key}>
-            <div className="flex items-center gap-2 mb-2">
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <input
-                  name="allSelected"
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={() => toggleGroup(group.types)}
-                  className="rounded-sm border-gray-300 text-amber-700 focus-visible:ring-amber-500"
-                />
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{group.label}</span>
-              </label>
-            </div>
-            <div className="ml-6 space-y-1.5">
-              {group.types.map((type) => (
-                <label key={type} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    name="eventTypes"
-                    value={type}
-                    type="checkbox"
-                    checked={selected.includes(type)}
-                    onChange={() => toggle(type)}
-                    className="rounded-sm border-gray-300 text-amber-700 focus-visible:ring-amber-500"
-                  />
-                  <code className="text-xs font-mono text-gray-600 dark:text-gray-400">{type}</code>
-                </label>
-              ))}
-            </div>
-          </div>
-        )
-      })}
+    <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+      {Object.entries(EVENT_TYPE_GROUPS).map(([key, group]) => (
+        <div key={key}>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border font-semibold md:min-h-9">
+            <input
+              name="allSelected"
+              type="checkbox"
+              checked={group.types.every((t) => selected.includes(t))}
+              onChange={() => toggleGroup(group.types)}
+              className="size-5 accent-foreground"
+            />
+            All {group.label.toLowerCase()} events
+          </label>
+          {group.types.map((type) => (
+            <label key={type} className="flex min-h-11 cursor-pointer items-center gap-3 md:min-h-9">
+              <input
+                name="eventTypes"
+                value={type}
+                type="checkbox"
+                checked={selected.includes(type)}
+                onChange={() => toggle(type)}
+                className="size-5 accent-foreground"
+              />
+              <code className="text-sm">{type}</code>
+            </label>
+          ))}
+        </div>
+      ))}
     </div>
   )
 }

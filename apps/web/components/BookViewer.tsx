@@ -54,20 +54,20 @@ export default function BookViewer({ book, filePath }: BookViewerProps) {
       <ToastComponent />
 
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">{book.title}</h1>
+        <h1 className="text-3xl font-bold text-foreground">{book.title}</h1>
         <div className="flex items-center space-x-2">
           <select
             name="downloadFormat"
             value={downloadFormat}
             onChange={(e) => setDownloadFormat(e.target.value as 'markdown' | 'json')}
-            className="rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 shadow-xs focus-visible:border-amber-500 focus-visible:ring-amber-500"
+            className="input-field rounded-xs px-3 text-base h-11"
           >
             <option value="markdown">Markdown</option>
             <option value="json">JSON</option>
           </select>
           <button
             onClick={handleDownload}
-            className="bg-amber-700 text-white px-4 py-2 rounded-sm hover:bg-amber-800"
+            className="cta-primary px-4 py-2 rounded-xs"
           >
             Download
           </button>
@@ -76,9 +76,9 @@ export default function BookViewer({ book, filePath }: BookViewerProps) {
 
       {book.tags && book.tags.length > 0 && (
         <div className="mb-4">
-          <span className="text-sm text-gray-500 dark:text-gray-400">Tags: </span>
+          <span className="text-sm text-muted-foreground">Tags: </span>
           {Array.from(new Set(book.tags)).map((tag) => (
-            <span key={tag} className="inline-block bg-gray-200 dark:bg-gray-800 rounded-full px-3 py-1 text-sm font-semibold text-gray-700 dark:text-gray-300 mr-2 mb-2">
+            <span key={tag} className="inline-block bg-border rounded-xs px-3 py-1 text-sm font-semibold text-foreground mr-2 mb-2">
               {tag}
             </span>
           ))}
@@ -86,7 +86,7 @@ export default function BookViewer({ book, filePath }: BookViewerProps) {
       )}
 
       {book.date && (
-        <div className="mb-6 text-sm text-gray-500 dark:text-gray-400">
+        <div className="mb-6 text-sm text-muted-foreground">
           Date: {book.date}
         </div>
       )}
@@ -96,18 +96,18 @@ export default function BookViewer({ book, filePath }: BookViewerProps) {
           <Disclosure key={chapter.number}>
             {({ open }) => (
               <>
-                <Disclosure.Button className="flex justify-between w-full px-4 py-2 text-lg font-medium text-left text-amber-900 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 rounded-lg hover:bg-amber-200 dark:hover:bg-amber-900/50 focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-amber-500/75">
+                <Disclosure.Button className="flex justify-between w-full px-4 py-2 text-lg font-medium text-left text-foreground bg-accent rounded-xs hover:bg-accent">
                   <span>{chapter.title}</span>
                   <ChevronUpIcon aria-hidden="true"
                     className={`${
                       open ? 'transform rotate-180' : ''
-                    } w-5 h-5 text-amber-500`}
+                    } w-5 h-5 text-primary`}
                   />
                 </Disclosure.Button>
-                <Disclosure.Panel className="px-4 pt-4 pb-2 text-gray-500 dark:text-gray-400">
+                <Disclosure.Panel className="px-4 pt-4 pb-2 text-muted-foreground">
                   {chapter.topics.map((topic, topicIndex) => (
                     <div key={topicIndex} className="mb-4">
-                      <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">{topic.title}</h3>
+                      <h3 className="text-lg font-medium text-foreground mb-2">{topic.title}</h3>
                       <div className="prose prose-indigo dark:prose-invert">{topic.content}</div>
                     </div>
                   ))}
@@ -118,10 +118,10 @@ export default function BookViewer({ book, filePath }: BookViewerProps) {
         ))}
       </div>
 
-      <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-900 rounded-lg">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+      <div className="mt-6 p-4 bg-muted rounded-xs">
+        <p className="text-sm text-muted-foreground">
           Your book has been generated and saved to: <br />
-          <code className="bg-gray-200 dark:bg-gray-800 dark:text-gray-300 px-2 py-1 rounded-sm">{filePath}</code>
+          <code className="bg-border px-2 py-1 rounded-xs">{filePath}</code>
         </p>
       </div>
     </div>
