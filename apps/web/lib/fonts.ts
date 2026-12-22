@@ -13,5 +13,8 @@ export const fontProof = localFont({
   display: 'swap',
   preload: true,
   variable: '--font-proof',
-  fallback: ['ui-sans-serif', 'system-ui', 'Segoe UI', 'Arial', 'sans-serif'],
+  // The stand-ins are @font-face rules in app/globals.css, scaled to take the
+  // same space, so nothing moves when the real font swaps in.
+  adjustFontFallback: false,
+  fallback: ['Proof Arial', 'Proof Roboto', 'Proof DejaVu', 'ui-sans-serif', 'system-ui', 'sans-serif'],
 })

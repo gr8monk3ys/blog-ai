@@ -16,6 +16,70 @@
 @custom-variant can-hover (@media (hover: hover) and (pointer: fine));
 
 /* ============================================================
+ * STAND-INS: what the page is set in until Schibsted Grotesk arrives
+ *
+ * next/font only adjusts Arial, so a phone or server without it (Android,
+ * most Linux) fell through to an unadjusted system font and the page jumped
+ * when the real one swapped in: 0.165 of layout shift on /pricing. Each face
+ * below is a font such a machine does have, scaled to take the same width
+ * and height. e2e/font-swap.spec.ts measures it.
+ * ============================================================ */
+@font-face {
+  font-family: 'Proof Arial';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  font-weight: 400 600;
+  size-adjust: 104.49%;
+  ascent-override: 93.46%;
+  descent-override: 24.67%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Proof Arial';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  font-weight: 700 900;
+  size-adjust: 104.07%;
+  ascent-override: 93.84%;
+  descent-override: 24.77%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Proof Roboto';
+  src: local('Roboto'), local('Roboto-Regular');
+  font-weight: 400 600;
+  size-adjust: 104.72%;
+  ascent-override: 93.25%;
+  descent-override: 24.62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Proof Roboto';
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  font-weight: 700 900;
+  size-adjust: 110.48%;
+  ascent-override: 88.40%;
+  descent-override: 23.34%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Proof DejaVu';
+  src: local('DejaVu Sans'), local('DejaVuSans');
+  font-weight: 400 600;
+  size-adjust: 92.14%;
+  ascent-override: 105.99%;
+  descent-override: 27.98%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Proof DejaVu';
+  src: local('DejaVu Sans Bold'), local('DejaVuSans-Bold');
+  font-weight: 700 900;
+  size-adjust: 88.13%;
+  ascent-override: 110.81%;
+  descent-override: 29.25%;
+  line-gap-override: 0%;
+}
+
+/* ============================================================
  * THEME: tokens, DESIGN.md is the law
  *
  * `inline` matters: every colour here is hsl(var(--x)), and --x is swapped by
