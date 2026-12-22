@@ -89,16 +89,16 @@ appended to the CI job summary. The e2e job uploads a screenshot + trace of ever
 Run `bun run verify` (and `bun run verify:e2e` for UI changes) before opening a PR, and paste
 the `VERIFY …` lines it prints into the PR body under an "Evidence" heading.
 
-CI (`.github/workflows/ci.yml`) runs seven jobs on every PR and on every push to main:
+CI (`.github/workflows/ci.yml`) runs eight jobs on every PR and on every push to main:
 `Backend Tests (FastAPI)` (smoke suite + per-route coverage floors), `Backend Regression
-(blocking)` (full pytest), `Frontend Checks (Next.js)` (frozen install → lint → design check →
-type-check → `test:coverage` → build), `Lighthouse (score floors)` (production build, score + byte budget on
+(blocking)` (full pytest), `Frontend Checks (Next.js)` (frozen install → `verify:web`), `Lighthouse (score floors)` (production build, score + byte budget on
 `/`, `/pricing`, `/blog`, `/tools`, then a dark-mode axe pass), `Frontend E2E (Playwright)`
 (e2e with coverage gate), `Schema Smoke (fresh-install migration)` (applies `db/migrations`
-to a fresh Postgres 16 and asserts the tables the code references exist) and `Backend DB Tests
-(Postgres)` (asyncpg-backed tests against a real database). Main requires three of them:
+to a fresh Postgres 16 and asserts the tables the code references exist), `Backend DB Tests
+(Postgres)` (asyncpg-backed tests against a real database) and `Verify Report` (merges every job's
+`VERIFY` stage counts). Main requires three of them:
 `Backend DB Tests (Postgres)`, `Backend Tests (FastAPI)` and `Frontend Checks (Next.js)`; the
-other four still have to be green before a PR is considered done. After CI passes on main,
+others still have to be green before a PR is considered done. After CI passes on main,
 `deploy.yml` deploys the web app to Vercel and publishes the backend image to GHCR;
 `post-deploy-health-check.yml` probes production afterwards and hourly, `deploy-watchdog.yml`
 checks daily that the newest main commit has a live production deploy, and `preview.yml`
