@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import { API_ENDPOINTS, apiFetch } from '@/lib/api'
 import { useLlmConfig } from '@/hooks/useLlmConfig'
 import ErrorBoundary from '@/components/ErrorBoundary'
+import AppShell from '@/components/AppShell'
+import { PageTop } from '@/components/PageTop'
 import BrandVoiceSelector from '@/components/brand/BrandVoiceSelector'
 import {
   SourceContentForm,
@@ -206,111 +207,97 @@ function useRemixPageContentView() {
   }, [selectedFormats, sourceTitle, sourceContent, provider, brandVoiceEnabled, selectedBrandProfile])
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Content Remix Engine</h1>
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
-            Transform your content into multiple formats with one click
-          </p>
+    <AppShell
+      board
+      top={
+        <PageTop
+          plain
+          title="Remix a post"
+          lead="Paste something you’ve written and turn it into a thread, a LinkedIn post, a newsletter and more."
+        />
+      }
+    >
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start justify-between gap-4 border-l-4 border-destructive bg-card p-4 text-destructive"
+        >
+          <p>{error}</p>
+          <button type="button" onClick={() => setError(null)} className="label-link text-sm">
+            Dismiss
+          </button>
         </div>
+      )}
 
-        {/* Error Alert */}
-        <AnimatePresence>
-          {error && (
-            <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400" role="alert">
-              {error}
-              <button onClick={() => setError(null)} className="ml-4 text-red-500 hover:text-red-700">
-                x
-              </button>
-            </div>
-          )}
-        </AnimatePresence>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Left Panel - Input */}
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6">
-              <h2 className="text-lg font-semibold dark:text-gray-100 mb-4">Model Provider</h2>
-              <div className="flex items-center gap-3">
-                <label htmlFor="remix-provider" className="text-sm font-medium text-gray-700 dark:text-gray-300 w-20">
-                  Provider
-                </label>
-                <select
-                  name="remix-provider"
-                  id="remix-provider"
-                  value={provider}
-                  onChange={(e) => {
-                    setProviderTouched(true)
-                    setProvider(e.target.value as LlmProviderType)
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:border-transparent dark:bg-gray-800 dark:text-gray-100"
-                >
-                  {availableProviders.map((p) => {
-                    const model = llmConfig?.models?.[p]
-                    const label = p === 'openai'
-                      ? `OpenAI${model ? ` (${model})` : ''}`
-                      : p === 'anthropic'
-                        ? `Anthropic${model ? ` (${model})` : ''}`
-                        : `Gemini${model ? ` (${model})` : ''}`
-                    return (
-                      <option key={p} value={p}>
-                        {label}
-                      </option>
-                    )
-                  })}
-                </select>
-              </div>
-              {llmConfigError && (
-                <p className="mt-2 text-xs text-amber-700" role="alert">
-                  {llmConfigError}. Showing default providers.
-                </p>
-              )}
-            </div>
-
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8">
+        <div className="space-y-6">
+          <SourceContentForm
+            sourceTitle={sourceTitle}
+            sourceContent={sourceContent}
+            isAnalyzing={isAnalyzing}
+            onTitleChange={setSourceTitle}
+            onContentChange={setSourceContent}
+            onAnalyze={analyzeContent}
+          >
             <BrandVoiceSelector
               enabled={brandVoiceEnabled}
               onEnabledChange={setBrandVoiceEnabled}
               selectedProfile={selectedBrandProfile}
               onProfileChange={setSelectedBrandProfile}
             />
+            <div className="border-t border-border pt-5">
+              <label htmlFor="remix-provider" className="mb-1 block font-semibold">
+                Written by
+              </label>
+              <select
+                name="remix-provider"
+                id="remix-provider"
+                value={provider}
+                onChange={(e) => {
+                  setProviderTouched(true)
+                  setProvider(e.target.value as LlmProviderType)
+                }}
+                className="input-field h-11 w-full rounded-xs px-3 text-base"
+              >
+                {availableProviders.map((p) => {
+                  const model = llmConfig?.models?.[p]
+                  const name = p === 'openai' ? 'OpenAI' : p === 'anthropic' ? 'Anthropic' : 'Gemini'
+                  return (
+                    <option key={p} value={p}>
+                      {name}
+                      {model ? ` (${model})` : ''}
+                    </option>
+                  )
+                })}
+              </select>
+              {llmConfigError && (
+                <p className="mt-2 text-sm" role="alert">
+                  {llmConfigError}. Showing default providers.
+                </p>
+              )}
+            </div>
+          </SourceContentForm>
 
-            <SourceContentForm
-              sourceTitle={sourceTitle}
-              sourceContent={sourceContent}
-              isAnalyzing={isAnalyzing}
-              onTitleChange={setSourceTitle}
-              onContentChange={setSourceContent}
-              onAnalyze={analyzeContent}
-            />
+          {analysis && <ContentAnalysisPanel analysis={analysis} />}
 
-            <AnimatePresence>
-              {analysis && <ContentAnalysisPanel analysis={analysis} />}
-            </AnimatePresence>
-
-            <FormatSelector
-              formats={formats}
-              selectedFormats={selectedFormats}
-              previews={previews}
-              isTransforming={isTransforming}
-              onToggleFormat={toggleFormat}
-              onTransform={transformContent}
-            />
-          </div>
-
-          {/* Right Panel - Results */}
-          <div className="space-y-6">
-            <ResultsPanel
-              results={results}
-              formats={formats}
-              selectedResult={selectedResult}
-              onSelectResult={setSelectedResult}
-            />
-          </div>
+          <FormatSelector
+            formats={formats}
+            selectedFormats={selectedFormats}
+            previews={previews}
+            isTransforming={isTransforming}
+            onToggleFormat={toggleFormat}
+            onTransform={transformContent}
+          />
         </div>
+
+        <ResultsPanel
+          results={results}
+          formats={formats}
+          selectedResult={selectedResult}
+          onSelectResult={setSelectedResult}
+        />
       </div>
-    </main>
+    </AppShell>
   )
 }
 

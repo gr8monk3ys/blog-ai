@@ -26,9 +26,9 @@ export const STRATEGY_OPTIONS: { value: ProviderStrategy; label: string; descrip
   { value: 'quality_optimized', label: 'Quality Optimized', description: 'Use highest quality provider' },
 ]
 
-export const EXPORT_OPTIONS: { value: ExportFormat; label: string; icon: string }[] = [
-  { value: 'json', label: 'JSON', icon: '{ }' },
-  { value: 'csv', label: 'CSV', icon: '📊' },
-  { value: 'markdown', label: 'Markdown', icon: '📝' },
-  { value: 'zip', label: 'ZIP (all files)', icon: '📦' },
+export const EXPORT_OPTIONS: { value: ExportFormat; label: string }[] = [
+  { value: 'json', label: 'JSON' },
+  { value: 'csv', label: 'CSV' },
+  { value: 'markdown', label: 'Markdown' },
+  { value: 'zip', label: 'ZIP (all files)' },
 ]

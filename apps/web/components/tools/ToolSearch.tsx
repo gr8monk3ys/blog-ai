@@ -6,16 +6,12 @@ import { inputClassName } from '../ui/Input'
 interface ToolSearchProps {
   searchQuery: string
   onSearchChange: (query: string) => void
-  placeholder?: string
   resultCount?: number
 }
 
-// The field treatment (`input-field`) with the glass in the margin; the
-// result count is a wall label announced to assistive tech.
 export default function ToolSearch({
   searchQuery,
   onSearchChange,
-  placeholder = 'Search tools…',
   resultCount,
 }: ToolSearchProps) {
   const handleClear = () => {
@@ -24,35 +20,37 @@ export default function ToolSearch({
 
   return (
     <div>
-      <div className="relative max-w-xl">
+      <label htmlFor="tool-search" className="font-semibold">
+        Search tools
+      </label>
+      <div className="relative mt-2 max-w-xl">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-          <MagnifyingGlassIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          <MagnifyingGlassIcon className="size-5 text-muted-foreground" aria-hidden="true" />
         </div>
         <input
           name="searchQuery"
           autoComplete="off"
+          id="tool-search"
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className={`${inputClassName} pl-9 pr-10`}
-          placeholder={placeholder}
-          aria-label="Search tools"
+          className={`${inputClassName} h-12 pl-10 pr-12 text-base`}
         />
         {searchQuery && (
           <button
             type="button"
             onClick={handleClear}
-            className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground transition-colors hover:text-primary"
+            className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground transition-colors hover:text-foreground"
             aria-label="Clear search"
           >
-            <XMarkIcon className="size-4" aria-hidden="true" />
+            <XMarkIcon className="size-5" aria-hidden="true" />
           </button>
         )}
       </div>
 
       {/* Result count, with aria-live for screen reader announcements. */}
       {searchQuery && resultCount !== undefined && (
-        <p className="label-mono mt-3" aria-live="polite" aria-atomic="true">
+        <p className="mt-3 text-muted-foreground" aria-live="polite" aria-atomic="true">
           {resultCount === 0 ? (
             <span>No tools found matching &ldquo;{searchQuery}&rdquo;</span>
           ) : (

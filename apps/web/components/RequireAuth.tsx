@@ -13,7 +13,7 @@ interface RequireAuthProps {
   redirectTo?: string
   /**
    * Optional loading indicator shown while Clerk is still loading.
-   * When omitted a minimal branded spinner is rendered.
+   * When omitted one line of text is rendered.
    */
   fallback?: React.ReactNode
 }
@@ -46,18 +46,10 @@ export default function RequireAuth({
     }
 
     return (
-      <main id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center">
-        <div className="flex items-center gap-3" role="status" aria-label="Loading">
-          <div className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse" />
-          <div
-            className="h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse"
-            style={{ animationDelay: '150ms' }}
-          />
-          <div
-            className="h-2.5 w-2.5 rounded-full bg-amber-600 animate-pulse"
-            style={{ animationDelay: '300ms' }}
-          />
-        </div>
+      <main id="main-content" tabIndex={-1} className="board flex min-h-screen items-center justify-center px-6">
+        <p role="status" className="text-card-title">
+          Opening your workspace…
+        </p>
       </main>
     )
   }
@@ -65,15 +57,10 @@ export default function RequireAuth({
   // User is not signed in.
   if (!isSignedIn) {
     return (
-      <main id="main-content" tabIndex={-1} className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center max-w-sm">
-          <p className="text-sm text-gray-600 mb-4">
-            You need to sign in to view this page.
-          </p>
-          <Link
-            href={redirectTo}
-            className="inline-flex items-center px-4 py-2 rounded-lg bg-amber-700 text-white text-sm font-medium hover:bg-amber-800 transition-colors"
-          >
+      <main id="main-content" tabIndex={-1} className="board flex min-h-screen items-center justify-center px-6">
+        <div className="w-full max-w-md">
+          <h1 className="text-section-title">You need to sign in to view this page.</h1>
+          <Link href={redirectTo} className="cta-primary mt-6 h-12 rounded-xs px-6">
             Sign In
           </Link>
         </div>

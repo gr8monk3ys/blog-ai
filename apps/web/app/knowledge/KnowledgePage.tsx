@@ -2,20 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Tab } from '@headlessui/react'
-import { DocumentTextIcon } from '@heroicons/react/24/outline'
 import { API_ENDPOINTS, apiFetch } from '../../lib/api'
 import { useToast } from '../../hooks/useToast'
 import { useConfirmModal } from '../../hooks/useConfirmModal'
 import { useLlmConfig } from '../../hooks/useLlmConfig'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
 import FeatureUnavailable from '../../components/FeatureUnavailable'
 import type { KBDocument, KBStatsWithLimits } from '../../types/knowledge'
 import DocumentsTab from './components/DocumentsTab'
 import SearchTab from './components/SearchTab'
 import UsageTab from './components/UsageTab'
-
-function classNames(...classes: string[]) {
-  return classes.filter(Boolean).join(' ')
-}
 
 export default function KnowledgePage() {
   const [documents, setDocuments] = useState<KBDocument[]>([])
@@ -36,7 +33,7 @@ export default function KnowledgePage() {
       setDocuments(data.documents || [])
     } catch {
       setDocuments([])
-      setBackendError('Knowledge Base requires database setup. Please ensure migrations have been applied.')
+      setBackendError('Your documents didn’t load. Drafts are written without them until this is fixed.')
     }
   }, [])
 
@@ -46,7 +43,7 @@ export default function KnowledgePage() {
       setStats(data)
     } catch {
       setStats(null)
-      setBackendError('Knowledge Base requires database setup. Please ensure migrations have been applied.')
+      setBackendError('Your documents didn’t load. Drafts are written without them until this is fixed.')
     }
   }, [])
 
@@ -90,52 +87,41 @@ export default function KnowledgePage() {
   if (kbOff) {
     return (
       <FeatureUnavailable
-        Icon={DocumentTextIcon}
         title="Knowledge Base"
-        message="The knowledge base is turned off for now. It needs a document-embeddings service that isn't set up yet, so blog generation runs without it."
+        message="The knowledge base is turned off for now. It needs a document-embeddings service that isn’t set up yet, so drafts are written without it."
       />
     )
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 py-8">
-      <div className="flex items-center mb-2">
-        <DocumentTextIcon aria-hidden="true" className="h-6 w-6 text-amber-700 mr-2" />
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          Knowledge Base
-        </h1>
-      </div>
+    <Tab.Group>
+      <AppShell
+        board
+        top={
+          <PageTop
+            plain
+            title="Knowledge base"
+            lead="Upload style guides, product specs or research, and Blog AI can refer to them while it writes."
+          >
+            <Tab.List className="mt-6 flex flex-wrap gap-1">
+              {tabNames.map((tab) => (
+                <Tab
+                  key={tab}
+                  className="min-h-11 rounded-xs px-3 text-[0.9375rem] font-semibold hover:bg-accent data-[selected]:hover:bg-primary data-[selected]:bg-primary data-[selected]:text-primary-foreground md:min-h-9"
+                >
+                  {tab}
+                </Tab>
+              ))}
+            </Tab.List>
+          </PageTop>
+        }
+      >
+        {backendError && (
+          <p className="notice mb-6 text-destructive" role="alert">
+            {backendError}
+          </p>
+        )}
 
-      <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-        Upload company documents (style guides, product specs, research) so the
-        AI can reference them during blog generation.
-      </p>
-
-      {backendError && (
-        <div className="glass-card rounded-2xl p-8 text-center mb-6" role="alert">
-          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Knowledge Base Unavailable</p>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{backendError}</p>
-        </div>
-      )}
-
-      <Tab.Group>
-        <Tab.List className="flex space-x-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 mb-6">
-          {tabNames.map((tab) => (
-            <Tab
-              key={tab}
-              className={({ selected }) =>
-                classNames(
-                  'w-full rounded-md py-2 text-sm font-medium leading-5 transition-colors',
-                  selected
-                    ? 'bg-white dark:bg-gray-900 text-amber-700 dark:text-amber-400 shadow-sm'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-                )
-              }
-            >
-              {tab}
-            </Tab>
-          ))}
-        </Tab.List>
         <Tab.Panels>
           <Tab.Panel>
             <DocumentsTab
@@ -154,10 +140,10 @@ export default function KnowledgePage() {
             <UsageTab stats={stats} />
           </Tab.Panel>
         </Tab.Panels>
-      </Tab.Group>
 
-      <ToastComponent />
-      <ConfirmModalComponent />
-    </main>
+        <ToastComponent />
+        <ConfirmModalComponent />
+      </AppShell>
+    </Tab.Group>
   )
 }

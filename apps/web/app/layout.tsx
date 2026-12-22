@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { headers } from 'next/headers'
 import DeferredAnalytics from '../components/DeferredAnalytics'
-import { fontBody, fontDisplay, fontMono, fontProof } from '../lib/fonts'
+import { fontProof } from '../lib/fonts'
 import { Providers } from './providers'
 import { ClerkProvider } from '../lib/clerk-ui'
 import getBaseUrl from '../lib/site-url'
@@ -48,12 +48,11 @@ export const metadata: Metadata = {
   },
 }
 
-// Browser chrome matches the page: paper by day, night by night (globals.css
-// --background in :root and .dark; DESIGN.md → Colors → Neutral).
+// Browser chrome matches the header sheet in each theme (globals.css --card).
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f9f8f5' },
-    { media: '(prefers-color-scheme: dark)', color: '#111317' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#172127' },
   ],
 }
 
@@ -82,16 +81,12 @@ export default async function RootLayout({
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      {/* The three voices as CSS variables (lib/fonts.ts); globals.css gives
-          body the body face and headings the display face. The proof and
-          margin faces belong to the home page's proofing desk and the
-          wordmark. */}
       <body
-        className={`${fontBody.variable} ${fontDisplay.variable} ${fontMono.variable} ${fontProof.variable}`}
+        className={fontProof.variable}
       >
         <a
           href="#main-content"
-          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-100 focus-visible:rounded-lg focus-visible:bg-primary focus-visible:px-4 focus-visible:py-2 focus-visible:text-primary-foreground"
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-100 focus-visible:rounded-xs focus-visible:bg-primary focus-visible:px-4 focus-visible:py-2 focus-visible:text-primary-foreground"
         >
           Skip to Main Content
         </a>

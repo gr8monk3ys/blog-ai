@@ -8,7 +8,6 @@ import { API_ENDPOINTS, getDefaultHeaders } from '../../../lib/api'
 import type { ToastOptions } from '../../../hooks/useToast'
 import type { SocialPlatform } from '../../../types/social'
 import { PLATFORM_CONFIG } from '../../../types/social'
-import PlatformIcon from './PlatformIcon'
 
 interface ConnectAccountModalProps {
   onClose: () => void
@@ -81,49 +80,38 @@ export default function ConnectAccountModal({ onClose, onConnected, showToast }:
     // headlessui Dialog: focus trap, Escape and outside-click close, inert
     // background, focus restored on close.
     <Dialog open onClose={onClose} className="relative z-50">
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" aria-hidden="true" />
+      <div className="fixed inset-0 overlay-scrim" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center overflow-y-auto overscroll-contain p-4">
-      <Dialog.Panel className="relative w-full max-w-md rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl p-6">
+      <Dialog.Panel className="sheet relative w-full max-w-md p-6">
         <div className="flex items-center justify-between mb-6">
-          <Dialog.Title as="h2" className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            Connect Account
+          <Dialog.Title as="h2" className="text-card-title">
+            Connect an account
           </Dialog.Title>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+            className="p-1.5 rounded-xs text-muted-foreground hover:text-foreground hover:bg-muted"
           >
             <XMarkIcon aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="space-y-3">
-          {PLATFORMS.map((platform) => {
-            const config = PLATFORM_CONFIG[platform]
-            const isConnecting = connecting === platform
-            return (
+        <ul className="-mx-6 divide-y divide-border border-t border-border">
+          {PLATFORMS.map((platform) => (
+            <li key={platform}>
               <button
-                key={platform}
                 type="button"
                 onClick={() => handleConnect(platform)}
                 disabled={connecting !== null}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors text-left"
+                className="flex min-h-14 w-full items-center justify-between px-6 py-3 text-left text-lg font-semibold hover:bg-accent disabled:opacity-50"
               >
-                <PlatformIcon aria-hidden="true" platform={platform} />
-                <span className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {config.name}
-                </span>
-                {isConnecting && (
-                  <svg aria-hidden="true" className="animate-spin h-4 w-4 text-gray-400" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                )}
+                {PLATFORM_CONFIG[platform].name}
+                {connecting === platform && <span className="text-sm font-normal">Connecting…</span>}
               </button>
-            )
-          })}
-        </div>
+            </li>
+          ))}
+        </ul>
       </Dialog.Panel>
       </div>
     </Dialog>

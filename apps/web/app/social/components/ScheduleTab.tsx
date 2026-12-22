@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { CalendarIcon } from '@heroicons/react/24/outline'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../../lib/api'
 import type { ToastOptions } from '../../../hooks/useToast'
 import type { SocialAccount, ScheduledPost } from '../../../types/social'
@@ -68,34 +67,30 @@ export default function ScheduleTab({ showToast, confirm }: ScheduleTabProps) {
 
   if (loading) {
     return (
-      <div className="space-y-4 animate-pulse">
-        <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-6">
-          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-1/3 mb-4" />
-          <div className="h-20 bg-gray-200 dark:bg-gray-700 rounded-sm" />
-        </div>
+      <div role="status" className="sheet h-64 animate-pulse">
+        <span className="sr-only">Loading your schedule</span>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
       <PostComposer accounts={accounts} showToast={showToast} onScheduled={fetchData} />
 
-      <div>
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-4">Scheduled Posts</h3>
+      <section aria-labelledby="scheduled-heading">
+        <h2 id="scheduled-heading" className="text-card-title">
+          Scheduled posts
+        </h2>
         {posts.length === 0 ? (
-          <div className="text-center py-12">
-            <CalendarIcon aria-hidden="true" className="w-10 h-10 mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-            <p className="text-sm text-gray-500 dark:text-gray-400">No scheduled posts yet.</p>
-          </div>
+          <p className="mt-2">Nothing scheduled yet.</p>
         ) : (
-          <div className="space-y-3">
+          <ul className="sheet mt-4 divide-y divide-border">
             {posts.map((post) => (
               <ScheduledPostCard key={post.id} post={post} onCancel={handleCancelPost} />
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
     </div>
   )
 }

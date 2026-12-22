@@ -4,7 +4,10 @@ import { useState, useId } from 'react'
 import ContentGenerator from '../../components/ContentGenerator'
 import ExportMenu from '../../components/ExportMenu'
 import SEOScorePanel from '../../components/seo/SEOScorePanel'
-import FactCheckResults from '../../components/content-generator/FactCheckResults'
+import FactCheckPanel from '../../components/fact-check/FactCheckPanel'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
+import { Working } from '../../components/ui/Working'
 import type { ContentGenerationResponse, BlogContent } from '../../types/content'
 
 function blogContentToPlainText(content: BlogContent): string {
@@ -30,53 +33,33 @@ export default function GeneratePageClient() {
     content && content.success && content.type === 'blog' ? content.content : null
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Generator form */}
-        <div className="glass-card rounded-2xl p-8 mb-8">
-          <ContentGenerator
-            conversationId={conversationId}
-            setContent={setContent}
-            setLoading={setLoading}
-          />
-        </div>
+    <AppShell
+      board
+      width="max-w-4xl"
+      top={
+        <PageTop
+          plain
+          width="max-w-4xl"
+          title="Write a blog post"
+          lead="Give it a topic. It writes the whole post, with the headings and keywords in place."
+        />
+      }
+    >
+      <div className="sheet p-5 sm:p-8">
+        <ContentGenerator
+          conversationId={conversationId}
+          setContent={setContent}
+          setLoading={setLoading}
+        />
+      </div>
 
-        {/* Loading state */}
-        {loading && (
-          <div className="glass-panel rounded-2xl p-12 flex flex-col items-center justify-center gap-4">
-            <svg
-              className="animate-spin h-10 w-10 text-amber-700"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
-            <p className="text-sm text-gray-600 dark:text-gray-400">Generating your blog post…</p>
-          </div>
-        )}
+      {loading && <Working className="mt-10" label="Writing your blog post…" />}
 
-        {/* Generated content */}
-        {!loading && blogContent && (
-          <div className="space-y-6">
-            {/* Actions bar */}
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                Generated Post
-              </h2>
+      {!loading && blogContent && (
+        <div className="mt-12 space-y-10">
+          <article className="sheet crop-marks">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3 sm:px-10">
+              <p className="font-bold">Your draft</p>
               <ExportMenu
                 content={{
                   title: blogContent.title,
@@ -90,71 +73,32 @@ export default function GeneratePageClient() {
                 }}
               />
             </div>
-
-            {/* Blog article */}
-            <article className="glass-card rounded-2xl p-8 space-y-6">
-              {/* Header */}
-              <header>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 font-serif">
-                  {blogContent.title}
-                </h1>
-                {blogContent.description && (
-                  <p className="mt-3 text-base text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {blogContent.description}
-                  </p>
-                )}
-                {blogContent.tags.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {blogContent.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100/80 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </header>
-
-              {/* Sections */}
-              <div className="divide-y divide-black/6 dark:divide-white/6">
-                {blogContent.sections.map((section, sectionIdx) => (
-                  <section key={sectionIdx} className="pt-6 first:pt-0">
-                    <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                      {section.title}
-                    </h2>
-                    <div className="space-y-4">
-                      {section.subtopics.map((subtopic, subtopicIdx) => (
-                        <div key={subtopicIdx}>
-                          {subtopic.title && (
-                            <h3 className="text-base font-semibold text-gray-800 dark:text-gray-200 mb-2">
-                              {subtopic.title}
-                            </h3>
-                          )}
-                          <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-                            {subtopic.content}
-                          </p>
-                        </div>
-                      ))}
+            <div className="px-5 py-8 sm:px-10 sm:py-12">
+              <h2 className="text-page-title">{blogContent.title}</h2>
+              {blogContent.description && (
+                <p className="mt-4 max-w-[60ch] text-xl leading-snug">{blogContent.description}</p>
+              )}
+              {blogContent.tags.length > 0 && (
+                <p className="mt-4 text-muted-foreground">Tagged {blogContent.tags.join(', ')}</p>
+              )}
+              {blogContent.sections.map((section, sectionIdx) => (
+                <section key={sectionIdx} className="mt-10 max-w-[68ch]">
+                  <h3 className="text-section-title">{section.title}</h3>
+                  {section.subtopics.map((subtopic, subtopicIdx) => (
+                    <div key={subtopicIdx} className="mt-5">
+                      {subtopic.title && <h4 className="text-subsection mb-1">{subtopic.title}</h4>}
+                      <p className="text-[1.0625rem] leading-relaxed">{subtopic.content}</p>
                     </div>
-                  </section>
-                ))}
-              </div>
-            </article>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </article>
 
-            {/* SEO Score Panel (conditional) */}
-            {blogContent.seo_score && (
-              <SEOScorePanel score={blogContent.seo_score} />
-            )}
-
-            {/* Fact Check Results (conditional) */}
-            {blogContent.fact_check && (
-              <FactCheckResults result={blogContent.fact_check} />
-            )}
-          </div>
-        )}
-      </div>
-    </main>
+          {blogContent.seo_score && <SEOScorePanel score={blogContent.seo_score} />}
+          {blogContent.fact_check && <FactCheckPanel result={blogContent.fact_check} />}
+        </div>
+      )}
+    </AppShell>
   )
 }

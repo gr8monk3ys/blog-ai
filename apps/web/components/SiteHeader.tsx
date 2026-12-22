@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Bars3Icon, XMarkIcon, SunIcon, MoonIcon, ComputerDesktopIcon } from '@heroicons/react/24/outline'
 import { useTheme } from '../hooks/useTheme'
 import { SignedIn, SignedOut, UserButton } from '../lib/clerk-ui'
@@ -26,14 +27,15 @@ const knowledgeBaseEnabled =
 const navLinks: NavLink[] = [
   { href: '/pricing', label: 'Pricing', authRequired: false },
   { href: '/blog', label: 'Blog', authRequired: false },
-  { href: '/brand', label: 'Brand Voice', authRequired: true },
-  { href: '/bulk', label: 'Bulk', authRequired: true },
   { href: '/generate', label: 'Generate', authRequired: true },
+  { href: '/bulk', label: 'Bulk', authRequired: true },
+  { href: '/brand', label: 'Brand Voice', authRequired: true },
   { href: '/tools', label: 'Tools', authRequired: true },
-  { href: '/knowledge', label: 'Knowledge Base', authRequired: true, flag: knowledgeBaseEnabled },
   { href: '/templates', label: 'Templates', authRequired: true },
   { href: '/images', label: 'Images', authRequired: true },
   { href: '/social', label: 'Social', authRequired: true },
+  { href: '/knowledge', label: 'Knowledge Base', authRequired: true, flag: knowledgeBaseEnabled },
+  { href: '/history', label: 'History', authRequired: true },
   // No Team link: /team says workspaces aren't available yet (the API's
   // organization service has no storage behind it).
 ].filter((link) => link.flag !== false)
@@ -42,15 +44,11 @@ const navLinks: NavLink[] = [
 const THEME_CYCLE = ['light', 'dark', 'system'] as const
 
 /**
- * The header sheet (DESIGN.md → Components → Navigation): sticky, 72px, 90%
- * paper with a 12px blur, a 40% hairline beneath and the one structural
- * shadow — all four in the `header-sheet` utility in globals.css, so the one
- * glass surface and one of the two sanctioned shadows live in one place. The
- * typeset wordmark at the left (DESIGN.md → Proposal: The Proofing Desk); nav
- * links in the body sans with the ink underline, taking the correction pencil
- * on hover; the theme toggle and the sign-in control at the right, square
- * rather than pill-shaped, the sign-in button being the header's
- * `cta-primary`.
+ * The header (DESIGN.md → Components → Navigation): a white sheet over a 2px
+ * black rule. The top row is the site: wordmark, public pages, theme, account.
+ * The second row is the workspace, shown once there is one to work in, so
+ * eleven links never have to share a line. The page you are on keeps its red
+ * underline.
  */
 export default function SiteHeader(): React.ReactElement {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -60,6 +58,10 @@ export default function SiteHeader(): React.ReactElement {
   const visibleLinks = showBlog ? navLinks : navLinks.filter((link) => link.href !== '/blog')
   const publicLinks = visibleLinks.filter((link) => !link.authRequired)
   const authLinks = visibleLinks.filter((link) => link.authRequired)
+
+  const pathname = usePathname()
+  const isCurrent = (href: string): boolean =>
+    pathname === href || (pathname?.startsWith(`${href}/`) ?? false)
 
   const cycleTheme = (): void => {
     const idx = THEME_CYCLE.indexOf(theme)
@@ -73,7 +75,8 @@ export default function SiteHeader(): React.ReactElement {
     <Link
       key={link.href}
       href={link.href}
-      className="ink-underline py-1 text-sm text-foreground transition-colors hover:text-mark"
+      aria-current={isCurrent(link.href) ? 'page' : undefined}
+      className="ink-underline py-1 text-[0.9375rem] font-medium text-foreground"
     >
       {link.label}
     </Link>
@@ -83,7 +86,8 @@ export default function SiteHeader(): React.ReactElement {
     <li key={link.href}>
       <Link
         href={link.href}
-        className="flex min-h-11 items-center text-foreground transition-colors hover:text-mark"
+        aria-current={isCurrent(link.href) ? 'page' : undefined}
+        className="ink-underline flex min-h-12 items-center text-lg font-semibold text-foreground"
         onClick={() => setMobileMenuOpen(false)}
       >
         {link.label}
@@ -92,36 +96,38 @@ export default function SiteHeader(): React.ReactElement {
   )
 
   const signInLink = (href: string): React.ReactElement => (
-    <Link href={href} className="cta-primary h-9 rounded-xs px-4 text-sm font-semibold">
+    <Link href={href} className="cta-primary h-9 rounded-xs px-4 text-sm">
       Sign In
     </Link>
   )
 
+  const workspaceRow = (
+    <div className="hidden border-t border-border md:block">
+      <div className="mx-auto flex h-11 max-w-7xl items-center gap-6 px-6 lg:gap-7 lg:px-8">
+        {authLinks.map(renderNavLink)}
+      </div>
+    </div>
+  )
+
   return (
     <header className="header-sheet sticky top-0 z-20">
+      <nav aria-label="Primary">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-18 items-center justify-between gap-6">
+        <div className="flex h-16 items-center justify-between gap-6">
           <Link href="/" className="flex shrink-0 items-center py-2">
             <Wordmark />
           </Link>
 
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
-            {isClerkConfigured ? (
-              <>
-                {publicLinks.map(renderNavLink)}
-                <SignedIn>{authLinks.map(renderNavLink)}</SignedIn>
-              </>
-            ) : (
-              visibleLinks.map(renderNavLink)
-            )}
-          </nav>
+          <div className="mr-auto ml-4 hidden items-center gap-7 md:flex">
+            {publicLinks.map(renderNavLink)}
+          </div>
 
           {/* Theme, then the account control. */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={cycleTheme}
-              className="inline-flex size-9 items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-muted hover:text-mark"
+              className="inline-flex size-9 items-center justify-center rounded-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label={themeLabel}
               title={themeLabel}
             >
@@ -150,7 +156,7 @@ export default function SiteHeader(): React.ReactElement {
             )}
             <button
               type="button"
-              className="inline-flex size-9 items-center justify-center rounded-xs text-foreground transition-colors hover:bg-muted hover:text-mark md:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-xs text-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
@@ -166,24 +172,24 @@ export default function SiteHeader(): React.ReactElement {
         </div>
       </div>
 
+      {isClerkConfigured ? <SignedIn>{workspaceRow}</SignedIn> : workspaceRow}
+
       {mobileMenuOpen && (
-        <nav
+        <div
           id="mobile-nav"
-          className="border-t border-border/60 bg-background md:hidden"
-          aria-label="Primary"
+          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-card md:hidden"
         >
-          <ul className="mx-auto max-w-7xl divide-y divide-border/60 px-4 py-2 sm:px-6">
+          <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 px-4 py-3 sm:px-6">
+            {publicLinks.map(renderMobileNavLink)}
             {isClerkConfigured ? (
-              <>
-                {publicLinks.map(renderMobileNavLink)}
-                <SignedIn>{authLinks.map(renderMobileNavLink)}</SignedIn>
-              </>
+              <SignedIn>{authLinks.map(renderMobileNavLink)}</SignedIn>
             ) : (
-              visibleLinks.map(renderMobileNavLink)
+              authLinks.map(renderMobileNavLink)
             )}
           </ul>
-        </nav>
+        </div>
       )}
+      </nav>
     </header>
   )
 }

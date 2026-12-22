@@ -2,18 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { m } from 'framer-motion'
-import SiteHeader from '../../components/SiteHeader'
-import SiteFooter from '../../components/SiteFooter'
-import {
-  SparklesIcon,
-  ChartBarIcon,
-  ClockIcon,
-  FireIcon,
-  BoltIcon,
-} from '@heroicons/react/24/outline'
-
-import { StatCard, BarChart, TimelineChart, PieChart } from '../../components/analytics'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
+import { BarChart, TimelineChart } from '../../components/analytics'
 import {
   getOverviewStats,
   getToolUsageStats,
@@ -29,6 +20,38 @@ import type {
 } from '../../types/analytics'
 import { TIME_RANGE_OPTIONS } from '../../types/analytics'
 import { formatNumber } from '@/lib/format'
+
+const formatExecutionTime = (ms: number): string => {
+  if (ms < 1000) return `${ms}ms`
+  return `${formatNumber(ms / 1000, 1)}s`
+}
+
+const formatToolName = (toolId: string | null): string => {
+  if (!toolId) return 'None yet'
+  return toolId
+    .split('-')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
+function overviewFigures(stats: OverviewStats | null) {
+  const change = stats?.generationsChange
+  return [
+    {
+      label: 'Drafts made',
+      value: formatNumber(stats?.totalGenerations ?? 0),
+      note: change
+        ? `${change >= 0 ? 'Up' : 'Down'} ${formatNumber(Math.abs(change), 1)}% on the period before`
+        : undefined,
+    },
+    { label: 'Today', value: formatNumber(stats?.activeToday ?? 0) },
+    { label: 'Most used tool', value: formatToolName(stats?.popularTool ?? null) },
+    {
+      label: 'Average wait for a draft',
+      value: formatExecutionTime(stats?.averageExecutionTime ?? 0),
+    },
+  ]
+}
 
 function useAnalyticsPageView() {
   const [timeRange, setTimeRange] = useState<TimeRangeOption>('30d')
@@ -80,211 +103,92 @@ function useAnalyticsPageView() {
     fetchData()
   }, [timeRange])
 
-  const formatExecutionTime = (ms: number): string => {
-    if (ms < 1000) return `${ms}ms`
-    return `${formatNumber(ms / 1000, 1)}s`
-  }
+  const isEmpty =
+    !loading &&
+    overviewStats !== null &&
+    overviewStats.totalGenerations === 0 &&
+    toolUsage.length === 0 &&
+    timelineData.length === 0
 
-  const formatToolName = (toolId: string | null): string => {
-    if (!toolId) return 'N/A'
-    return toolId
-      .split('-')
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ')
-  }
+  const figures = overviewFigures(overviewStats)
 
   return (
-    <>
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
-
-      {/* Hero Section */}
-      <section className="bg-linear-to-r from-amber-700 to-amber-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
-          <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold mb-2">
-                  Analytics Dashboard
-                </h1>
-                <p className="text-amber-100">
-                  Track your content generation activity and tool usage
-                </p>
-              </div>
-
-              {/* Time Range Selector */}
-              <div className="flex items-center gap-2 bg-white/10 rounded-lg p-1">
-                {(Object.keys(TIME_RANGE_OPTIONS) as TimeRangeOption[]).map(
-                  (range) => (
-                    <button
-                      key={range}
-                      onClick={() => setTimeRange(range)}
-                      className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
-                        timeRange === range
-                          ? 'bg-white text-amber-700'
-                          : 'text-white/80 hover:text-white hover:bg-white/10'
-                      }`}
-                    >
-                      {TIME_RANGE_OPTIONS[range].label}
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-          </m.div>
+    <AppShell
+      top={
+        <PageTop title="Analytics" lead="What you have made, when, and with which tools.">
+          <div role="group" aria-label="Period" className="mt-6 inline-flex flex-wrap border-2 border-foreground bg-card">
+            {(Object.keys(TIME_RANGE_OPTIONS) as TimeRangeOption[]).map((range) => (
+              <button
+                key={range}
+                type="button"
+                aria-pressed={timeRange === range}
+                onClick={() => setTimeRange(range)}
+                className={`min-h-10 px-3 text-sm font-semibold sm:px-4 ${
+                  timeRange === range ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
+                }`}
+              >
+                {TIME_RANGE_OPTIONS[range].label}
+              </button>
+            ))}
+          </div>
+        </PageTop>
+      }
+    >
+      {isEmpty ? (
+        <div className="max-w-xl">
+          <h2 className="text-section-title">Nothing to count yet</h2>
+          <p className="mt-3 text-lg text-muted-foreground">
+            Write a first draft and it shows up here, along with the tool that made it.
+          </p>
+          <Link href="/generate" className="cta-primary mt-6 h-12 rounded-xs px-6">
+            Write a draft
+          </Link>
         </div>
-      </section>
-
-      {/* Main Content */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Empty State */}
-        {!loading &&
-          overviewStats !== null &&
-          overviewStats.totalGenerations === 0 &&
-          toolUsage.length === 0 &&
-          timelineData.length === 0 ? (
-          <m.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="py-16"
+      ) : (
+        <div className="space-y-6">
+          <dl
+            aria-busy={loading}
+            className={`grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4 ${loading ? 'opacity-50' : ''}`}
           >
-            <div className="glass-card rounded-2xl p-8 text-center">
-              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">No content generated yet</p>
-              <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                Create your first blog post to see analytics here.
-              </p>
-            </div>
-          </m.div>
-        ) : (
-          <>
-        {/* Overview Stats */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
-        >
-          <StatCard
-            title="Total Generations"
-            value={formatNumber(overviewStats?.totalGenerations ?? 0)}
-            icon={ChartBarIcon}
-            change={overviewStats?.generationsChange}
-            changeLabel="vs previous period"
-            loading={loading}
-          />
-          <StatCard
-            title="Active Today"
-            value={formatNumber(overviewStats?.activeToday ?? 0)}
-            icon={FireIcon}
-            subtitle="Generations today"
-            loading={loading}
-          />
-          <StatCard
-            title="Popular Tool"
-            value={formatToolName(overviewStats?.popularTool || null)}
-            icon={SparklesIcon}
-            subtitle="Most used tool"
-            loading={loading}
-          />
-          <StatCard
-            title="Avg. Response Time"
-            value={formatExecutionTime(overviewStats?.averageExecutionTime || 0)}
-            icon={BoltIcon}
-            subtitle="Per generation"
-            loading={loading}
-          />
-        </m.div>
+            {figures.map((figure) => (
+              <div key={figure.label} className="border-t-2 border-foreground pt-3">
+                <dt className="font-medium text-muted-foreground">{figure.label}</dt>
+                <dd className="mt-1 text-3xl leading-tight font-extrabold tracking-tight">
+                  {figure.value}
+                </dd>
+                {figure.note ? <dd className="mt-1 text-sm">{figure.note}</dd> : null}
+              </div>
+            ))}
+          </dl>
 
-        {/* Charts Row 1 */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6"
-        >
-          <TimelineChart
-            data={timelineData}
-            title="Generation Activity"
-            loading={loading}
-            height={250}
-          />
-          <BarChart
-            data={toolUsage}
-            title="Most Used Tools"
-            loading={loading}
-            maxBars={6}
-          />
-        </m.div>
+          <TimelineChart data={timelineData} title="Drafts a day" loading={loading} />
 
-        {/* Charts Row 2 */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="grid grid-cols-1 lg:grid-cols-3 gap-6"
-        >
-          <div className="lg:col-span-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <BarChart
-              data={toolUsage}
-              title="Tool Usage Details"
+              title="By tool"
               loading={loading}
               maxBars={10}
+              rows={toolUsage.map((tool) => ({
+                id: tool.toolId,
+                label: tool.toolName,
+                count: tool.count,
+                percentage: tool.percentage,
+              }))}
+            />
+            <BarChart
+              title="By kind of writing"
+              loading={loading}
+              rows={categoryData.map((item) => ({
+                id: item.category,
+                label: formatToolName(item.category),
+                count: item.count,
+                percentage: item.percentage,
+              }))}
             />
           </div>
-          <PieChart
-            data={categoryData}
-            title="Category Distribution"
-            loading={loading}
-            size={220}
-          />
-        </m.div>
-
-        {/* Quick Actions */}
-        <m.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="mt-8 bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-xs p-6"
-        >
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-            Quick Actions
-          </h3>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium text-white bg-linear-to-r from-amber-700 to-amber-800 hover:from-amber-800 hover:to-amber-900 shadow-xs transition"
-            >
-              Generate Content
-            </Link>
-            <Link
-              href="/tools"
-              className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-xs transition"
-            >
-              Browse Tools
-            </Link>
-            <button
-              onClick={() => {
-                setTimeRange('7d')
-              }}
-              className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 shadow-xs transition"
-            >
-              <ClockIcon className="w-4 h-4 mr-2" aria-hidden="true" />
-              View Last 7 Days
-            </button>
-          </div>
-        </m.div>
-          </>
-        )}
-      </section>
-
-      </main>
-      <SiteFooter />
-    </>
+        </div>
+      )}
+    </AppShell>
   )
 }
 

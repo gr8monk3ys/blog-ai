@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import SiteHeader from '../../components/SiteHeader'
-import SiteFooter from '../../components/SiteFooter'
+import AppShell from '../../components/AppShell'
+import { PageTop } from '../../components/PageTop'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { loadBlogPosts } from '../../lib/blog-index'
 
 export const metadata = {
@@ -9,77 +10,63 @@ export const metadata = {
   alternates: { canonical: '/blog' },
 }
 
-// The blog index on the notebook: one reading column (42rem), an index header
-// with a wall label, posts as hairline-divided rows — mono date, Fraunces
-// title, muted excerpt, tags as wall labels (DESIGN.md → Cards / Rows).
 export default async function BlogIndexPage() {
   const posts = await loadBlogPosts()
 
   return (
-    <>
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="min-h-screen">
-        <header className="mx-auto max-w-2xl px-4 pb-10 pt-12 sm:px-6 md:pt-16 lg:px-8">
-          <p className="label-mono">Blog</p>
-          <h1 className="text-page-title mt-3">Content Strategy and AI Tooling</h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground text-pretty">
-            Learn how to scale content with templates, calculators, and AI workflows.
-          </p>
-        </header>
-
-        <section className="mx-auto max-w-2xl px-4 pb-16 sm:px-6 md:pb-24 lg:px-8">
-          {posts.length === 0 ? (
-            // An honest empty state in the house voice, written for the
-            // visitor: a wall label, one serif line, and somewhere to go. The
-            // nav leaves /blog out until there is a post (lib/blog-nav).
-            <div className="border-y border-border py-10">
-              <p className="label-mono">Coming soon</p>
-              <h2 className="text-card-title mt-3">The first articles are on their way.</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                In the meantime, see what Blog AI can draft for you.
-              </p>
-              <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                <Link href="/tools" className="ink-underline">
-                  Browse the writing tools
-                </Link>
-                <Link href="/pricing" className="ink-underline">
-                  See the plans
-                </Link>
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-border border-y border-border">
-              {posts.map((post) => (
-                <li key={post.slug}>
-                  <article className="py-8">
-                    <p className="label-mono">
-                      <time dateTime={post.date}>{formatDisplayDate(post.date)}</time>
-                    </p>
-                    <h2 className="text-card-title mt-2">
-                      <Link
-                        href={`/blog/${post.slug}`}
-                        className="transition-colors hover:text-primary"
-                      >
-                        {post.title}
-                      </Link>
-                    </h2>
-                    <p className="mt-2 leading-relaxed text-muted-foreground">{post.excerpt}</p>
-                    {post.tags.length > 0 && (
-                      <ul className="label-mono mt-4 flex flex-wrap gap-x-4 gap-y-1" aria-label="Tags">
-                        {post.tags.map((tag) => (
-                          <li key={tag}>{tag}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </article>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </main>
-      <SiteFooter />
-    </>
+    <AppShell
+      top={
+        <PageTop
+          title="Blog"
+          lead="Notes on content strategy, search, and writing at scale without losing the voice."
+        />
+      }
+    >
+      {posts.length === 0 ? (
+        // The nav leaves /blog out until there is a post (lib/blog-nav).
+        <EmptyState
+          title="The first articles are on their way"
+          action={
+            <>
+              <Link href="/tools" className="cta-primary h-11 rounded-xs px-6">
+                Browse the writing tools
+              </Link>
+              <Link href="/pricing" className="cta-secondary h-11 rounded-xs px-6">
+                See the plans
+              </Link>
+            </>
+          }
+        >
+          In the meantime, see what Blog AI can draft for you.
+        </EmptyState>
+      ) : (
+        <ul className="divide-y divide-border border-y border-border">
+          {posts.map((post) => (
+            <li key={post.slug}>
+              <article className="grid gap-x-10 gap-y-2 py-8 md:grid-cols-[10rem_minmax(0,1fr)]">
+                <p className="text-muted-foreground md:pt-1.5">
+                  <time dateTime={post.date}>{formatDisplayDate(post.date)}</time>
+                </p>
+                <div>
+                  <h2 className="text-section-title">
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="decoration-mark decoration-2 underline-offset-4 hover:underline"
+                    >
+                      {post.title}
+                    </Link>
+                  </h2>
+                  <p className="mt-2 max-w-prose text-lg leading-relaxed">{post.excerpt}</p>
+                  {post.tags.length > 0 && (
+                    <p className="mt-3 text-sm text-muted-foreground">Filed under {post.tags.join(', ')}</p>
+                  )}
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+    </AppShell>
   )
 }
 

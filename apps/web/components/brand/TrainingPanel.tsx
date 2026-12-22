@@ -1,7 +1,6 @@
 'use client'
 
 import React, { memo } from 'react'
-import { BeakerIcon, CheckCircleIcon } from '@heroicons/react/24/outline'
 import type { VoiceFingerprint, TrainingStatus } from '@/types/brand'
 
 interface TrainingPanelProps {
@@ -12,64 +11,51 @@ interface TrainingPanelProps {
   onTrain: () => void
 }
 
+const STATUS: Partial<Record<TrainingStatus, string>> = {
+  untrained: 'Not trained yet.',
+  training: 'Reading your samples…',
+  trained: 'Trained and ready to use.',
+  failed: 'The last training run failed. Try again.',
+}
+
 function TrainingPanelComponent({
   trainingStatus,
   sampleCount,
   fingerprint,
   isTraining,
   onTrain,
-}: TrainingPanelProps) {
+}: TrainingPanelProps): React.ReactElement {
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-        <BeakerIcon aria-hidden="true" className="w-5 h-5" />
-        Voice Training
+    <section className="sheet p-5 sm:p-6" aria-labelledby="training-heading">
+      <h2 id="training-heading" className="text-card-title">
+        Train the voice
       </h2>
+      <p role="status" className="mt-1 text-muted-foreground">
+        {STATUS[trainingStatus] ?? trainingStatus}{' '}
+        {sampleCount === 0
+          ? 'Add at least one sample first.'
+          : `${sampleCount} sample${sampleCount !== 1 ? 's' : ''} to learn from.`}
+      </p>
+      <button
+        type="button"
+        onClick={onTrain}
+        disabled={isTraining || sampleCount === 0}
+        className="cta-primary mt-5 h-12 w-full rounded-xs px-4 text-base"
+      >
+        {isTraining ? 'Training…' : fingerprint ? 'Train again' : 'Train voice'}
+      </button>
 
-      <div className="space-y-4">
-        {/* Training Status */}
-        <div className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
-          {trainingStatus === 'trained' ? (
-            <CheckCircleIcon aria-hidden="true" className="w-6 h-6 text-emerald-500" />
-          ) : (
-            <div className="w-6 h-6 rounded-full bg-gray-300 dark:bg-gray-600" />
-          )}
-          <div>
-            <p className="font-medium capitalize text-gray-900 dark:text-gray-100">{trainingStatus}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {sampleCount} sample{sampleCount !== 1 ? 's' : ''} available
-            </p>
-          </div>
+      {fingerprint && (
+        <div className="mt-6 border-t border-border pt-5">
+          <h3 className="font-bold">What it heard</h3>
+          <p className="mt-2 text-lg leading-snug">{fingerprint.voice_summary}</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Training quality {Math.round(fingerprint.training_quality * 100)}%, from{' '}
+            {fingerprint.sample_count} sample{fingerprint.sample_count !== 1 ? 's' : ''}.
+          </p>
         </div>
-
-        <button
-          onClick={onTrain}
-          disabled={isTraining || sampleCount === 0}
-          className="w-full py-3 bg-linear-to-r from-amber-700 to-amber-800 text-white rounded-lg hover:from-amber-800 hover:to-amber-900 disabled:from-gray-400 disabled:to-gray-400 dark:disabled:from-gray-700 dark:disabled:to-gray-700 font-medium"
-        >
-          {isTraining ? 'Training…' : 'Train Voice'}
-        </button>
-
-        {fingerprint && (
-          <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-900/30 rounded-lg">
-            <h4 className="font-medium text-amber-900 dark:text-amber-300 mb-2">Voice Summary</h4>
-            <p className="text-sm text-amber-800 dark:text-amber-200">{fingerprint.voice_summary}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <div>
-                <span className="text-gray-500 dark:text-gray-400">Quality:</span>{' '}
-                <span className="font-medium text-gray-900 dark:text-gray-100">
-                  {Math.round(fingerprint.training_quality * 100)}%
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-500 dark:text-gray-400">Samples:</span>{' '}
-                <span className="font-medium text-gray-900 dark:text-gray-100">{fingerprint.sample_count}</span>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+      )}
+    </section>
   )
 }
 

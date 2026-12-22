@@ -74,13 +74,13 @@ export interface KBChunksResponse {
 }
 
 /** File type display configuration for badges/icons. */
-export const FILE_TYPE_CONFIG: Record<string, { label: string; color: string }> = {
-  pdf: { label: 'PDF', color: 'text-red-500' },
-  docx: { label: 'DOCX', color: 'text-blue-500' },
-  doc: { label: 'DOC', color: 'text-blue-500' },
-  txt: { label: 'TXT', color: 'text-gray-500' },
-  md: { label: 'MD', color: 'text-green-500' },
-  markdown: { label: 'MD', color: 'text-green-500' },
+export const FILE_TYPE_CONFIG: Record<string, { label: string }> = {
+  pdf: { label: 'PDF' },
+  docx: { label: 'DOCX' },
+  doc: { label: 'DOC' },
+  txt: { label: 'TXT' },
+  md: { label: 'MD' },
+  markdown: { label: 'MD' },
 }
 
 export function formatBytes(bytes: number): string {

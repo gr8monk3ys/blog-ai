@@ -86,8 +86,7 @@ describe('PricingPage checkout availability', () => {
         : new Response(JSON.stringify({}), { status: 200 })
     )
 
-  const starterCard = () =>
-    screen.getByRole('heading', { level: 2, name: 'Starter' }).closest('div.flex-col') as HTMLElement
+  const starterCard = () => screen.getByRole('article', { name: 'Starter' })
 
   beforeEach(() => {
     Object.assign(auth, { configured: false, isLoaded: true })

@@ -40,7 +40,7 @@ describe('remix screens', () => {
         onSelectResult={vi.fn()}
       />
     )
-    expect(screen.getByText('No Remixed Content Yet')).toBeInTheDocument()
+    expect(screen.getByText('No remixes yet')).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/\(refresh\)/)
   })
 })

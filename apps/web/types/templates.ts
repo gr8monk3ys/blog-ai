@@ -23,9 +23,6 @@ export interface TemplateCategoryInfo {
   id: TemplateCategory
   name: string
   description: string
-  color: string
-  bgColor: string
-  borderColor: string
 }
 
 /**
@@ -79,73 +76,46 @@ export const TEMPLATE_CATEGORIES: Record<TemplateCategory, TemplateCategoryInfo>
     id: 'marketing',
     name: 'Marketing',
     description: 'Marketing campaigns and promotional content',
-    color: 'text-purple-700',
-    bgColor: 'bg-purple-100',
-    borderColor: 'border-purple-200',
   },
   saas: {
     id: 'saas',
     name: 'SaaS',
     description: 'Software as a Service content',
-    color: 'text-indigo-700',
-    bgColor: 'bg-indigo-100',
-    borderColor: 'border-indigo-200',
   },
   ecommerce: {
     id: 'ecommerce',
     name: 'E-commerce',
     description: 'Online store and product content',
-    color: 'text-emerald-700',
-    bgColor: 'bg-emerald-100',
-    borderColor: 'border-emerald-200',
   },
   content: {
     id: 'content',
     name: 'Content',
     description: 'General content creation',
-    color: 'text-blue-700',
-    bgColor: 'bg-blue-100',
-    borderColor: 'border-blue-200',
   },
   social: {
     id: 'social',
     name: 'Social Media',
     description: 'Social media posts and engagement',
-    color: 'text-pink-700',
-    bgColor: 'bg-pink-100',
-    borderColor: 'border-pink-200',
   },
   email: {
     id: 'email',
     name: 'Email',
     description: 'Email marketing and newsletters',
-    color: 'text-amber-700',
-    bgColor: 'bg-amber-100',
-    borderColor: 'border-amber-200',
   },
   video: {
     id: 'video',
     name: 'Video',
     description: 'Video scripts and content',
-    color: 'text-red-700',
-    bgColor: 'bg-red-100',
-    borderColor: 'border-red-200',
   },
   business: {
     id: 'business',
     name: 'Business',
     description: 'Professional business content',
-    color: 'text-slate-700',
-    bgColor: 'bg-slate-100',
-    borderColor: 'border-slate-200',
   },
   other: {
     id: 'other',
     name: 'Other',
     description: 'Miscellaneous templates',
-    color: 'text-gray-700',
-    bgColor: 'bg-gray-100',
-    borderColor: 'border-gray-200',
   },
 }
 

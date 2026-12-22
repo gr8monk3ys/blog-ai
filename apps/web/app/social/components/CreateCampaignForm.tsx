@@ -6,7 +6,7 @@ import { XMarkIcon } from '@heroicons/react/24/outline'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../../lib/api'
 import type { ToastOptions } from '../../../hooks/useToast'
 import type { SocialAccount, RecurrenceType } from '../../../types/social'
-import PlatformIcon from './PlatformIcon'
+import { PLATFORM_CONFIG } from '../../../types/social'
 
 interface CreateCampaignFormProps {
   accounts: SocialAccount[]
@@ -90,14 +90,14 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-6">
+    <div className="sheet p-6">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">New Campaign</h3>
+        <h2 className="text-card-title">New campaign</h2>
         <button
           aria-label="Close"
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+          className="p-1.5 rounded-xs text-muted-foreground hover:text-foreground hover:bg-muted"
         >
           <XMarkIcon aria-hidden="true" className="w-5 h-5" />
         </button>
@@ -106,8 +106,8 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="camp-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              Campaign name <span className="text-red-500">*</span>
+            <label htmlFor="camp-name" className="block mb-1.5 font-semibold">
+              Campaign name
             </label>
             <input
               name="camp-name"
@@ -117,12 +117,12 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Q1 product launch…"
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+              className="input-field w-full rounded-xs px-3 text-base h-11"
               required
             />
           </div>
           <div>
-            <label htmlFor="camp-desc" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+            <label htmlFor="camp-desc" className="block mb-1.5 font-semibold">
               Description
             </label>
             <input
@@ -133,15 +133,15 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Posts for the spring campaign…"
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+              className="input-field w-full rounded-xs px-3 text-base h-11"
             />
           </div>
         </div>
 
         {/* Content */}
         <div>
-          <label htmlFor="camp-text" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-            Post content <span className="text-red-500">*</span>
+          <label htmlFor="camp-text" className="block mb-1.5 font-semibold">
+            Post content
           </label>
           <textarea
             name="camp-text"
@@ -151,7 +151,7 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Content to share across platforms…"
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+            className="input-field w-full rounded-xs px-3 text-base py-2.5"
             required
           />
         </div>
@@ -160,27 +160,28 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
         <div>
           <p
             id="campaign-platforms-label"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+            className="mb-1 font-semibold"
           >
-            Platforms <span className="text-red-500">*</span>
+            Post to
           </p>
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="campaign-platforms-label">
+            {accounts.length === 0 && <p>Connect an account first, then pick it here.</p>}
             {accounts.map((account) => {
               const isSelected = selectedAccountIds.includes(account.id)
               return (
-                <button
+                <label
                   key={account.id}
-                  type="button"
-                  onClick={() => toggleAccount(account.id)}
-                  className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                    isSelected
-                      ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300'
-                      : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
-                  }`}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 pr-6"
                 >
-                  <PlatformIcon aria-hidden="true" platform={account.platform} size="sm" />
-                  @{account.username}
-                </button>
+                  <input
+                    type="checkbox"
+                    name="campaign-account"
+                    checked={isSelected}
+                    onChange={() => toggleAccount(account.id)}
+                    className="size-5 accent-foreground"
+                  />
+                  {PLATFORM_CONFIG[account.platform].name}, @{account.username}
+                </label>
               )
             })}
           </div>
@@ -189,7 +190,7 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
         {/* Schedule + recurrence */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="camp-schedule" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Schedule for</label>
+            <label htmlFor="camp-schedule" className="block mb-1.5 font-semibold">Schedule for</label>
             <input
               name="camp-schedule"
               autoComplete="off"
@@ -197,19 +198,19 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
               type="datetime-local"
               value={scheduledAt}
               onChange={(e) => setScheduledAt(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+              className="input-field w-full rounded-xs px-3 text-base h-11"
             />
           </div>
           <div>
-            <label htmlFor="camp-recurrence" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Recurrence</label>
+            <label htmlFor="camp-recurrence" className="block mb-1.5 font-semibold">Repeat</label>
             <select
               name="camp-recurrence"
               id="camp-recurrence"
               value={recurrence}
               onChange={(e) => setRecurrence(e.target.value as RecurrenceType)}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+              className="input-field w-full rounded-xs px-3 text-base h-11"
             >
-              <option value="none">One-time</option>
+              <option value="none">No</option>
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
@@ -219,7 +220,7 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
 
         {/* Tags */}
         <div>
-          <label htmlFor="campaign-tags" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Tags</label>
+          <label htmlFor="campaign-tags" className="block mb-1.5 font-semibold">Tags</label>
           <div className="flex gap-2">
             <input id="campaign-tags"
               name="tagsInput"
@@ -229,12 +230,12 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
               onChange={(e) => setTagsInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag() } }}
               placeholder="e.g. marketing…"
-              className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+              className="input-field flex-1 rounded-xs px-3 text-base h-11"
             />
             <button
               type="button"
               onClick={addTag}
-              className="px-4 py-2.5 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 border border-gray-300 dark:border-gray-700"
+              className="cta-secondary h-11 rounded-xs px-4"
             >
               Add
             </button>
@@ -242,9 +243,16 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
           {tags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
               {tags.map((tag) => (
-                <span key={tag} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700">
+                <span key={tag} className="inline-flex items-center gap-2">
                   {tag}
-                  <button type="button" onClick={() => setTags(tags.filter((t) => t !== tag))} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">&times;</button>
+                  <button
+                    type="button"
+                    aria-label={`Remove tag ${tag}`}
+                    onClick={() => setTags(tags.filter((t) => t !== tag))}
+                    className="label-link text-sm"
+                  >
+                    Remove
+                  </button>
                 </span>
               ))}
             </div>
@@ -255,14 +263,14 @@ export default function CreateCampaignForm({ accounts, onClose, onSuccess, showT
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium bg-amber-700 text-white hover:bg-amber-800 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed transition-colors"
+            className="cta-primary h-12 rounded-xs px-7 text-base"
           >
-            {saving ? 'Creating…' : 'Create Campaign'}
+            {saving ? 'Creating…' : 'Create campaign'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+            className="cta-secondary h-12 rounded-xs px-7 text-base"
           >
             Cancel
           </button>

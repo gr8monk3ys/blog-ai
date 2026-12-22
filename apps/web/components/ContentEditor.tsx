@@ -395,7 +395,7 @@ function useContentEditorView({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {/* Mode toggle */}
         <div
-          className="inline-flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5"
+          className="inline-flex rounded-xs bg-muted p-0.5"
           role="tablist"
           aria-label="Editor mode"
         >
@@ -404,10 +404,10 @@ function useContentEditorView({
             role="tab"
             aria-selected={mode === 'preview'}
             onClick={() => setMode('preview')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xs transition-colors ${
               mode === 'preview'
-                ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-xs'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                ? 'bg-card text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <EyeIcon className="w-4 h-4" aria-hidden="true" />
@@ -418,10 +418,10 @@ function useContentEditorView({
             role="tab"
             aria-selected={mode === 'edit'}
             onClick={() => setMode('edit')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xs transition-colors ${
               mode === 'edit'
-                ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-xs'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
+                ? 'bg-card text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             <PencilSquareIcon className="w-4 h-4" aria-hidden="true" />
@@ -432,9 +432,9 @@ function useContentEditorView({
         {/* Metrics + actions */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Word count / reading time */}
-          <span className="text-xs text-gray-500 dark:text-gray-400">
+          <span className="text-sm text-muted-foreground">
             {formatNumber(wordCount)} {wordCount === 1 ? 'word' : 'words'}
-            <span className="mx-1.5 text-gray-300 dark:text-gray-600" aria-hidden="true">|</span>
+            <span className="mx-1.5 text-muted-foreground" aria-hidden="true">|</span>
             {readingTime}&nbsp;min read
           </span>
 
@@ -444,11 +444,11 @@ function useContentEditorView({
             onClick={handleCopy}
             aria-label="Copy to clipboard"
             title="Copy to clipboard"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors"
+            className="cta-secondary gap-1.5 px-3 py-1.5 text-sm rounded-xs"
           >
             {copied ? (
               <>
-                <CheckIcon className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <CheckIcon className="w-3.5 h-3.5 text-success" aria-hidden="true" />
                 Copied
               </>
             ) : (
@@ -465,7 +465,7 @@ function useContentEditorView({
             onClick={handleExportMarkdown}
             aria-label="Export as Markdown"
             title="Export as Markdown"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors"
+            className="cta-secondary gap-1.5 px-3 py-1.5 text-sm rounded-xs"
           >
             <ArrowDownTrayIcon className="w-3.5 h-3.5" aria-hidden="true" />
             Export .md
@@ -478,7 +478,7 @@ function useContentEditorView({
               onClick={handleRevert}
               aria-label="Revert to original"
               title="Revert to original"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-md hover:bg-amber-100 dark:hover:bg-amber-900/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-foreground bg-accent border border-border rounded-xs hover:bg-accent transition-colors"
             >
               <ArrowUturnLeftIcon className="w-3.5 h-3.5" aria-hidden="true" />
               Revert
@@ -509,7 +509,7 @@ function useContentEditorView({
             ref={textareaRef}
             value={content}
             onChange={handleTextareaChange}
-            className="w-full min-h-[400px] p-4 font-mono text-sm text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-800 rounded-lg resize-y focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:border-transparent leading-relaxed"
+            className="input-field w-full min-h-[400px] font-mono resize-y rounded-xs px-3 text-base py-2.5"
             placeholder="Start writing in markdown…"
             aria-label="Content editor"
             spellCheck
@@ -517,14 +517,14 @@ function useContentEditorView({
         ) : (
           <div
             ref={previewRef}
-            className="prose prose-lg dark:prose-invert max-w-none p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg min-h-[400px]"
+            className="sheet prose prose-lg dark:prose-invert max-w-none p-4 min-h-[400px]"
           />
         )}
       </div>
 
       {/* Auto-save indicator */}
       {isModified && (
-        <p className="text-xs text-gray-400 text-right" aria-live="polite">
+        <p className="text-sm text-muted-foreground text-right" aria-live="polite">
           Draft auto-saved
         </p>
       )}

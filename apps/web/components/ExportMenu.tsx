@@ -3,16 +3,6 @@
 import { useState, Fragment } from 'react'
 import Link from 'next/link'
 import { Menu, Transition } from '@headlessui/react'
-import {
-  LockClosedIcon,
-  ArrowDownTrayIcon,
-  DocumentTextIcon,
-  CodeBracketIcon,
-  DocumentIcon,
-  ClipboardDocumentIcon,
-  CheckIcon,
-  ChevronDownIcon,
-} from '@heroicons/react/24/outline'
 import { getDefaultHeaders } from '../lib/api'
 import { usePlanFeature } from '../hooks/usePlanFeature'
 
@@ -42,7 +32,6 @@ interface ExportOption {
   id: ExportFormat
   name: string
   description: string
-  icon: React.ElementType
   extension?: string
 }
 
@@ -51,34 +40,29 @@ const exportOptions: ExportOption[] = [
     id: 'clipboard',
     name: 'Copy to Clipboard',
     description: 'Copy content as plain text',
-    icon: ClipboardDocumentIcon,
   },
   {
     id: 'markdown',
     name: 'Markdown',
     description: 'Download as .md file',
-    icon: DocumentTextIcon,
     extension: '.md',
   },
   {
     id: 'html',
     name: 'HTML',
     description: 'Download styled HTML',
-    icon: CodeBracketIcon,
     extension: '.html',
   },
   {
     id: 'text',
     name: 'Plain Text',
     description: 'Download as .txt file',
-    icon: DocumentIcon,
     extension: '.txt',
   },
   {
     id: 'pdf',
     name: 'PDF',
     description: 'Download as PDF document',
-    icon: ArrowDownTrayIcon,
     extension: '.pdf',
   },
 ]
@@ -88,13 +72,11 @@ const publishOptions: ExportOption[] = [
     id: 'wordpress',
     name: 'WordPress',
     description: 'Copy as WordPress block format',
-    icon: ClipboardDocumentIcon,
   },
   {
     id: 'medium',
     name: 'Medium',
     description: 'Copy as Medium-compatible HTML',
-    icon: ClipboardDocumentIcon,
   },
 ]
 
@@ -318,11 +300,9 @@ function useExportMenuView({
       </span>
       <Menu.Button
         disabled={disabled}
-        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="cta-secondary h-10 rounded-xs px-4"
       >
-        <ArrowDownTrayIcon className="w-4 h-4" aria-hidden="true" />
         Export
-        <ChevronDownIcon className="w-4 h-4 ml-1" aria-hidden="true" />
       </Menu.Button>
 
       <Transition
@@ -334,11 +314,11 @@ function useExportMenuView({
         leaveFrom="transform opacity-100 scale-100"
         leaveTo="transform opacity-0 scale-95"
       >
-        <Menu.Items className="absolute right-0 z-20 mt-2 w-64 origin-top-right rounded-xl bg-white dark:bg-gray-900 shadow-lg ring-1 ring-black/5 dark:ring-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-500 divide-y divide-gray-100 dark:divide-gray-800">
+        <Menu.Items className="absolute right-0 z-20 mt-2 w-64 origin-top-right rounded-xs bg-card border border-foreground divide-y divide-border">
           {/* Download options */}
           <div className="p-1">
             <div className="px-3 py-2">
-              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+              <p className="font-bold">
                 Download
               </p>
             </div>
@@ -349,55 +329,20 @@ function useExportMenuView({
                     onClick={() => handleExport(option.id)}
                     disabled={loading !== null}
                     className={`${
-                      active ? 'bg-gray-50 dark:bg-gray-800' : ''
-                    } group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors disabled:opacity-50`}
+                      active ? 'bg-muted' : ''
+                    } group flex w-full items-center gap-3 rounded-xs px-3 py-2 text-sm transition-colors disabled:opacity-50`}
                   >
-                    <span
-                      className={`shrink-0 w-8 h-8 rounded-lg ${
-                        active ? 'bg-amber-100 dark:bg-amber-900/40' : 'bg-gray-100 dark:bg-gray-800'
-                      } flex items-center justify-center transition-colors`}
-                    >
-                      {loading === option.id ? (
-                        <svg aria-hidden="true"
-                          className="animate-spin w-4 h-4 text-amber-700"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          />
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          />
-                        </svg>
-                      ) : copied === option.id ? (
-                        <CheckIcon aria-hidden="true" className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <option.icon
-                          aria-hidden="true"
-                          className={`w-4 h-4 ${
-                            active ? 'text-amber-700' : 'text-gray-500 dark:text-gray-400'
-                          } transition-colors`}
-                        />
-                      )}
-                    </span>
                     <span className="flex-1 text-left">
                       <span
-                        className={`block font-medium ${
-                          active ? 'text-gray-900 dark:text-gray-100' : 'text-gray-700 dark:text-gray-300'
-                        }`}
+                        className="block font-semibold"
                       >
-                        {copied === option.id ? 'Copied!' : option.name}
+                        {copied === option.id
+                          ? 'Copied!'
+                          : loading === option.id
+                            ? 'Preparing…'
+                            : option.name}
                       </span>
-                      <span className="block text-xs text-gray-500 dark:text-gray-400">
+                      <span className="block text-sm text-muted-foreground">
                         {option.description}
                       </span>
                     </span>
@@ -412,14 +357,11 @@ function useExportMenuView({
               <Menu.Item>
                 <Link
                   href="/pricing"
-                  className="group flex w-full items-start gap-3 rounded-lg px-3 py-2 text-sm text-foreground transition-colors data-focus:bg-muted"
+                  className="group flex w-full items-start gap-3 rounded-xs px-3 py-2 text-sm text-foreground transition-colors data-focus:bg-muted"
                 >
-                  <span className="shrink-0 w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
-                    <LockClosedIcon aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
-                  </span>
                   <span className="flex-1 text-left">
                     <span className="block font-medium">Exports are on Starter and Pro</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       Upgrade to download Markdown, HTML, text or PDF, or copy for WordPress and Medium.
                     </span>
                   </span>
@@ -431,7 +373,7 @@ function useExportMenuView({
           {/* Publishing options */}
           {!exportsLocked && <div className="p-1">
             <div className="px-3 py-2">
-              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+              <p className="font-bold">
                 Copy for Publishing
               </p>
             </div>
@@ -442,55 +384,20 @@ function useExportMenuView({
                     onClick={() => handleExport(option.id)}
                     disabled={loading !== null}
                     className={`${
-                      active ? 'bg-gray-50 dark:bg-gray-800' : ''
-                    } group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors disabled:opacity-50`}
+                      active ? 'bg-muted' : ''
+                    } group flex w-full items-center gap-3 rounded-xs px-3 py-2 text-sm transition-colors disabled:opacity-50`}
                   >
-                    <span
-                      className={`shrink-0 w-8 h-8 rounded-lg ${
-                        active ? 'bg-amber-100 dark:bg-amber-900/40' : 'bg-gray-100 dark:bg-gray-800'
-                      } flex items-center justify-center transition-colors`}
-                    >
-                      {loading === option.id ? (
-                        <svg aria-hidden="true"
-                          className="animate-spin w-4 h-4 text-amber-700"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          />
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          />
-                        </svg>
-                      ) : copied === option.id ? (
-                        <CheckIcon aria-hidden="true" className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <option.icon
-                          aria-hidden="true"
-                          className={`w-4 h-4 ${
-                            active ? 'text-amber-700' : 'text-gray-500 dark:text-gray-400'
-                          } transition-colors`}
-                        />
-                      )}
-                    </span>
                     <span className="flex-1 text-left">
                       <span
-                        className={`block font-medium ${
-                          active ? 'text-gray-900 dark:text-gray-100' : 'text-gray-700 dark:text-gray-300'
-                        }`}
+                        className="block font-semibold"
                       >
-                        {copied === option.id ? 'Copied!' : option.name}
+                        {copied === option.id
+                          ? 'Copied!'
+                          : loading === option.id
+                            ? 'Preparing…'
+                            : option.name}
                       </span>
-                      <span className="block text-xs text-gray-500 dark:text-gray-400">
+                      <span className="block text-sm text-muted-foreground">
                         {option.description}
                       </span>
                     </span>

@@ -15,36 +15,29 @@ test.describe('Tool Directory', () => {
     )
   })
 
-  test('tool directory renders category jump links', async ({ page }) => {
-    await expect(page.locator('body')).toContainText(/Jump to category/i)
+  test('tool directory jumps to each category', async ({ page }) => {
+    const jumps = page.getByRole('navigation', { name: 'Jump to category' }).getByRole('link')
+    expect(await jumps.count()).toBeGreaterThan(3)
+    for (const href of await jumps.evaluateAll((links) =>
+      links.map((link) => link.getAttribute('href') ?? '')
+    )) {
+      await expect(page.locator(href)).toHaveCount(1)
+    }
   })
 
-  test('tool directory shows stats section', async ({ page }) => {
-    await expect(page.locator('body')).toContainText(
-      /Tools in the directory/i
-    )
-    await expect(page.locator('body')).toContainText(
-      /Categories covered/i
-    )
+  test('tool directory links to every tool and says how many there are', async ({ page }) => {
+    const main = page.getByRole('main')
+    const links = await main
+      .locator('a[href^="/tools/"]:not([href^="/tools/category/"])')
+      .evaluateAll((all) => new Set(all.map((link) => link.getAttribute('href'))).size)
+    expect(links).toBeGreaterThan(20)
+    await expect(main).toContainText(`All ${links} tools`)
   })
 
-  test('tool directory has link to interactive tools page', async ({
-    page,
-  }) => {
-    await expect(
-      page.getByRole('link', { name: /Open Interactive Tools/i })
-    ).toBeVisible()
-  })
-
-  test('tool directory renders internal-linking CTA section', async ({
-    page,
-  }) => {
-    await expect(page.locator('body')).toContainText(
-      /Build internal links and topical authority/i
-    )
-    await expect(
-      page.getByRole('link', { name: /Explore templates/i })
-    ).toBeVisible()
+  test('tool directory links on to the tool search and the templates', async ({ page }) => {
+    const main = page.getByRole('main')
+    await expect(main.getByRole('link', { name: 'Search the tools' })).toBeVisible()
+    await expect(main.getByRole('link', { name: 'template' })).toBeVisible()
   })
 
   test('tool directory includes site header and footer', async ({ page }) => {

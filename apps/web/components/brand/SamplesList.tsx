@@ -1,7 +1,7 @@
 'use client'
 
 import React, { memo } from 'react'
-import { DocumentTextIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { TrashIcon } from '@heroicons/react/24/outline'
 
 interface SampleListItem {
   id: string
@@ -18,56 +18,44 @@ interface SamplesListProps {
   onDelete: (sampleId: string) => void
 }
 
-function getQualityColor(score: number) {
-  if (score >= 0.8) return 'text-emerald-600 dark:text-emerald-400'
-  if (score >= 0.6) return 'text-yellow-600 dark:text-yellow-400'
-  return 'text-red-600 dark:text-red-400'
-}
-
-function SamplesListComponent({ samples, onDelete }: SamplesListProps) {
+function SamplesListComponent({ samples, onDelete }: SamplesListProps): React.ReactElement {
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xs p-6">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-        <DocumentTextIcon aria-hidden="true" className="w-5 h-5" />
-        Voice Samples ({samples.length})
+    <section className="sheet" aria-labelledby="samples-heading">
+      <h2 id="samples-heading" className="text-card-title px-5 pt-5 sm:px-6 sm:pt-6">
+        Samples{samples.length > 0 ? ` (${samples.length})` : ''}
       </h2>
 
       {samples.length === 0 ? (
-        <p className="text-gray-500 dark:text-gray-400 text-center py-8">
-          No samples yet. Add content samples above.
+        <p className="px-5 pt-1 pb-6 text-muted-foreground sm:px-6">
+          None yet. Three or four pieces you would happily publish again is a good start.
         </p>
       ) : (
-        <div className="space-y-3">
-          {samples.map((sample) => (
-            <div
-              key={sample.id}
-              className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg"
-            >
-              <div>
-                <p className="font-medium text-gray-900 dark:text-gray-100">
-                  {sample.title || `Sample ${sample.id.slice(-4)}`}
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {sample.word_count} words &bull; {sample.content_type}
-                  {sample.is_analyzed && (
-                    <span className={`ml-2 ${getQualityColor(sample.quality_score)}`}>
-                      Quality: {Math.round(sample.quality_score * 100)}%
-                    </span>
-                  )}
-                </p>
-              </div>
-              <button
-                onClick={() => onDelete(sample.id)}
-                className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-sm"
-                aria-label="Delete sample"
-              >
-                <TrashIcon aria-hidden="true" className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-        </div>
+        <ul className="mt-3 divide-y divide-border border-t border-border">
+          {samples.map((sample) => {
+            const name = sample.title || `Sample ${sample.id.slice(-4)}`
+            return (
+              <li key={sample.id} className="flex items-center justify-between gap-4 py-3 pr-3 pl-5 sm:pl-6">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    <span className="capitalize">{sample.content_type}</span>, {sample.word_count} words
+                    {sample.is_analyzed && `, quality ${Math.round(sample.quality_score * 100)}%`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onDelete(sample.id)}
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-xs text-muted-foreground hover:bg-destructive-muted hover:text-destructive"
+                  aria-label={`Delete ${name}`}
+                >
+                  <TrashIcon aria-hidden="true" className="size-5" />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       )}
-    </div>
+    </section>
   )
 }
 

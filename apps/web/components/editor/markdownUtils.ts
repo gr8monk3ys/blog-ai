@@ -45,7 +45,7 @@ export function markdownToHtml(md: string): string {
     if (line.trimStart().startsWith('```')) {
       if (inCodeBlock) {
         html.push(
-          `<pre class="bg-gray-100 rounded-lg p-4 overflow-x-auto text-sm"><code>${escapeHtml(
+          `<pre class="bg-muted rounded-xs p-4 overflow-x-auto text-sm"><code>${escapeHtml(
             codeBlockContent.join('\n')
           )}</code></pre>`
         )
@@ -82,7 +82,7 @@ export function markdownToHtml(md: string): string {
     // Horizontal rule
     if (/^(-{3,}|_{3,}|\*{3,})$/.test(line.trim())) {
       closeList()
-      html.push('<hr class="my-6 border-gray-200" />')
+      html.push('<hr class="my-6 border-border" />')
       continue
     }
 
@@ -90,7 +90,7 @@ export function markdownToHtml(md: string): string {
     if (line.trimStart().startsWith('> ')) {
       closeList()
       const text = inlineFormat(line.replace(/^>\s?/, ''))
-      html.push(`<blockquote class="border-l border-amber-400 pl-4 italic text-gray-600 my-4">${text}</blockquote>`)
+      html.push(`<blockquote class="border-l border-primary pl-4 italic text-muted-foreground my-4">${text}</blockquote>`)
       continue
     }
 
@@ -126,7 +126,7 @@ export function markdownToHtml(md: string): string {
   // Close any open blocks
   if (inCodeBlock && codeBlockContent.length > 0) {
     html.push(
-      `<pre class="bg-gray-100 rounded-lg p-4 overflow-x-auto text-sm"><code>${escapeHtml(
+      `<pre class="bg-muted rounded-xs p-4 overflow-x-auto text-sm"><code>${escapeHtml(
         codeBlockContent.join('\n')
       )}</code></pre>`
     )
@@ -154,19 +154,19 @@ function inlineFormat(text: string): string {
   // Images: ![alt](url)
   result = result.replace(
     /!\[([^\]]*)\]\(([^)]+)\)/g,
-    (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}" loading="lazy" decoding="async" class="max-w-full h-auto rounded-sm my-2" />`
+    (_, alt, url) => `<img src="${safeUrl(url)}" alt="${alt}" loading="lazy" decoding="async" class="max-w-full h-auto rounded-xs my-2" />`
   )
 
   // Links: [text](url)
   result = result.replace(
     /\[([^\]]+)\]\(([^)]+)\)/g,
-    (_, text, url) => `<a href="${safeUrl(url)}" class="text-amber-700 hover:text-amber-800 underline" target="_blank" rel="noreferrer">${text}</a>`
+    (_, text, url) => `<a href="${safeUrl(url)}" class="text-foreground hover:text-foreground underline" target="_blank" rel="noreferrer">${text}</a>`
   )
 
   // Inline code
   result = result.replace(
     /`([^`]+)`/g,
-    '<code class="bg-gray-100 px-1.5 py-0.5 rounded-sm text-sm font-mono">$1</code>'
+    '<code class="bg-muted px-1.5 py-0.5 rounded-xs text-sm font-mono">$1</code>'
   )
 
   // Bold + italic

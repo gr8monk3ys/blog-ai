@@ -1,10 +1,9 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
-// The house chip is `outline`: Paper Card with a hairline, ink text, the ink
-// on hover. `default` is the single filled badge for one status or count.
-// Status chips are the signal tokens with their -muted wash. See DESIGN.md →
-// Components → Chips / Badges.
+// A tag for one status or count, not decoration. `default` is filled black;
+// status tags are the signal colours on their -muted wash. See DESIGN.md →
+// Components → Tags.
 export type BadgeVariant =
   | 'default'
   | 'secondary'
@@ -16,8 +15,8 @@ export type BadgeVariant =
 
 const VARIANT: Record<BadgeVariant, string> = {
   default: 'border-transparent bg-primary text-primary-foreground',
-  secondary: 'border-border bg-card text-foreground hover:text-primary',
-  outline: 'border-border bg-card text-foreground hover:text-primary',
+  secondary: 'border-border bg-card text-foreground',
+  outline: 'border-border bg-card text-foreground',
   destructive: 'border-transparent bg-destructive-muted text-destructive',
   success: 'border-transparent bg-success-muted text-success',
   warning: 'border-transparent bg-warning-muted text-warning',
@@ -29,7 +28,7 @@ export function badgeVariants({
   className,
 }: { variant?: BadgeVariant; className?: string } = {}): string {
   return cn(
-    'inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+    'inline-flex items-center rounded-xs border px-2 py-0.5 text-sm font-semibold transition-colors',
     VARIANT[variant],
     className
   )

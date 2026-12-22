@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import SiteHeader from '../../../../components/SiteHeader'
-import SiteFooter from '../../../../components/SiteFooter'
+import AppShell from '../../../../components/AppShell'
+import { PageTop } from '../../../../components/PageTop'
+import { EmptyState } from '../../../../components/ui/EmptyState'
 import ToolCard from '../../../../components/tools/ToolCard'
 import { notFound } from 'next/navigation'
 import {
@@ -26,8 +27,6 @@ const CATEGORY_ORDER: ToolCategory[] = [
   'rewriting',
 ]
 
-const labelLink = 'label-mono label-link ink-underline transition-colors hover:text-primary'
-
 export async function generateMetadata({ params }: CategoryPageProps) {
   const { category } = await params
   const categoryId = normalizeCategoryParam(category)
@@ -42,9 +41,6 @@ export async function generateMetadata({ params }: CategoryPageProps) {
   }
 }
 
-// A category on the notebook: an index header, the tools as hairline rows,
-// a short essay at the reading measure, and the other categories as a row of
-// wall-label links (DESIGN.md → Chips: tag lists are not chips).
 export default async function ToolCategoryPage({ params }: CategoryPageProps) {
   const { category } = await params
   const categoryId = normalizeCategoryParam(category)
@@ -57,79 +53,40 @@ export default async function ToolCategoryPage({ params }: CategoryPageProps) {
   const tools = await loadTools(categoryId)
 
   return (
-    <>
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="min-h-screen">
-        <header className="mx-auto max-w-5xl px-4 pb-10 pt-12 sm:px-6 md:pt-16 lg:px-8">
-          <Link href="/tool-directory" className={labelLink}>
-            ← Back to Directory
-          </Link>
-          <p className="label-mono mt-8">
-            {categoryInfo.name} · {tools.length} {tools.length === 1 ? 'tool' : 'tools'}
-          </p>
-          <h1 className="text-page-title mt-3">{categoryInfo.name} Tools</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground text-pretty">
-            {categoryInfo.description}. Explore generators tailored for
-            {` ${categoryInfo.name.toLowerCase()} workflows.`}
-          </p>
-        </header>
+    <AppShell
+      top={
+        <PageTop
+          back={{ href: '/tool-directory', label: 'Back to directory' }}
+          title={`${categoryInfo.name} Tools`}
+          lead={`${categoryInfo.description}.`}
+        />
+      }
+    >
+      {tools.length === 0 ? (
+        <EmptyState title="No tools here yet">
+          Try one of the other categories below.
+        </EmptyState>
+      ) : (
+        <ul className="border-t-2 border-foreground md:grid md:grid-cols-2 md:gap-x-12">
+          {tools.map((tool) => (
+            <ToolCard key={tool.id} tool={tool} headingLevel={2} />
+          ))}
+        </ul>
+      )}
 
-        <section className="mx-auto max-w-5xl px-4 pb-16 sm:px-6 lg:px-8">
-          {tools.length === 0 ? (
-            <div className="border-y border-border py-10">
-              <p className="label-mono">Nothing here yet</p>
-              <h2 className="text-card-title mt-3">No tools available yet for this category.</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                New tools will appear here as the library expands.
-              </p>
-            </div>
-          ) : (
-            <ul className="border-t border-border md:grid md:grid-cols-2 md:gap-x-12">
-              {tools.map((tool) => (
-                <ToolCard key={tool.id} tool={tool} headingLevel={2} />
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <hr className="gallery-rule" />
-
-        <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 md:py-20 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="label-mono">Why it matters</p>
-            <h2 className="text-section-title mt-3">
-              Why {categoryInfo.name.toLowerCase()} tools matter
-            </h2>
-            <p className="mt-4 leading-relaxed text-muted-foreground">
-              {categoryInfo.name} workflows benefit from consistent structure and fast iteration.
-              Use these tools to generate drafts, improve quality, and maintain momentum across
-              your content pipeline.
-            </p>
-            <p className="mt-4 leading-relaxed text-muted-foreground">
-              Pair each tool with supporting articles and templates to build topic clusters that
-              increase search visibility.
-            </p>
-          </div>
-        </section>
-
-        <hr className="gallery-rule" />
-
-        <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
-          <h2 className="label-mono">Related Categories</h2>
-          <nav
-            className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1"
-            aria-label="Related categories"
-          >
-            {CATEGORY_ORDER.filter((id) => id !== categoryId).map((id) => (
-              <Link key={id} href={`/tools/category/${id}`} className={labelLink}>
+      <nav className="mt-14 border-t-2 border-foreground pt-4" aria-label="Related categories">
+        <h2 className="text-card-title">Other kinds of writing</h2>
+        <ul className="mt-2 flex flex-wrap gap-x-6">
+          {CATEGORY_ORDER.filter((id) => id !== categoryId).map((id) => (
+            <li key={id}>
+              <Link href={`/tools/category/${id}`} className="label-link">
                 {TOOL_CATEGORIES[id].name}
               </Link>
-            ))}
-          </nav>
-        </section>
-      </main>
-      <SiteFooter />
-    </>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </AppShell>
   )
 }
 

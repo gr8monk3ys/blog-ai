@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { DocumentTextIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { TrashIcon } from '@heroicons/react/24/outline'
 import type { KBDocument, KBTierLimits } from '../../../types/knowledge'
 import { FILE_TYPE_CONFIG, formatBytes } from '../../../types/knowledge'
 import UploadDropZone from './UploadDropZone'
@@ -38,38 +38,37 @@ export default function DocumentsTab({
       {loading ? (
         <div className="animate-pulse space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-12 bg-gray-200 dark:bg-gray-800 rounded-sm" />
+            <div key={i} className="h-12 bg-border rounded-xs" />
           ))}
         </div>
       ) : documents.length === 0 ? (
-        <div className="text-center py-12 text-gray-400 dark:text-gray-500">
-          <DocumentTextIcon aria-hidden="true" className="h-12 w-12 mx-auto mb-3 opacity-50" />
-          <p>No documents yet. Upload your first document above.</p>
+        <div className="text-lg">
+          <p>No documents yet. The first one you upload shows up here.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-800">
+        <div className="sheet overflow-x-auto">
+          <table className="min-w-full divide-y divide-border">
+            <thead>
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-sm font-semibold">
                   Document
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-sm font-semibold">
                   Type
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-sm font-semibold">
                   Chunks
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-sm font-semibold">
                   Size
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-sm font-semibold">
                   Status
                 </th>
                 <th className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="bg-card divide-y divide-border">
               {documents.map((doc) => {
                 const ext = doc.file_type.toLowerCase()
                 const typeConfig = FILE_TYPE_CONFIG[ext]
@@ -77,32 +76,32 @@ export default function DocumentsTab({
                   <tr
                     key={doc.id}
                     onClick={() => setSelectedDoc(doc)}
-                    className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                    className="cursor-pointer hover:bg-muted transition-colors"
                   >
-                    <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">
+                    <td className="px-4 py-3 text-sm text-foreground">
                       {doc.title || doc.filename}
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`text-sm font-medium uppercase ${typeConfig?.color || 'text-gray-500 dark:text-gray-400'}`}
+                        className="text-sm"
                       >
                         {typeConfig?.label || ext}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
                       {doc.chunk_count}
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
                       {formatBytes(doc.file_size_bytes)}
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium ${
+                        className={`text-sm font-semibold ${
                           doc.status === 'ready'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400'
+                            ? 'text-success'
                             : doc.status === 'processing'
-                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400'
-                              : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                              ? 'text-foreground'
+                              : 'text-destructive'
                         }`}
                       >
                         {doc.status}
@@ -115,7 +114,7 @@ export default function DocumentsTab({
                           e.stopPropagation()
                           confirmDelete(doc.id, doc.filename)
                         }}
-                        className="text-gray-400 hover:text-red-500 transition-colors"
+                        className="text-muted-foreground hover:text-destructive transition-colors"
                         aria-label={`Delete ${doc.filename}`}
                       >
                         <TrashIcon aria-hidden="true" className="h-4 w-4" />

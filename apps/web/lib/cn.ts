@@ -1,5 +1,5 @@
 /**
- * Join class names, dropping the falsy ones. The notebook primitives compose
+ * Join class names, dropping the falsy ones. The UI primitives compose
  * their variants with it; no dependency, no Tailwind-merge semantics (a
  * caller who passes `className` is expected to pass non-conflicting classes).
  */

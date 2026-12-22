@@ -32,14 +32,14 @@ export default function StyleSelector({
   const qualities: ImageQuality[] = styles?.qualities || ['standard', 'hd']
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <label htmlFor="image-style-provider" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Provider</label>
+        <label htmlFor="image-style-provider" className="block mb-1 font-semibold">Provider</label>
         <select id="image-style-provider"
           name="provider"
           value={provider}
           onChange={(e) => onProviderChange(e.target.value as ImageProvider)}
-          className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+          className="input-field w-full rounded-xs px-3 text-base h-11"
         >
           {providers.map((p) => (
             <option key={p} value={p} className="capitalize">{p === 'openai' ? 'DALL-E 3' : 'Stability AI'}</option>
@@ -48,12 +48,12 @@ export default function StyleSelector({
       </div>
 
       <div>
-        <label htmlFor="image-style-style" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Style</label>
+        <label htmlFor="image-style-style" className="block mb-1 font-semibold">Style</label>
         <select id="image-style-style"
           name="style"
           value={style}
           onChange={(e) => onStyleChange(e.target.value as ImageStyle)}
-          className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+          className="input-field w-full rounded-xs px-3 text-base h-11"
         >
           <option value="natural">Natural</option>
           <option value="vivid">Vivid</option>
@@ -61,12 +61,12 @@ export default function StyleSelector({
       </div>
 
       <div>
-        <label htmlFor="image-style-quality" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Quality</label>
+        <label htmlFor="image-style-quality" className="block mb-1 font-semibold">Quality</label>
         <select id="image-style-quality"
           name="quality"
           value={quality}
           onChange={(e) => onQualityChange(e.target.value as ImageQuality)}
-          className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+          className="input-field w-full rounded-xs px-3 text-base h-11"
         >
           {qualities.map((q) => (
             <option key={q} value={q} className="capitalize">{q === 'hd' ? 'HD' : 'Standard'}</option>
@@ -75,12 +75,12 @@ export default function StyleSelector({
       </div>
 
       <div>
-        <label htmlFor="image-style-size" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Size</label>
+        <label htmlFor="image-style-size" className="block mb-1 font-semibold">Size</label>
         <select id="image-style-size"
           name="size"
           value={size}
           onChange={(e) => onSizeChange(e.target.value as ImageSize)}
-          className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+          className="input-field w-full rounded-xs px-3 text-base h-11"
         >
           {sizes.map((s) => (
             <option key={s} value={s}>{s}</option>

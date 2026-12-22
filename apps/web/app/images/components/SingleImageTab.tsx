@@ -82,39 +82,39 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
   }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleGenerate} className="space-y-6">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
+      <form onSubmit={handleGenerate} className="sheet space-y-6 p-5 sm:p-6">
         {/* Mode toggle */}
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setMode('prompt')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            className={`px-4 py-2 rounded-xs text-sm font-medium transition-colors ${
               mode === 'prompt'
-                ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                ? 'bg-primary text-primary-foreground'
+                : 'hover:bg-accent'
             }`}
           >
-            Custom Prompt
+            Describe it
           </button>
           <button
             type="button"
             onClick={() => setMode('content')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            className={`px-4 py-2 rounded-xs text-sm font-medium transition-colors ${
               mode === 'content'
-                ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'
-                : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+                ? 'bg-primary text-primary-foreground'
+                : 'hover:bg-accent'
             }`}
           >
-            From Content
+            From a post
           </button>
         </div>
 
         {/* Input */}
         {mode === 'prompt' ? (
           <div>
-            <label htmlFor="img-prompt" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              Image prompt <span className="text-red-500">*</span>
+            <label htmlFor="img-prompt" className="block mb-1.5 font-semibold">
+              Image prompt
             </label>
             <textarea
               name="img-prompt"
@@ -124,14 +124,14 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Describe the image you want to generate…"
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+              className="input-field w-full rounded-xs px-3 text-base py-2.5"
               required
             />
           </div>
         ) : (
           <div>
-            <label htmlFor="img-content" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-              Content <span className="text-red-500">*</span>
+            <label htmlFor="img-content" className="block mb-1.5 font-semibold">
+              Content
             </label>
             <textarea
               name="img-content"
@@ -141,7 +141,7 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Paste your blog content and we’ll generate a relevant image…"
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-3 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+              className="input-field w-full rounded-xs px-3 text-base py-2.5"
               required
             />
           </div>
@@ -149,7 +149,7 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
 
         {/* Image type */}
         <div>
-          <label htmlFor="img-type" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+          <label htmlFor="img-type" className="block mb-1.5 font-semibold">
             Image type
           </label>
           <select
@@ -157,7 +157,7 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
             id="img-type"
             value={imageType}
             onChange={(e) => setImageType(e.target.value as ImageType)}
-            className="w-full sm:w-auto rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+            className="input-field w-full sm:w-auto rounded-xs px-3 text-base h-11"
           >
             {IMAGE_TYPES.map((t) => (
               <option key={t.value} value={t.value}>{t.label}</option>
@@ -180,7 +180,7 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
 
         {/* Negative prompt */}
         <div>
-          <label htmlFor="neg-prompt" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+          <label htmlFor="neg-prompt" className="block mb-1.5 font-semibold">
             Negative prompt (optional)
           </label>
           <input
@@ -191,7 +191,7 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
             value={negativePrompt}
             onChange={(e) => setNegativePrompt(e.target.value)}
             placeholder="Elements to exclude from the image…"
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus-visible:border-amber-500 focus-visible:ring-1 focus-visible:ring-amber-500"
+            className="input-field w-full rounded-xs px-3 text-base h-11"
           />
         </div>
 
@@ -199,33 +199,33 @@ export default function SingleImageTab({ styles, showToast }: SingleImageTabProp
         <button
           type="submit"
           disabled={loading || (mode === 'prompt' ? !prompt.trim() : !content.trim())}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-medium bg-amber-700 text-white hover:bg-amber-800 disabled:bg-gray-300 dark:disabled:bg-gray-700 disabled:cursor-not-allowed transition-colors"
+          className="cta-primary h-12 rounded-xs px-7 text-base"
         >
-          {loading ? (
-            <>
-              <svg aria-hidden="true" className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              Generating…
-            </>
-          ) : (
-            'Generate Image'
-          )}
+          {loading ? 'Generating…' : 'Make image'}
         </button>
       </form>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-300" role="alert">
-          {error}
-        </div>
-      )}
+      <div aria-live="polite" className="space-y-4">
+        {!result && !error && (
+          <div>
+            <h2 className="text-card-title">{loading ? 'Making your picture' : 'Pictures go here'}</h2>
+            <p className="mt-2">
+              {loading ? 'This usually takes a little while.' : 'Each one comes with its prompt, so you can adjust it and try again.'}
+            </p>
+          </div>
+        )}
+        {error && (
+          <div className="border-l-4 border-destructive bg-card px-4 py-3 text-destructive" role="alert">
+            {error}
+          </div>
+        )}
 
-      {result && (
-        <div className="max-w-md">
-          <ImageCard image={result} />
-        </div>
-      )}
+        {result && (
+          <div className="max-w-md">
+            <ImageCard image={result} />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

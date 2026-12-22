@@ -143,8 +143,8 @@ export default function BlogPostEditor() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
-      <aside className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4">
-        <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Admin Access</div>
+      <aside className="sheet p-4">
+        <div className="text-sm font-semibold text-foreground mb-3">Admin Access</div>
         <input
           name="adminKey"
           autoComplete="off"
@@ -152,31 +152,31 @@ export default function BlogPostEditor() {
           value={adminKey}
           onChange={(event) => setAdminKey(event.target.value)}
           placeholder="BLOG_ADMIN_KEY…"
-          className="w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2"
+          className="input-field w-full rounded-xs px-3 text-base h-11"
         />
         <button
           type="button"
           onClick={loadPosts}
           disabled={!isConfigured || loading}
-          className="mt-3 w-full text-sm font-medium bg-amber-700 text-white rounded-lg py-2 disabled:opacity-50"
+          className="cta-primary mt-3 w-full text-sm rounded-xs py-2"
         >
           Load Posts
         </button>
 
-        <div className="mt-6 text-xs font-medium text-gray-500 dark:text-gray-400">Posts</div>
+        <div className="mt-6 text-sm font-medium text-muted-foreground">Posts</div>
         <div className="mt-2 space-y-2 max-h-[520px] overflow-y-auto">
           {posts.length === 0 && (
-            <div className="text-xs text-gray-500 dark:text-gray-400">No posts loaded yet.</div>
+            <div className="text-sm text-muted-foreground">No posts loaded yet.</div>
           )}
           {posts.map((post) => (
             <button
               key={post.slug}
               type="button"
               onClick={() => setActiveSlug(post.slug)}
-              className={`w-full text-left text-xs px-3 py-2 rounded-lg border ${
+              className={`w-full text-left text-xs px-3 py-2 rounded-xs border ${
                 post.slug === activeSlug
-                  ? 'border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
-                  : 'border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                  ? 'border-primary bg-accent text-foreground'
+                  : 'border-border text-foreground hover:bg-muted'
               }`}
             >
               {post.title}
@@ -185,11 +185,10 @@ export default function BlogPostEditor() {
         </div>
       </aside>
 
-      <section className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6">
+      <section className="sheet p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <div className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Post Editor</div>
-            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">{form.title || 'New Post'}</div>
+            <h2 className="text-card-title">{form.title || 'New post'}</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -197,7 +196,7 @@ export default function BlogPostEditor() {
               onClick={() => {
                 setForm((prev) => ({ ...prev, slug: slugify(prev.title) }))
               }}
-              className="text-xs px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+              className="cta-secondary h-10 rounded-xs px-4 text-sm"
             >
               Generate Slug
             </button>
@@ -208,7 +207,7 @@ export default function BlogPostEditor() {
                 setForm(emptyPost)
                 setSavedForm(emptyPost)
               }}
-              className="text-xs px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+              className="cta-secondary h-10 rounded-xs px-4 text-sm"
             >
               New Draft
             </button>
@@ -217,36 +216,36 @@ export default function BlogPostEditor() {
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="admin-post-title" className="text-xs text-gray-500 dark:text-gray-400">Title</label>
+            <label htmlFor="admin-post-title" className="block font-semibold">Title</label>
             <input id="admin-post-title"
               name="title"
               autoComplete="off"
               type="text"
               value={form.title}
               onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
-              className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2"
+              className="input-field mt-1 w-full rounded-xs px-3 text-base h-11"
             />
           </div>
           <div>
-            <label htmlFor="admin-post-slug" className="text-xs text-gray-500 dark:text-gray-400">Slug</label>
+            <label htmlFor="admin-post-slug" className="block font-semibold">Slug</label>
             <input id="admin-post-slug"
               name="slug"
               autoComplete="off"
               type="text"
               value={form.slug}
               onChange={(event) => setForm((prev) => ({ ...prev, slug: event.target.value }))}
-              className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2"
+              className="input-field mt-1 w-full rounded-xs px-3 text-base h-11"
             />
           </div>
           <div>
-            <label htmlFor="admin-post-status" className="text-xs text-gray-500 dark:text-gray-400">Status</label>
+            <label htmlFor="admin-post-status" className="block font-semibold">Status</label>
             <select id="admin-post-status"
               name="status"
               value={form.status}
               onChange={(event) =>
                 setForm((prev) => ({ ...prev, status: event.target.value as BlogPost['status'] }))
               }
-              className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2"
+              className="input-field mt-1 w-full rounded-xs px-3 text-base h-11"
             >
               <option value="draft">Draft</option>
               <option value="published">Published</option>
@@ -254,7 +253,7 @@ export default function BlogPostEditor() {
             </select>
           </div>
           <div>
-            <label htmlFor="admin-post-published-at" className="text-xs text-gray-500 dark:text-gray-400">Published At</label>
+            <label htmlFor="admin-post-published-at" className="block font-semibold">Published At</label>
             <input id="admin-post-published-at"
               name="published_at"
               autoComplete="off"
@@ -268,36 +267,36 @@ export default function BlogPostEditor() {
                     : null,
                 }))
               }
-              className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2"
+              className="input-field mt-1 w-full rounded-xs px-3 text-base h-11"
             />
           </div>
         </div>
 
         <div className="mt-4">
-          <label htmlFor="admin-post-excerpt" className="text-xs text-gray-500 dark:text-gray-400">Excerpt</label>
+          <label htmlFor="admin-post-excerpt" className="block font-semibold">Excerpt</label>
           <textarea id="admin-post-excerpt"
             name="excerpt"
             autoComplete="off"
             value={form.excerpt}
             onChange={(event) => setForm((prev) => ({ ...prev, excerpt: event.target.value }))}
-            className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 min-h-[90px]"
+            className="input-field mt-1 w-full min-h-[90px] rounded-xs px-3 text-base py-2.5"
           />
         </div>
 
         <div className="mt-4">
-          <label htmlFor="admin-post-body" className="text-xs text-gray-500 dark:text-gray-400">Body</label>
+          <label htmlFor="admin-post-body" className="block font-semibold">Body</label>
           <textarea id="admin-post-body"
             name="body"
             autoComplete="off"
             value={form.body}
             onChange={(event) => setForm((prev) => ({ ...prev, body: event.target.value }))}
-            className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 min-h-[240px]"
+            className="input-field mt-1 w-full min-h-[240px] rounded-xs px-3 text-base py-2.5"
           />
         </div>
 
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="admin-post-tags" className="text-xs text-gray-500 dark:text-gray-400">Tags (comma separated)</label>
+            <label htmlFor="admin-post-tags" className="block font-semibold">Tags (comma separated)</label>
             <input id="admin-post-tags"
               name="tags"
               autoComplete="off"
@@ -311,22 +310,22 @@ export default function BlogPostEditor() {
                     .flatMap((tag) => tag.trim() || []),
                 }))
               }
-              className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2"
+              className="input-field mt-1 w-full rounded-xs px-3 text-base h-11"
             />
           </div>
           <div>
-            <label htmlFor="admin-post-seo-title" className="text-xs text-gray-500 dark:text-gray-400">SEO Title</label>
+            <label htmlFor="admin-post-seo-title" className="block font-semibold">SEO Title</label>
             <input id="admin-post-seo-title"
               name="seo_title"
               autoComplete="off"
               type="text"
               value={form.seo_title || ''}
               onChange={(event) => setForm((prev) => ({ ...prev, seo_title: event.target.value }))}
-              className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2"
+              className="input-field mt-1 w-full rounded-xs px-3 text-base h-11"
             />
           </div>
           <div>
-            <label htmlFor="admin-post-seo-description" className="text-xs text-gray-500 dark:text-gray-400">SEO Description</label>
+            <label htmlFor="admin-post-seo-description" className="block font-semibold">SEO Description</label>
             <textarea id="admin-post-seo-description"
               name="seo_description"
               autoComplete="off"
@@ -334,19 +333,19 @@ export default function BlogPostEditor() {
               onChange={(event) =>
                 setForm((prev) => ({ ...prev, seo_description: event.target.value }))
               }
-              className="mt-1 w-full text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg px-3 py-2 min-h-[80px]"
+              className="input-field mt-1 w-full min-h-[80px] rounded-xs px-3 text-base py-2.5"
             />
           </div>
         </div>
 
-        {status && <div className="mt-4 text-xs text-gray-600 dark:text-gray-400">{status}</div>}
+        {status && <div className="mt-4 text-sm text-muted-foreground">{status}</div>}
 
         <div className="mt-6 flex flex-wrap gap-3">
           <button
             type="button"
             onClick={savePost}
             disabled={!isConfigured || loading}
-            className="px-4 py-2 text-sm font-medium bg-amber-700 text-white rounded-lg disabled:opacity-50"
+            className="cta-primary px-4 py-2 text-sm rounded-xs"
           >
             Save Post
           </button>
@@ -355,7 +354,7 @@ export default function BlogPostEditor() {
               type="button"
               onClick={deletePost}
               disabled={!isConfigured || loading}
-              className="px-4 py-2 text-sm font-medium border border-gray-200 dark:border-gray-800 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium border border-border rounded-xs text-foreground hover:bg-muted disabled:opacity-50"
             >
               Delete Post
             </button>

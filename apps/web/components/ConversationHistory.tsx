@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { m, AnimatePresence } from 'framer-motion';
 import { API_ENDPOINTS, getDefaultHeaders, checkServerConnection } from '../lib/api';
 
 interface Message {
@@ -254,20 +253,20 @@ function useConversationHistoryView({ conversationId }: ConversationHistoryProps
   return (
     <div className="h-full flex flex-col">
       <div className="flex items-center justify-between mb-4 px-1">
-        <h2 className="text-xl font-bold text-amber-800 dark:text-amber-500">Conversation</h2>
+        <h2 className="text-xl font-bold text-foreground">Conversation</h2>
         <div className="flex items-center gap-2">
           <span
             className={`text-xs px-2 py-1 rounded-full border ${
               isServerConnected
-                ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
-                : 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+                ? 'bg-success-muted text-success border-success/30'
+                : 'bg-accent text-foreground border-border'
             }`}
             title={isServerConnected ? 'Live connection' : 'Server unreachable'}
           >
             {isServerConnected ? 'Live' : 'Offline'}
           </span>
           {messages.length > 0 && (
-            <span className="text-xs text-amber-700 bg-amber-50 px-2 py-1 rounded-full">
+            <span className="text-sm text-foreground bg-accent px-2 py-1 rounded-xs">
               {messages.length} messages
             </span>
           )}
@@ -278,46 +277,43 @@ function useConversationHistoryView({ conversationId }: ConversationHistoryProps
         {isLoading ? (
           <div className="flex justify-center items-center h-32">
             <div className="animate-pulse flex space-x-2">
-              <div className="h-2 w-2 bg-amber-400 rounded-full"></div>
-              <div className="h-2 w-2 bg-amber-500 rounded-full"></div>
-              <div className="h-2 w-2 bg-amber-600 rounded-full"></div>
+              <div className="h-2 w-2 bg-primary rounded-full"></div>
+              <div className="h-2 w-2 bg-primary rounded-full"></div>
+              <div className="h-2 w-2 bg-primary rounded-full"></div>
             </div>
           </div>
         ) : error ? (
-          <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 p-3 rounded-lg text-sm">
+          <div className="bg-destructive-muted text-destructive p-3 rounded-xs text-sm">
             <p className="font-medium">Error</p>
             <p>{error}</p>
             <button 
               onClick={() => window.location.reload()} 
-              className="mt-2 text-xs bg-red-100 hover:bg-red-200 px-2 py-1 rounded-sm transition-colors"
+              className="mt-2 text-sm bg-destructive-muted hover:bg-destructive-muted px-2 py-1 rounded-xs transition-colors"
             >
               Retry
             </button>
           </div>
         ) : messages.length === 0 ? (
-          <div className="text-center py-10 text-gray-500 dark:text-gray-400">
+          <div className="text-center py-10 text-muted-foreground">
             <p className="text-sm">No messages yet</p>
-            <p className="text-xs mt-1">Start a conversation by generating content</p>
+            <p className="text-sm mt-1">Start a conversation by generating content</p>
           </div>
         ) : (
-          <AnimatePresence>
+          <>
             {groupedMessages.map((group, groupIndex) => (
-              <m.div
+              <div
                 key={groupIndex}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3 }}
                 className={`flex ${group.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div 
                   className={`max-w-[85%] ${
                     group.role === 'user'
-                      ? 'bg-linear-to-br from-amber-500 to-amber-600 text-white'
-                      : 'bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xs'
-                  } rounded-2xl overflow-hidden`}
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-card border border-border'
+                  } rounded-xs overflow-hidden`}
                 >
-                  <div className="px-4 py-2 text-xs font-medium border-b flex justify-between items-center">
-                    <span className={group.role === 'user' ? 'text-amber-100' : 'text-amber-700 dark:text-amber-500'}>
+                  <div className="px-4 py-2 text-sm font-medium border-b flex justify-between items-center">
+                    <span className={group.role === 'user' ? 'text-primary-foreground' : 'text-foreground'}>
                       {group.role === 'user' ? 'You' : 'AI Assistant'}
                     </span>
                   </div>
@@ -325,12 +321,12 @@ function useConversationHistoryView({ conversationId }: ConversationHistoryProps
                   <div className="space-y-2 p-3">
                     {group.messages.map((message, messageIndex) => (
                       <div key={messageIndex} className="space-y-2">
-                        <div className={`text-sm ${group.role === 'user' ? 'text-white' : 'text-gray-800 dark:text-gray-200'}`}>
+                        <div className={`text-sm ${group.role === 'user' ? 'text-primary-foreground' : 'text-foreground'}`}>
                           {message.content}
                         </div>
                         
                         {messageIndex === group.messages.length - 1 && (
-                          <div className={`text-xs ${group.role === 'user' ? 'text-amber-200' : 'text-gray-500 dark:text-gray-400'}`}>
+                          <div className={`text-xs ${group.role === 'user' ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
                             {formatTimestamp(message.timestamp)}
                           </div>
                         )}
@@ -338,25 +334,23 @@ function useConversationHistoryView({ conversationId }: ConversationHistoryProps
                     ))}
                   </div>
                 </div>
-              </m.div>
+              </div>
             ))}
-          </AnimatePresence>
+          </>
         )}
         
         {isAiTyping && (
-          <m.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+          <div
             className="flex justify-start"
           >
-            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 shadow-xs">
+            <div className="sheet p-4">
               <div className="flex space-x-2">
-                <div className="h-2 w-2 bg-amber-400 rounded-full animate-pulse" style={{ animationDelay: '0ms' }}></div>
-                <div className="h-2 w-2 bg-amber-500 rounded-full animate-pulse" style={{ animationDelay: '150ms' }}></div>
-                <div className="h-2 w-2 bg-amber-600 rounded-full animate-pulse" style={{ animationDelay: '300ms' }}></div>
+                <div className="h-2 w-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: '0ms' }}></div>
+                <div className="h-2 w-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: '150ms' }}></div>
+                <div className="h-2 w-2 bg-primary rounded-full animate-pulse" style={{ animationDelay: '300ms' }}></div>
               </div>
             </div>
-          </m.div>
+          </div>
         )}
         
         <div ref={messagesEndRef} />
