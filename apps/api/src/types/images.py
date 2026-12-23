@@ -36,7 +36,7 @@ class ImageProvider(str, Enum):
 class ImageSize(str, Enum):
     """Supported image sizes."""
 
-    # DALL-E 3 sizes
+    # OpenAI sizes
     SQUARE = "1024x1024"
     LANDSCAPE = "1792x1024"
     PORTRAIT = "1024x1792"
@@ -48,14 +48,14 @@ class ImageSize(str, Enum):
 
 
 class ImageStyle(str, Enum):
-    """Image style options for DALL-E 3."""
+    """Image style options for OpenAI images."""
 
     NATURAL = "natural"
     VIVID = "vivid"
 
 
 class ImageQuality(str, Enum):
-    """Image quality options for DALL-E 3."""
+    """Image quality options for OpenAI images."""
 
     STANDARD = "standard"
     HD = "hd"
@@ -86,7 +86,7 @@ class ImageResult(BaseModel):
     )
     revised_prompt: Optional[str] = Field(
         None,
-        description="Revised prompt returned by the provider (DALL-E 3 feature)",
+        description="Revised prompt returned by the provider (if it sends one)",
     )
     metadata: Dict[str, Any] = Field(
         default_factory=dict,
@@ -118,11 +118,11 @@ class ImageGenerationRequest(BaseModel):
     )
     style: ImageStyle = Field(
         default=ImageStyle.NATURAL,
-        description="Style of the image (DALL-E 3 only)",
+        description="Style of the image (OpenAI only)",
     )
     quality: ImageQuality = Field(
         default=ImageQuality.STANDARD,
-        description="Quality of the image (DALL-E 3 only)",
+        description="Quality of the image (OpenAI only)",
     )
     provider: ImageProvider = Field(
         default=ImageProvider.OPENAI,

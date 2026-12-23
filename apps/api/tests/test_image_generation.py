@@ -321,26 +321,70 @@ class TestImageGenerator:
 
     @pytest.mark.asyncio
     async def test_generate_with_openai_success(self, image_generator):
-        """Test successful OpenAI image generation."""
+        """GPT Image models return base64, never a URL."""
         with patch("src.images.image_generator.openai") as mock_openai:
             mock_client = AsyncMock()
             mock_response = MagicMock()
-            mock_response.data = [
-                MagicMock(url="https://example.com/image.png", revised_prompt="Refined prompt")
-            ]
+            mock_response.data = [MagicMock(url=None, b64_json="aW1hZ2U=", revised_prompt=None)]
             mock_client.images.generate = AsyncMock(return_value=mock_response)
             mock_openai.AsyncOpenAI.return_value = mock_client
 
             result = await image_generator._generate_with_openai(
                 prompt="A beautiful landscape",
-                size="1024x1024",
+                size="1792x1024",
                 style="natural",
                 quality="standard",
             )
 
-            assert result.url == "https://example.com/image.png"
+            assert result.url == "data:image/jpeg;base64,aW1hZ2U="
             assert result.provider == "openai"
-            assert result.revised_prompt == "Refined prompt"
+            assert result.quality == "standard"
+            assert result.metadata["model"] == "gpt-image-2.6-flare"
+            mock_client.images.generate.assert_awaited_once_with(
+                model="gpt-image-2.6-flare",
+                prompt="A beautiful landscape",
+                size="1792x1024",
+                quality="medium",
+                output_format="jpeg",
+                output_compression=85,
+                n=1,
+            )
+
+    @pytest.mark.asyncio
+    async def test_openai_hd_and_vivid_reach_the_model(self, image_generator):
+        """HD maps to high quality; vivid goes in the prompt, as `style` is gone."""
+        with patch("src.images.image_generator.openai") as mock_openai:
+            mock_client = AsyncMock()
+            mock_response = MagicMock()
+            mock_response.data = [MagicMock(b64_json="aW1hZ2U=", revised_prompt=None)]
+            mock_client.images.generate = AsyncMock(return_value=mock_response)
+            mock_openai.AsyncOpenAI.return_value = mock_client
+
+            result = await image_generator._generate_with_openai(
+                prompt="A city", size="1024x1024", style="vivid", quality="hd"
+            )
+
+            sent = mock_client.images.generate.await_args.kwargs
+            assert sent["quality"] == "high"
+            assert sent["prompt"].startswith("A city")
+            assert "vivid" in sent["prompt"].lower()
+            assert "style" not in sent
+            assert (result.style, result.quality) == ("vivid", "hd")
+
+    @pytest.mark.asyncio
+    async def test_openai_empty_image_is_an_error(self, image_generator):
+        """An answer with no image must not become a broken picture."""
+        with patch("src.images.image_generator.openai") as mock_openai:
+            mock_client = AsyncMock()
+            mock_response = MagicMock()
+            mock_response.data = [MagicMock(b64_json=None)]
+            mock_client.images.generate = AsyncMock(return_value=mock_response)
+            mock_openai.AsyncOpenAI.return_value = mock_client
+
+            with pytest.raises(ImageGenerationError, match="empty image"):
+                await image_generator._generate_with_openai(
+                    prompt="Test", size="1024x1024", style="natural", quality="standard"
+                )
 
     @pytest.mark.asyncio
     async def test_generate_with_openai_auth_error(self, image_generator):

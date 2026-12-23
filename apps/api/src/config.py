@@ -918,7 +918,7 @@ def get_default_llm_provider() -> str:
 
 
 def is_image_generation_available() -> bool:
-    """Image generation needs an OpenAI (DALL-E) or Stability AI key."""
+    """Image generation needs an OpenAI or Stability AI key."""
     return bool(os.environ.get("OPENAI_API_KEY") or os.environ.get("STABILITY_API_KEY"))
 
 

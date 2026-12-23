@@ -72,7 +72,7 @@ per-operation rate limits. Brand voice is trained from the user's own samples an
 
 - Content types: blog posts, books (chapter-by-chapter), 29+ specialised tools across 8
   categories (blog, email, social media, business, naming, video, SEO, rewriting), content
-  remix into social formats, AI images (DALL-E 3, Stability), export (JSON, CSV, Markdown,
+  remix into social formats, AI images (OpenAI, Stability), export (JSON, CSV, Markdown,
   ZIP), Zapier-compatible webhooks with HMAC signing (`app/_home/data.ts`, `types/tools.ts`,
   `docs/API.md`).
 - Usage tiers in code: Free, Starter, Pro, Business (`types/usage.ts`). The Business tier

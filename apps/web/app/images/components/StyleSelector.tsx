@@ -42,7 +42,7 @@ export default function StyleSelector({
           className="input-field w-full rounded-xs px-3 text-base h-11"
         >
           {providers.map((p) => (
-            <option key={p} value={p} className="capitalize">{p === 'openai' ? 'DALL-E 3' : 'Stability AI'}</option>
+            <option key={p} value={p} className="capitalize">{p === 'openai' ? 'OpenAI' : 'Stability AI'}</option>
           ))}
         </select>
       </div>
