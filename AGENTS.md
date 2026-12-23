@@ -196,9 +196,4 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
 
 ## Trial until 2026-12-30: the factory reviews and merges here
 
-This overrides anything else here about drafts and merging. After 2026-12-30 it no longer applies: ignore it, and delete it when you next edit this file.
-
-- Open a pull request ready for review, not as a draft, once the repo's own checks pass locally.
-- Don't merge it by hand. The required checks and the factory's review (`merge-gate/review`) decide, and the gate merges it. The one exception is a merge the owner asks for in his own words.
-- Still pushing to it? Add the `hold` label, and take it off when you're done.
-- Payments, secrets, `.github/workflows/`, legal text and migrations that change existing data still wait for the owner.
+This overrides anything else here about drafts and merging; after 2026-12-30 ignore it, and delete it when you next edit this file. Open a pull request ready for review, not as a draft, once the checks pass locally, and don't merge it by hand: the required checks and the factory's review (`merge-gate/review`) decide. The one exception is a merge the owner asks for in his own words. While you're still pushing, add the `hold` label. Payments, secrets, `.github/workflows/`, legal text and migrations that change existing data still wait for the owner.
