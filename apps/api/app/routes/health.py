@@ -245,7 +245,7 @@ included in the response.
                             "database": {"status": "connected", "latency_ms": 5.2},
                             "redis": {"status": "connected", "latency_ms": 1.8},
                             "llm_providers": {
-                                "openai": {"configured": True, "model": "gpt-4"},
+                                "openai": {"configured": True, "model": "gpt-6-luna"},
                                 "anthropic": {"configured": False, "model": None},
                                 "gemini": {"configured": False, "model": None},
                             },

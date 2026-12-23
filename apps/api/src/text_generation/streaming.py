@@ -24,6 +24,7 @@ from .core import (
     TextGenerationError,
     anthropic_request_params,
     create_provider_from_env,
+    openai_request_params,
 )
 from .rate_limiter import OperationType, RateLimitExceededError, get_rate_limiter
 
@@ -187,13 +188,7 @@ async def _stream_openai(
 
     try:
         stream = await client.chat.completions.create(
-            model=config.model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=options.temperature,
-            max_tokens=options.max_tokens,
-            top_p=options.top_p,
-            frequency_penalty=options.frequency_penalty,
-            presence_penalty=options.presence_penalty,
+            **openai_request_params(config.model, prompt, options.max_tokens),
             stream=True,
         )
 

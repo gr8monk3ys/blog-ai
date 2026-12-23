@@ -256,11 +256,17 @@ class TestGenerateWithOpenAI:
 
         mock_client = mock_openai_client.OpenAI.return_value
         call_kwargs = mock_client.chat.completions.create.call_args.kwargs
-        assert call_kwargs["temperature"] == 0.5
-        assert call_kwargs["max_tokens"] == 500
-        assert call_kwargs["top_p"] == 0.8
-        assert call_kwargs["frequency_penalty"] == 0.2
-        assert call_kwargs["presence_penalty"] == 0.3
+        assert call_kwargs["max_completion_tokens"] == 500
+        assert call_kwargs["reasoning_effort"] == "none"
+        # Current OpenAI models can reject these.
+        for rejected in (
+            "temperature",
+            "max_tokens",
+            "top_p",
+            "frequency_penalty",
+            "presence_penalty",
+        ):
+            assert rejected not in call_kwargs
 
 
 # =============================================================================
@@ -455,8 +461,7 @@ class TestGenerateText:
         mock_client = mock_openai_client.OpenAI.return_value
         call_kwargs = mock_client.chat.completions.create.call_args.kwargs
         # Should use default GenerationOptions values
-        assert "temperature" in call_kwargs
-        assert "max_tokens" in call_kwargs
+        assert call_kwargs["max_completion_tokens"] == GenerationOptions().max_tokens
 
 
 # =============================================================================
@@ -528,7 +533,7 @@ class TestCreateProviderFromEnv:
             os.environ.pop("OPENAI_MODEL", None)
             provider = create_provider_from_env("openai")
 
-            assert provider.config.model == "gpt-4"
+            assert provider.config.model == "gpt-6-luna"
 
     def test_create_anthropic_provider(self):
         """Test creating Anthropic provider from environment."""

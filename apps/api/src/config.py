@@ -56,7 +56,7 @@ class LLMSettings(BaseSettings):
 
     # Model selection
     openai_model: str = Field(
-        default="gpt-4o",
+        default="gpt-6-luna",
         description="OpenAI model to use",
     )
     anthropic_model: str = Field(
@@ -64,7 +64,7 @@ class LLMSettings(BaseSettings):
         description="Anthropic model to use",
     )
     gemini_model: str = Field(
-        default="gemini-2.0-flash",
+        default="gemini-3.5-flash-lite",
         description="Gemini model to use",
     )
 

@@ -279,8 +279,25 @@ def _generate_text_internal(
 # Default timeout for LLM API calls (in seconds)
 LLM_API_TIMEOUT = int(os.environ.get("LLM_API_TIMEOUT", "60"))
 
-# Claude model used when ANTHROPIC_MODEL is not set.
+# Models used when OPENAI_MODEL, ANTHROPIC_MODEL or GEMINI_MODEL is not set.
+DEFAULT_OPENAI_MODEL = "gpt-6-luna"
 DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+
+def openai_request_params(model: str, prompt: str, max_tokens: int) -> dict:
+    """Build the body of an OpenAI chat completion request.
+
+    Current OpenAI models reason before they answer. They can reject sampling
+    settings and max_tokens, so none are sent, and without "none" the
+    reasoning would use up the token limit.
+    """
+    return {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_completion_tokens": max_tokens,
+        "reasoning_effort": "none",
+    }
 
 
 def anthropic_request_params(model: str, prompt: str, max_tokens: int) -> dict:
@@ -403,13 +420,7 @@ def generate_with_openai(
         client = _get_openai_client(config.api_key, LLM_API_TIMEOUT)
 
         response = client.chat.completions.create(
-            model=config.model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=options.temperature,
-            max_tokens=options.max_tokens,
-            top_p=options.top_p,
-            frequency_penalty=options.frequency_penalty,
-            presence_penalty=options.presence_penalty,
+            **openai_request_params(config.model, prompt, options.max_tokens)
         )
 
         # Validate response structure before accessing
@@ -600,7 +611,7 @@ def create_provider_from_env(provider_type: Optional[ProviderType] = None) -> LL
         if not api_key:
             raise TextGenerationError("OPENAI_API_KEY environment variable not set")
 
-        model = os.environ.get("OPENAI_MODEL", "gpt-4")
+        model = os.environ.get("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL
         config = OpenAIConfig(api_key=api_key, model=model)
         return LLMProvider(type=provider_type, config=config)
 
@@ -618,7 +629,7 @@ def create_provider_from_env(provider_type: Optional[ProviderType] = None) -> LL
         if not api_key:
             raise TextGenerationError("GEMINI_API_KEY environment variable not set")
 
-        model = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash-latest")
+        model = os.environ.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
         config = GeminiConfig(api_key=api_key, model=model)
         return LLMProvider(type=provider_type, config=config)
 
