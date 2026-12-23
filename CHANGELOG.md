@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.3.0](https://github.com/gr8monk3ys/blog-ai/compare/v1.2.0...v1.3.0) (2026-12-23)
+
+
+### Features
+
+* thank first paying customers and log them to the customers sheet, landed on top of [#305](https://github.com/gr8monk3ys/blog-ai/issues/305) ([#307](https://github.com/gr8monk3ys/blog-ai/issues/307), [#310](https://github.com/gr8monk3ys/blog-ai/issues/310)) ([103bfb5](https://github.com/gr8monk3ys/blog-ai/commit/103bfb51efc884cab3d0e4dad224b2ec49d0d75e))
+* **web:** redesign every page as a paste-up board ([#312](https://github.com/gr8monk3ys/blog-ai/issues/312)) ([9483b58](https://github.com/gr8monk3ys/blog-ai/commit/9483b5845c4f64d08b12a9e04be730ff66cfc23f))
+
+
+### Bug Fixes
+
+* **api:** grant paid tiers only on payment, with property tests ([#305](https://github.com/gr8monk3ys/blog-ai/issues/305)) ([5c22e36](https://github.com/gr8monk3ys/blog-ai/commit/5c22e36332116f6096901230b1cddc8db835eb18))
+* local end-to-end sweep (pricing and sign-up flow, blog nav, crashes), landed on top of [#305](https://github.com/gr8monk3ys/blog-ai/issues/305) ([#306](https://github.com/gr8monk3ys/blog-ai/issues/306), [#309](https://github.com/gr8monk3ys/blog-ai/issues/309)) ([cfa75bc](https://github.com/gr8monk3ys/blog-ai/commit/cfa75bc7f3ba3787a604c251d8a30220dbdaee6b))
+
 ## [1.2.0](https://github.com/gr8monk3ys/blog-ai/compare/v1.1.2...v1.2.0) (2026-12-13)
 
 
