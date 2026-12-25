@@ -184,6 +184,24 @@ class TestBlogGenerationSuccess:
             assert data["content"]["title"] == "Test Blog Post"
             assert len(data["content"]["sections"]) == 3
 
+    def test_generate_blog_draws_no_picture(self, client, sample_blog_post, mock_dependencies):
+        """No page shows a blog's picture, so writing one must not pay for it."""
+        with patch("app.routes.blog.generate_blog_post") as mock_gen, \
+             patch(
+                 "src.images.image_generator.ImageGenerator.generate_blog_images",
+                 new_callable=AsyncMock,
+             ) as mock_draw:
+            mock_gen.return_value = sample_blog_post
+
+            response = client.post(
+                "/generate-blog",
+                json={"topic": "Test Topic", "keywords": ["test"], "conversation_id": "test-conv"},
+                headers={"X-API-Key": "test-key"},
+            )
+
+        assert response.status_code == 201
+        mock_draw.assert_not_called()
+
     def test_generate_blog_with_research(self, client, sample_blog_post, mock_dependencies):
         """Test blog generation with research enabled."""
         with patch("app.routes.blog.generate_blog_post_with_research") as mock_gen:
