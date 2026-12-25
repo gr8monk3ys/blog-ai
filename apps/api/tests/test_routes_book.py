@@ -160,6 +160,24 @@ class TestBookGenerationSuccess:
             assert data["content"]["title"] == "Test Book"
             assert len(data["content"]["chapters"]) == 2
 
+    def test_generate_book_draws_no_picture(self, client, sample_book, mock_dependencies):
+        """No page shows a book's picture, so writing one must not pay for it."""
+        with patch("app.routes.book.generate_book") as mock_gen, \
+             patch(
+                 "src.images.image_generator.ImageGenerator.generate_blog_images",
+                 new_callable=AsyncMock,
+             ) as mock_draw:
+            mock_gen.return_value = sample_book
+
+            response = client.post(
+                "/generate-book",
+                json={"title": "Test Book", "num_chapters": 2, "conversation_id": "test-conv"},
+                headers={"X-API-Key": "test-key"},
+            )
+
+        assert response.status_code == 201
+        mock_draw.assert_not_called()
+
     def test_generate_book_with_research(self, client, sample_book, mock_dependencies):
         """Test book generation with research enabled."""
         with patch("app.routes.book.generate_book_with_research") as mock_gen:
