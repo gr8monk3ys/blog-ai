@@ -5,7 +5,7 @@
 export type LlmProviderType = 'openai' | 'anthropic' | 'gemini'
 
 export interface LlmFeatureFlags {
-  /** Image generation needs an OpenAI (DALL-E) or Stability AI key. */
+  /** Image generation needs an OpenAI or Stability AI key. */
   image_generation: boolean
   /** The knowledge base needs an embeddings key (OpenAI, Voyage or Cohere). */
   knowledge_base: boolean

@@ -19,7 +19,7 @@ class OpenAIConfig(ProviderConfig):
 
     model: str
 
-    def __init__(self, api_key: str, model: str = "gpt-4"):
+    def __init__(self, api_key: str, model: str = "gpt-6-luna"):
         super().__init__(api_key)
         self.model = model
 
@@ -39,7 +39,7 @@ class GeminiConfig(ProviderConfig):
 
     model: str
 
-    def __init__(self, api_key: str, model: str = "gemini-1.5-flash-latest"):
+    def __init__(self, api_key: str, model: str = "gemini-3.5-flash-lite"):
         super().__init__(api_key)
         self.model = model
 

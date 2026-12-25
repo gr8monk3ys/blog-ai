@@ -68,7 +68,7 @@ def _require_image_provider(provider: str) -> None:
     """Fail fast with a clear 503 when the image provider has no API key.
 
     Text generation runs on Claude, which has no image model, so image
-    generation stays off until an OpenAI (DALL-E) or Stability key is added.
+    generation stays off until an OpenAI or Stability key is added.
     """
     if not is_image_provider_configured(provider):
         raise HTTPException(

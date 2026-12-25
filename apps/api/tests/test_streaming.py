@@ -88,6 +88,26 @@ class TestStreamingError(unittest.TestCase):
 class TestStreamText(unittest.IsolatedAsyncioTestCase):
     """Tests for the stream_text function."""
 
+    async def test_openai_stream_sends_no_parameter_the_model_rejects(self):
+        """Current OpenAI models can reject sampling settings and max_tokens."""
+        from src.text_generation.streaming import _stream_openai
+
+        async def no_chunks():
+            for chunk in ():
+                yield chunk
+
+        with patch("openai.AsyncOpenAI") as mock_client:
+            create = AsyncMock(return_value=no_chunks())
+            mock_client.return_value.chat.completions.create = create
+            config = OpenAIConfig(api_key="test-key")
+            async for _ in _stream_openai("prompt", config, GenerationOptions()):
+                pass
+
+        self.assertEqual(
+            set(create.call_args.kwargs),
+            {"model", "messages", "max_completion_tokens", "reasoning_effort", "stream"},
+        )
+
     async def test_stream_text_yields_start_event(self):
         """Test that stream_text yields a start event first."""
         mock_config = OpenAIConfig(api_key="test-key", model="gpt-4")

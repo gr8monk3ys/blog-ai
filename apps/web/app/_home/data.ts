@@ -170,7 +170,7 @@ export const CAPABILITIES: Capability[] = [
   },
   {
     title: 'Image generation',
-    description: 'DALL-E 3 and Stability AI illustrations generated alongside your content.',
+    description: 'OpenAI and Stability AI illustrations generated alongside your content.',
     tier: 'Pro',
     feature: 'imageGeneration',
   },

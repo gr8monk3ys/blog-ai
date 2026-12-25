@@ -21,7 +21,7 @@ export default function ImageCard({ image, label }: ImageCardProps) {
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {image.size}, {image.style}, {image.quality === 'hd' ? 'HD' : image.quality}, made with{' '}
-          {image.provider === 'openai' ? 'DALL-E 3' : 'Stability AI'}
+          {image.provider === 'openai' ? 'OpenAI' : 'Stability AI'}
         </p>
         {image.revised_prompt && (
           <p className="mt-3 text-sm">The model rewrote your prompt as: {image.revised_prompt}</p>

@@ -2,7 +2,7 @@
 AI Image Generator for Blog AI.
 
 Supports multiple image generation providers:
-- OpenAI DALL-E 3 (primary)
+- OpenAI GPT Image (primary)
 - Stability AI REST API (fallback)
 """
 
@@ -55,11 +55,17 @@ class ImageGenerator:
     AI-powered image generator supporting multiple providers.
 
     Provides a unified interface for generating images using
-    OpenAI DALL-E 3 or Stability AI as providers.
+    OpenAI GPT Image or Stability AI as providers.
     """
 
     # Default timeout for image generation requests (in seconds)
     DEFAULT_TIMEOUT = 120
+
+    # dall-e-3 was shut down on 2026-05-12.
+    OPENAI_MODEL = "gpt-image-2.6-flare"
+
+    # Our quality names mapped to the model's. "auto" would pick "low".
+    OPENAI_QUALITIES = {"standard": "medium", "hd": "high"}
 
     # Size mappings for different providers
     OPENAI_SIZES = {
@@ -128,8 +134,8 @@ class ImageGenerator:
         Args:
             prompt: The text prompt to generate an image from.
             size: Image size (e.g., "1024x1024", "1792x1024", "1024x1792").
-            style: Image style ("natural" or "vivid", DALL-E 3 only).
-            quality: Image quality ("standard" or "hd", DALL-E 3 only).
+            style: Image style ("natural" or "vivid", OpenAI only).
+            quality: Image quality ("standard" or "hd", OpenAI only).
             provider: Provider to use (overrides default).
             negative_prompt: What to avoid in the image (Stability AI only).
 
@@ -351,7 +357,7 @@ class ImageGenerator:
         quality: str,
     ) -> ImageResult:
         """
-        Generate an image using OpenAI DALL-E 3.
+        Generate an image using an OpenAI GPT Image model.
 
         Args:
             prompt: The image prompt.
@@ -360,7 +366,7 @@ class ImageGenerator:
             quality: Image quality.
 
         Returns:
-            ImageResult with the generated image.
+            ImageResult with the generated image (base64 data URL).
         """
         if not self.openai_api_key:
             raise ImageGenerationError(
@@ -383,17 +389,23 @@ class ImageGenerator:
             # Validate and map size
             openai_size = self.OPENAI_SIZES.get(size, "1024x1024")
 
-            # Map style and quality to DALL-E 3 values
-            dalle_style = "vivid" if style == "vivid" else "natural"
-            dalle_quality = "hd" if quality == "hd" else "standard"
+            image_style = "vivid" if style == "vivid" else "natural"
+            image_quality = "hd" if quality == "hd" else "standard"
+
+            # GPT Image models have no style parameter, so it goes in the prompt
+            if image_style == "vivid":
+                prompt = f"{prompt}\n\nStyle: vivid, dramatic and hyper-real."
 
             try:
                 response = await client.images.generate(
-                    model="dall-e-3",
+                    model=self.OPENAI_MODEL,
                     prompt=prompt,
                     size=openai_size,
-                    quality=dalle_quality,
-                    style=dalle_style,
+                    quality=self.OPENAI_QUALITIES[image_quality],
+                    # The image travels inside our JSON response, which Vercel
+                    # caps at 4.5 MB, so ask for a small file rather than a PNG.
+                    output_format="jpeg",
+                    output_compression=85,
                     n=1,
                 )
             except Exception as e:
@@ -437,18 +449,23 @@ class ImageGenerator:
 
             # Extract result
             image_data = response.data[0]
+            if not image_data.b64_json:
+                raise ImageGenerationError(
+                    "OpenAI returned an empty image payload",
+                    provider="openai",
+                )
 
             return ImageResult(
-                url=image_data.url,
+                url=f"data:image/jpeg;base64,{image_data.b64_json}",
                 prompt_used=prompt,
                 provider="openai",
                 size=openai_size,
-                style=dalle_style,
-                quality=dalle_quality,
+                style=image_style,
+                quality=image_quality,
                 created_at=datetime.now(),
                 revised_prompt=image_data.revised_prompt,
                 metadata={
-                    "model": "dall-e-3",
+                    "model": self.OPENAI_MODEL,
                 },
             )
         except ImageGenerationError:

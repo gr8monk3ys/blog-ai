@@ -341,7 +341,7 @@ class PromptGenerator:
             Provider-optimized prompt.
         """
         if provider == "openai":
-            # DALL-E 3 handles detailed prompts well
+            # OpenAI's image models handle detailed prompts well
             return prompt
         elif provider == "stability":
             # Stability AI prefers more structured prompts

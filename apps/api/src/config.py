@@ -56,7 +56,7 @@ class LLMSettings(BaseSettings):
 
     # Model selection
     openai_model: str = Field(
-        default="gpt-4o",
+        default="gpt-6-luna",
         description="OpenAI model to use",
     )
     anthropic_model: str = Field(
@@ -64,7 +64,7 @@ class LLMSettings(BaseSettings):
         description="Anthropic model to use",
     )
     gemini_model: str = Field(
-        default="gemini-2.0-flash",
+        default="gemini-3.5-flash-lite",
         description="Gemini model to use",
     )
 
@@ -918,7 +918,7 @@ def get_default_llm_provider() -> str:
 
 
 def is_image_generation_available() -> bool:
-    """Image generation needs an OpenAI (DALL-E) or Stability AI key."""
+    """Image generation needs an OpenAI or Stability AI key."""
     return bool(os.environ.get("OPENAI_API_KEY") or os.environ.get("STABILITY_API_KEY"))
 
 

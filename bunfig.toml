@@ -1,2 +1,8 @@
 [install]
 saveTextLockfile = true
+# Never resolve a version published less than 7 days ago. Most hijacked releases
+# are caught within that window. Matches `cooldown` in .github/dependabot.yml.
+# For an urgent security fix, add the package to minimumReleaseAgeExcludes.
+minimumReleaseAge = 604800
+# @playwright/test pins the browser build it downloads, so they move together.
+minimumReleaseAgeExcludes = ["@playwright/test", "playwright", "playwright-core"]
