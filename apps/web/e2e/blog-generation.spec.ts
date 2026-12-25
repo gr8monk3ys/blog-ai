@@ -26,3 +26,40 @@ test.describe('Blog Generation', () => {
     await expect(page).toHaveURL(/.*tools\/blog-post.*/)
   })
 })
+
+test.describe('Finished draft', () => {
+  // With no API URL set, the page's policy blocks the API address this test answers for.
+  test.use({ bypassCSP: true })
+
+  test('a finished draft keeps its paragraphs apart', async ({ page }) => {
+    const content = 'First paragraph of the draft.\n\nSecond paragraph of the draft.'
+    await page.route('http://localhost:8000/**', (route) =>
+      route.fulfill({
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+        json: route.request().url().endsWith('/generate-blog')
+          ? {
+              success: true,
+              type: 'blog',
+              content: {
+                title: 'A test draft',
+                description: '',
+                date: '2026-01-01',
+                image: '',
+                tags: [],
+                sections: [{ title: 'Introduction', subtopics: [{ title: '', content }] }],
+              },
+            }
+          : { has_quota: true },
+      })
+    )
+
+    await page.goto('/generate')
+    await page.getByLabel('What would you like to write about?').fill('A test draft')
+    await page.getByRole('button', { name: 'Generate Blog Post' }).click()
+
+    // innerText is what the reader sees: a collapsed line break comes back as a space.
+    const text = page.getByText('First paragraph of the draft.')
+    await expect(text).toBeVisible()
+    expect(await text.innerText()).toBe(content)
+  })
+})
