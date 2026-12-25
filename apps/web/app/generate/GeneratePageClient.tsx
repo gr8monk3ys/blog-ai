@@ -8,21 +8,8 @@ import FactCheckPanel from '../../components/fact-check/FactCheckPanel'
 import AppShell from '../../components/AppShell'
 import { PageTop } from '../../components/PageTop'
 import { Working } from '../../components/ui/Working'
-import type { ContentGenerationResponse, BlogContent } from '../../types/content'
-
-function blogContentToPlainText(content: BlogContent): string {
-  const lines: string[] = [content.title, '', content.description, '']
-  for (const section of content.sections) {
-    lines.push(`## ${section.title}`, '')
-    for (const subtopic of section.subtopics) {
-      if (subtopic.title) {
-        lines.push(`### ${subtopic.title}`, '')
-      }
-      lines.push(subtopic.content, '')
-    }
-  }
-  return lines.join('\n').trim()
-}
+import { blogContentToPlainText } from '../../lib/blog-text'
+import type { ContentGenerationResponse } from '../../types/content'
 
 export default function GeneratePageClient() {
   const conversationId = useId()
