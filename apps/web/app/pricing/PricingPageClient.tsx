@@ -257,6 +257,18 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
     }
   }
 
+  const manageBilling = async (tier: UsageTier) => {
+    setUpgrading(tier)
+    setError(null)
+    try {
+      await openBillingPortal()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to open billing portal')
+    } finally {
+      setUpgrading(null)
+    }
+  }
+
   const resumeCheckout = useEffectEvent((intent: CheckoutIntent) => {
     setPendingIntent(null)
     setBillingCycle(intent.billing)
@@ -405,6 +417,15 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
                   >
                     {positioning?.cta || 'Get started'}
                   </Link>
+                ) : isCurrent && tier.id !== 'free' ? (
+                  <button
+                    type="button"
+                    onClick={() => manageBilling(tier.id)}
+                    disabled={upgrading !== null}
+                    className={getButtonClassName(tier.id)}
+                  >
+                    {upgrading === tier.id ? 'Opening…' : 'Manage or cancel'}
+                  </button>
                 ) : checkoutPending || stripeAvailable ? (
                   <button
                     type="button"
