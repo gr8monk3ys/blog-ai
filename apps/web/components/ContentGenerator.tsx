@@ -12,6 +12,7 @@ import { useLlmConfig } from '../hooks/useLlmConfig'
 
 interface ContentGeneratorProps {
   conversationId: string;
+  initialTopic?: string;
   setContent: (content: ContentGenerationResponse) => void;
   setLoading: (loading: boolean) => void;
 }
@@ -33,8 +34,8 @@ function quotaMessage(err: unknown): string {
     : 'You have used all the generations your plan includes for now.'
 }
 
-function useContentGeneratorView({ conversationId, setContent, setLoading }: ContentGeneratorProps) {
-  const [topic, setTopic] = useState('');
+function useContentGeneratorView({ conversationId, initialTopic = '', setContent, setLoading }: ContentGeneratorProps) {
+  const [topic, setTopic] = useState(initialTopic);
   const [keywords, setKeywords] = useState('');
   const [tone, setTone] = useState<BlogGenerationOptions['tone']>('informative');
   const [useResearch, setUseResearch] = useState(false);

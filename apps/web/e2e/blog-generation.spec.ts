@@ -9,6 +9,11 @@ test.describe('Blog Generation', () => {
     expect(response?.status()).toBeLessThan(500)
   })
 
+  test('the generator starts with the topic it was linked with', async ({ page }) => {
+    await page.goto('/generate?topic=Bread+%26+butter')
+    await expect(page.getByLabel('What would you like to write about?')).toHaveValue('Bread & butter')
+  })
+
   test('tools route responds and keeps URL stable', async ({ page }) => {
     await expect(page).toHaveURL(/.*tools.*/)
   })
