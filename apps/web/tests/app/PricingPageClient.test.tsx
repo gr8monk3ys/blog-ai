@@ -150,11 +150,13 @@ describe('PricingPage checkout for an existing subscriber', () => {
     stripe_price_id_monthly: 'price_pro_m',
   }
 
+  let servedTiers: Array<Omit<typeof pro, 'id'> & { id: 'starter' | 'pro' }> = [pro]
+
   const serve = (checkout: Response, portal: Response) =>
     fetchMock.mockImplementation(async (url: unknown) => {
       switch (String(url)) {
         case API_ENDPOINTS.payments.pricing:
-          return new Response(JSON.stringify({ success: true, tiers: [pro] }), { status: 200 })
+          return new Response(JSON.stringify({ success: true, tiers: servedTiers }), { status: 200 })
         case API_ENDPOINTS.usage.stats:
           return new Response(JSON.stringify({ tier: 'starter' }), { status: 200 })
         case API_ENDPOINTS.payments.checkout:
@@ -176,6 +178,7 @@ describe('PricingPage checkout for an existing subscriber', () => {
 
   beforeEach(() => {
     Object.assign(auth, { configured: true, isLoaded: true, isSignedIn: true })
+    servedTiers = [pro]
   })
 
   afterEach(() => {
@@ -206,6 +209,19 @@ describe('PricingPage checkout for an existing subscriber', () => {
     await choosePro()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No billing account found.')
+  })
+
+  it('lets a paying customer manage or cancel from their own plan', async () => {
+    serve(
+      new Response('{}', { status: 500 }),
+      new Response(JSON.stringify({ success: true, url: '' }), { status: 200 })
+    )
+    const starter = { ...pro, id: 'starter' as const, name: 'Starter', stripe_price_id_monthly: '' }
+    servedTiers = [starter]
+    render(<PricingPage initialTiers={[starter]} />, { wrapper: ThemeProvider })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage or cancel' }))
+    await waitFor(() => expect(portalRequests()).toHaveLength(1))
   })
 
   it('treats any other checkout failure as an error, without the portal', async () => {
