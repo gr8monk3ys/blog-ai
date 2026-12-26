@@ -5,8 +5,7 @@ import ImageGenerationPage from './ImageGenerationPage'
 
 export const metadata: Metadata = {
   title: 'AI Image Generation',
-  description:
-    'Generate images for your blog posts and social media using AI. Powered by OpenAI and Stability AI.',
+  description: 'Make images for your blog posts and social media. Included with the Pro plan.',
 }
 
 export default async function ImagesPage() {

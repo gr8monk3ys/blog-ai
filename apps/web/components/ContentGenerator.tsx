@@ -11,6 +11,7 @@ import BrandVoiceSelector from './brand/BrandVoiceSelector'
 import type { BrandProfile } from '../types/brand'
 import type { LlmProviderType } from '../types/llm'
 import { useLlmConfig } from '../hooks/useLlmConfig'
+import { features } from '../lib/features'
 
 interface ContentGeneratorProps {
   conversationId: string;
@@ -368,25 +369,27 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
         <fieldset className="border-t border-border pt-5">
           <legend className="sr-only">Extra passes</legend>
           <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
-            <div className="flex items-center justify-between gap-3">
-              <span id="research-label">Use web research</span>
-              <span className="flex items-center gap-3">
-                {useResearch && (
-                  <select
-                    name="researchDepth"
-                    aria-label="How deep to research"
-                    value={researchDepth}
-                    onChange={(e) => setResearchDepth(e.target.value as 'basic' | 'deep' | 'comprehensive')}
-                    className="input-field h-9 rounded-xs px-2"
-                  >
-                    <option value="basic">Basic</option>
-                    <option value="deep">Deep</option>
-                    <option value="comprehensive">Comprehensive</option>
-                  </select>
-                )}
-                <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Enable web research" />
-              </span>
-            </div>
+            {features.webResearch && (
+              <div className="flex items-center justify-between gap-3">
+                <span id="research-label">Use web research</span>
+                <span className="flex items-center gap-3">
+                  {useResearch && (
+                    <select
+                      name="researchDepth"
+                      aria-label="How deep to research"
+                      value={researchDepth}
+                      onChange={(e) => setResearchDepth(e.target.value as 'basic' | 'deep' | 'comprehensive')}
+                      className="input-field h-9 rounded-xs px-2"
+                    >
+                      <option value="basic">Basic</option>
+                      <option value="deep">Deep</option>
+                      <option value="comprehensive">Comprehensive</option>
+                    </select>
+                  )}
+                  <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Enable web research" />
+                </span>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3">
               <span id="proofread-label">Proofread content</span>
               <Toggle checked={proofread} onChange={setProofread} aria-label="Enable proofreading" />

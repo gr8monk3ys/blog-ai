@@ -28,6 +28,7 @@ import {
 import { createDraftItem, parseCSV, type BulkDraftItem } from './csv'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { Meter } from '../../components/ui/Meter'
+import { features } from '../../lib/features'
 
 function useBulkGenerationPageView() {
   const [conversationId] = useState(() => uuidv4())
@@ -703,19 +704,21 @@ function useBulkGenerationPageView() {
                     ['proofread', 'Proofread each draft', proofread, setProofread],
                     ['humanize', 'Humanize each draft', humanize, setHumanize],
                   ] as const
-                ).map(([name, label, checked, set]) => (
-                  <label key={name} className="flex min-h-11 items-center gap-3">
-                    <input
-                      name={name}
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => set(e.target.checked)}
-                      disabled={isProcessing}
-                      className="size-5 accent-foreground"
-                    />
-                    {label}
-                  </label>
-                ))}
+                )
+                  .filter(([name]) => name !== 'useResearch' || features.webResearch)
+                  .map(([name, label, checked, set]) => (
+                    <label key={name} className="flex min-h-11 items-center gap-3">
+                      <input
+                        name={name}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => set(e.target.checked)}
+                        disabled={isProcessing}
+                        className="size-5 accent-foreground"
+                      />
+                      {label}
+                    </label>
+                  ))}
               </fieldset>
             </div>
 

@@ -8,22 +8,18 @@ import { useTheme } from '../hooks/useTheme'
 import { SignedIn, SignedOut, UserButton } from '../lib/clerk-ui'
 import { Wordmark } from './brand/Wordmark'
 import { useShowBlogInNav } from '../lib/blog-nav'
+import { features } from '../lib/features'
 
 interface NavLink {
   href: string
   label: string
   authRequired: boolean
-  /** When set, the link only appears if this build-time flag is enabled. */
-  flag?: boolean
+  /** When set, the link only appears while this feature (lib/features.ts) is on. */
+  feature?: 'imageGeneration' | 'socialPosting' | 'knowledgeBase'
 }
 
-// The Knowledge Base surface is gated behind a backend feature flag
-// (ENABLE_KNOWLEDGE_BASE, default off). Mirror that on the frontend with
-// NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE so we don't advertise a route that the
-// backend will reject. Defaults to off to match the backend.
-const knowledgeBaseEnabled =
-  process.env.NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE === 'true'
-
+// Pages whose feature is off say so to anyone who follows the link, so the
+// link is not offered at all until the deployment can serve the page.
 const navLinks: NavLink[] = [
   { href: '/pricing', label: 'Pricing', authRequired: false },
   { href: '/blog', label: 'Blog', authRequired: false },
@@ -32,13 +28,13 @@ const navLinks: NavLink[] = [
   { href: '/brand', label: 'Brand Voice', authRequired: true },
   { href: '/tools', label: 'Tools', authRequired: true },
   { href: '/templates', label: 'Templates', authRequired: true },
-  { href: '/images', label: 'Images', authRequired: true },
-  { href: '/social', label: 'Social', authRequired: true },
-  { href: '/knowledge', label: 'Knowledge Base', authRequired: true, flag: knowledgeBaseEnabled },
+  { href: '/images', label: 'Images', authRequired: true, feature: 'imageGeneration' },
+  { href: '/social', label: 'Social', authRequired: true, feature: 'socialPosting' },
+  { href: '/knowledge', label: 'Knowledge Base', authRequired: true, feature: 'knowledgeBase' },
   { href: '/history', label: 'History', authRequired: true },
   // No Team link: /team says workspaces aren't available yet (the API's
   // organization service has no storage behind it).
-].filter((link) => link.flag !== false)
+]
 
 
 const THEME_CYCLE = ['light', 'dark', 'system'] as const
@@ -55,7 +51,9 @@ export default function SiteHeader(): React.ReactElement {
   const isClerkConfigured = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
   const { theme, setTheme } = useTheme()
   const showBlog = useShowBlogInNav()
-  const visibleLinks = showBlog ? navLinks : navLinks.filter((link) => link.href !== '/blog')
+  const visibleLinks = navLinks.filter(
+    (link) => (!link.feature || features[link.feature]) && (showBlog || link.href !== '/blog')
+  )
   const publicLinks = visibleLinks.filter((link) => !link.authRequired)
   const authLinks = visibleLinks.filter((link) => link.authRequired)
 

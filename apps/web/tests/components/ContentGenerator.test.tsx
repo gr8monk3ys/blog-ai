@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ContentGenerator from '../../components/ContentGenerator'
@@ -87,6 +87,10 @@ vi.mock('../../components/brand/BrandVoiceSelector', () => ({
 }))
 
 describe('ContentGenerator', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   const mockSetContent = vi.fn()
   const mockSetLoading = vi.fn()
   const defaultProps = {
@@ -130,11 +134,22 @@ describe('ContentGenerator', () => {
     })
 
     it('should render advanced options switches', () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
       render(<ContentGenerator {...defaultProps} />)
 
       expect(screen.getByText('Use web research')).toBeInTheDocument()
       expect(screen.getByText('Proofread content')).toBeInTheDocument()
       expect(screen.getByText('Humanize content')).toBeInTheDocument()
+    })
+
+    it('hides web research when this deployment has no research keys', () => {
+      // Without SERP/Tavily keys the API raises ResearchError and the draft fails.
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', '')
+      render(<ContentGenerator {...defaultProps} />)
+
+      expect(screen.queryByText('Use web research')).toBeNull()
+      expect(screen.queryByLabelText(/enable web research/i)).toBeNull()
+      expect(screen.getByText('Proofread content')).toBeInTheDocument()
     })
 
     it('should render submit button', () => {
@@ -691,6 +706,7 @@ describe('ContentGenerator', () => {
 
   describe('Option Toggles', () => {
     it('should toggle advanced option switches', async () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
       const user = userEvent.setup()
       render(<ContentGenerator {...defaultProps} />)
 

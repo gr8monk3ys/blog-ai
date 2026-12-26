@@ -1,5 +1,5 @@
 import { fromPartial } from '@total-typescript/shoehorn'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import BulkGenerationPageClient from '@/app/bulk/BulkGenerationPageClient'
 
@@ -94,5 +94,33 @@ describe('BulkGenerationPageClient', () => {
     render(<BulkGenerationPageClient />)
     expect(screen.getByTestId('site-header')).toBeInTheDocument()
     expect(screen.getByTestId('site-footer')).toBeInTheDocument()
+  })
+})
+
+describe('BulkGenerationPageClient web research', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  beforeEach(() => {
+    vi.mocked(global.fetch).mockReset()
+    vi.mocked(global.fetch).mockResolvedValue(fromPartial<Response>({
+      ok: true,
+      json: async () => ({}),
+    }))
+  })
+
+  it('does not offer web research when this deployment has no research keys', () => {
+    // Every draft in the batch would fail with ResearchError.
+    vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', '')
+    render(<BulkGenerationPageClient />)
+    expect(screen.queryByRole('checkbox', { name: /use web research/i })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: /proofread each draft/i })).toBeInTheDocument()
+  })
+
+  it('offers web research once the flag is on', () => {
+    vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
+    render(<BulkGenerationPageClient />)
+    expect(screen.getByRole('checkbox', { name: /use web research/i })).toBeInTheDocument()
   })
 })

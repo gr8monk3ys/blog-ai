@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest'
 import { render, screen, within, RenderOptions } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeProvider } from '../../hooks/useTheme'
@@ -15,6 +15,10 @@ describe('SiteHeader', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   afterAll(() => {
@@ -52,6 +56,24 @@ describe('SiteHeader', () => {
         expect(link).toBeInTheDocument()
         expect(link).toHaveAttribute('href', href)
       }
+    })
+
+    it('hides Images and Social while their features are off', () => {
+      // /images said "Image generation is turned off for now" to anyone who
+      // followed the link; /social has no posting credentials behind it.
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_IMAGE_GENERATION', '')
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_SOCIAL_POSTING', '')
+      renderWithProviders(<SiteHeader />)
+      expect(screen.queryByRole('link', { name: 'Images' })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Social' })).toBeNull()
+    })
+
+    it('shows Images and Social once their flags are on', () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_IMAGE_GENERATION', 'true')
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_SOCIAL_POSTING', 'true')
+      renderWithProviders(<SiteHeader />)
+      expect(screen.getByRole('link', { name: 'Images' })).toHaveAttribute('href', '/images')
+      expect(screen.getByRole('link', { name: 'Social' })).toHaveAttribute('href', '/social')
     })
 
     it('does not advertise team workspaces, which the API cannot serve yet', () => {

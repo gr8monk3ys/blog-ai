@@ -104,9 +104,9 @@ function Hero({ primary, secondary }: { primary: Cta; secondary: Cta }): React.R
             <h1 className="text-display">Drafts your editor doesn&rsquo;t have to rewrite.</h1>
             <div className="lg:pb-2">
               <p className="max-w-xl text-lg leading-relaxed text-pretty">
-                Blog AI learns your brand&rsquo;s voice from writing you&rsquo;ve already published,
-                drafts SEO posts in it, and scores every draft against it. Review becomes a
-                read-through, not a rewrite.
+                Blog AI drafts SEO posts in your brand&rsquo;s voice. On Pro, it learns that voice
+                from writing you&rsquo;ve already published and scores every draft against it, so
+                review becomes a read-through, not a rewrite.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link href={primary.href} className={primaryButton}>
@@ -117,7 +117,7 @@ function Hero({ primary, secondary }: { primary: Cta; secondary: Cta }): React.R
                 </Link>
               </div>
               <p className="mt-4">
-                The free plan needs no credit card. Voice training and scoring come with Pro.
+                The free plan needs no credit card.
               </p>
             </div>
           </div>

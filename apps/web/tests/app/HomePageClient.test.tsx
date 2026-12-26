@@ -174,3 +174,16 @@ describe('HomePageClient demo video', () => {
     ).toBeTruthy()
   })
 })
+
+describe('HomePageClient hero claim', () => {
+  it('says voice training and scoring are Pro in the same sentence that sells them', () => {
+    renderHome()
+
+    // A free-plan visitor read "scores every draft against it" and found a
+    // Pro-only ($49) feature. The plan has to be named where the claim is.
+    const claim = screen.getByText(/scores every draft/i)
+    expect(claim.textContent).toMatch(/on Pro/i)
+    const sentence = claim.textContent?.split('.').find((s) => /scores every draft/i.test(s))
+    expect(sentence).toMatch(/on Pro/i)
+  })
+})
