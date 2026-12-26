@@ -89,6 +89,7 @@ SPECIFIC CHANGES TO MAKE:
 
 5. PRESERVE MEANING:
    - Keep all factual information, data points, and key arguments intact.
+   - Keep citation markers such as [1] after the claims they support.
    - Maintain the same organizational structure and flow.
    - Do NOT add new claims or information.
    - Do NOT remove important points.

@@ -53,10 +53,6 @@ const ENV_VARS = {
     required: true,
     note: 'FastAPI base URL. Production: https://blog-ai-api-gr8monk3ys-projects.vercel.app. next.config.mjs refuses a production build without it.',
   },
-  NEXT_PUBLIC_WS_URL: {
-    scope: ['web-build', 'web-runtime'],
-    note: 'WebSocket base; derived from NEXT_PUBLIC_API_URL (https->wss) when unset.',
-  },
   NEXT_PUBLIC_API_VERSION: {
     scope: ['web-build', 'web-runtime'],
     note: 'API path version segment. Default v1.',
@@ -333,12 +329,12 @@ const ENV_VARS = {
   CUSTOMERS_SHEET_TOKEN: { scope: ['api'], note: 'Shared token sent in the Customers sheet row body.' },
 
   // --- API: research / content features ---
-  SERP_API_KEY: { scope: ['api'], note: 'Google SERP results (SerpAPI). Research mode needs SERP + Tavily + Metaphor; none set in production.' },
+  SERP_API_KEY: { scope: ['api'], note: 'Google results (SerpApi). Any one of SERP, Tavily or Metaphor is enough for research; the SEO pass needs this one. None set in production.' },
   SERP_PROVIDER: { scope: ['api'], note: 'serpapi | serpbase.' },
   SERPBASE_API_KEY: { scope: ['api'], note: 'SerpBase key when SERP_PROVIDER=serpbase.' },
   TAVILY_API_KEY: { scope: ['api'], note: 'Tavily web research.' },
   METAPHOR_API_KEY: { scope: ['api'], note: 'Metaphor/Exa neural search (legacy api.metaphor.systems host).' },
-  SEC_API_API_KEY: { scope: ['api'], note: 'Declared in config.py; no code path reads it beyond has_any_research_api.' },
+  SEC_API_API_KEY: { scope: ['api'], note: 'Declared in config.py; no code reads it.' },
   IMAGE_PROVIDER: { scope: ['api'], note: 'openai | stability for /api/images.' },
   STABILITY_API_KEY: { scope: ['api'], note: 'Stability AI key when IMAGE_PROVIDER=stability.' },
   COPYSCAPE_USERNAME: { scope: ['api'], note: 'Plagiarism check (with COPYSCAPE_API_KEY).' },

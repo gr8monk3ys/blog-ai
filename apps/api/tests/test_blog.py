@@ -18,7 +18,7 @@ from src.blog.make_blog import (
     save_blog_post_to_json,
     save_blog_post_to_markdown,
 )
-from src.types.content import BlogPost, Section, SubTopic
+from src.types.content import BlogPost, Section, SourceCitation, SubTopic
 
 
 class TestBlogModule(unittest.TestCase):
@@ -194,6 +194,21 @@ class TestBlogModule(unittest.TestCase):
         # Verify mocks were called
         self.assertEqual(mock_proofread.call_count, 4)  # Once for each subtopic
         self.assertEqual(mock_humanize.call_count, 4)  # Once for each subtopic
+
+    @patch("src.blog.make_blog.proofread_content")
+    @patch("src.blog.make_blog.humanize_content")
+    def test_post_processing_keeps_the_sources(self, mock_humanize, mock_proofread):
+        """The text still cites [1] after proofreading, so the list it points to stays."""
+        mock_proofread.return_value = MagicMock(corrected_text="Corrected [1]")
+        mock_humanize.return_value = "Humanized [1]"
+        source = SourceCitation(id=1, title="A study", url="https://example.com/study")
+        self.sample_blog_post.sources = [source]
+
+        result = post_process_blog_post(
+            blog_post=self.sample_blog_post, proofread=True, humanize=True
+        )
+
+        self.assertEqual(result.sources, [source])
 
     def test_save_and_load_blog_post(self):
         """Test saving and loading a blog post to/from JSON."""

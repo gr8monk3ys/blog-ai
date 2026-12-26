@@ -406,7 +406,7 @@ def log_feature_availability_banner(settings: Optional[Settings] = None) -> None
         ("Conversation History", db_ok, "Set DATABASE_URL"),
         ("Analytics Dashboard", db_ok, "Set DATABASE_URL"),
         ("Payments / Subscriptions", stripe_ok, "Set STRIPE_SECRET_KEY"),
-        ("Web Research", has_research, "Set SERP_API_KEY or TAVILY_API_KEY"),
+        ("Web Research", has_research, "Set SERP_API_KEY, TAVILY_API_KEY or METAPHOR_API_KEY"),
         ("Redis Cache / Queues", redis_ok, "Set REDIS_URL"),
     ]
 

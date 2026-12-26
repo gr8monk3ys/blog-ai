@@ -5,7 +5,7 @@
  * reports it: which LLM providers are configured, whether research keys exist,
  * whether Stripe is on). The copy did not follow: the footer said "Powered by
  * GPT-4, Claude & Gemini" with no Gemini key anywhere, pricing sold research
- * mode that needs three keys none of which production has, and the knowledge
+ * mode that needs a key production doesn't have, and the knowledge
  * base page was reachable while the backend flag that enables it was off.
  *
  * This is the one place a page asks "may I say this?". Each getter reads one
@@ -51,7 +51,7 @@ export const features = {
     return parseFlag(process.env.NEXT_PUBLIC_LLM_GEMINI)
   },
 
-  /** Research mode, fact-check sources, SERP analysis. Needs SERP/Tavily/Metaphor keys on the API. */
+  /** Research mode, fact-check sources, SERP analysis. Needs a SERP, Tavily or Metaphor key on the API. */
   get webResearch(): boolean {
     return parseFlag(process.env.NEXT_PUBLIC_FEATURE_WEB_RESEARCH)
   },

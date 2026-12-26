@@ -319,11 +319,6 @@
       "count": 1
     }
   },
-  "components/ConversationHistory.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "components/ExportMenu.tsx": {
     "complexity": {
       "count": 1
@@ -496,7 +491,7 @@
   },
   "tests/components/ContentGenerator.test.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
+      "count": 2
     },
     "no-restricted-syntax": {
       "count": 8

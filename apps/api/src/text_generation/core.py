@@ -3,12 +3,13 @@ Core text generation functionality.
 """
 
 import asyncio
+import importlib.util
 import logging
 import os
-import warnings
 from typing import Dict, Optional, Tuple
 
 from tenacity import (
+    RetryCallState,
     retry,
     retry_if_exception_type,
     stop_after_attempt,
@@ -42,51 +43,62 @@ except ImportError:  # pragma: no cover
     anthropic = None  # type: ignore
 
 try:
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message=r"[\s\S]*google\.generativeai[\s\S]*",
-            category=FutureWarning,
-        )
-        import google.generativeai as genai  # type: ignore
-    from google.api_core import exceptions as google_exceptions  # type: ignore
+    from google import genai  # type: ignore
+    from google.genai import errors as genai_errors  # type: ignore
 except ImportError:  # pragma: no cover
     genai = None  # type: ignore
-    google_exceptions = None  # type: ignore
+    genai_errors = None  # type: ignore
+
+# What a dropped connection or a timeout looks like when an SDK lets its HTTP
+# client's own exception through. Some SDKs use httpx, some its fork httpx2.
+_TRANSPORT_ERRORS: Tuple[type, ...] = (
+    ConnectionError,
+    TimeoutError,
+    *(
+        importlib.import_module(name).TransportError
+        for name in ("httpx", "httpx2")
+        if importlib.util.find_spec(name)
+    ),
+)
+
+
+class TextGenerationError(Exception):
+    """Exception raised for errors in the text generation process."""
+
+    pass
+
+
+class TransientProviderError(TextGenerationError):
+    """The provider couldn't answer just now, but may if it is asked again."""
+
+    def __init__(self, message: str, retry_after: Optional[float] = None):
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 # ---------------------------------------------------------------------------
-# Retry configuration for transient LLM provider errors
+# Retries
 # ---------------------------------------------------------------------------
-# Build the tuple of retryable exception types dynamically so that imports
-# that failed gracefully (set to None above) do not cause AttributeError.
+# One policy for every provider. The SDKs' own retries are switched off, or a
+# single failure would be tried 3 x 3 times.
 
-_retryable_exceptions: list = [ConnectionError, TimeoutError]
+MAX_RETRY_WAIT_SECONDS = 30
+_backoff = wait_exponential(multiplier=2, max=MAX_RETRY_WAIT_SECONDS)
 
-if openai is not None:
-    for _attr in ("RateLimitError", "APIConnectionError", "APITimeoutError", "InternalServerError"):
-        _exc = getattr(openai, _attr, None)
-        if _exc is not None:
-            _retryable_exceptions.append(_exc)
 
-if anthropic is not None:
-    for _attr in ("RateLimitError", "APIConnectionError", "InternalServerError"):
-        _exc = getattr(anthropic, _attr, None)
-        if _exc is not None:
-            _retryable_exceptions.append(_exc)
+def _retry_wait(state: RetryCallState) -> float:
+    """The wait the provider asked for, or 2 then 4 seconds if it named none."""
+    error = state.outcome.exception() if state.outcome else None
+    retry_after = getattr(error, "retry_after", None)
+    if retry_after is None:
+        return _backoff(state)
+    return min(retry_after, MAX_RETRY_WAIT_SECONDS)
 
-if google_exceptions is not None:
-    for _attr in ("ServiceUnavailable", "ResourceExhausted", "DeadlineExceeded"):
-        _exc = getattr(google_exceptions, _attr, None)
-        if _exc is not None:
-            _retryable_exceptions.append(_exc)
-
-_RETRYABLE_EXCEPTIONS = tuple(_retryable_exceptions)
 
 LLM_RETRY = retry(
     stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=2, max=30),
-    retry=retry_if_exception_type(_RETRYABLE_EXCEPTIONS),
+    wait=_retry_wait,
+    retry=retry_if_exception_type(TransientProviderError),
     reraise=True,
     before_sleep=lambda retry_state: logger.warning(
         "LLM call attempt %d failed (%s), retrying in %.1fs ...",
@@ -97,10 +109,56 @@ LLM_RETRY = retry(
 )
 
 
-class TextGenerationError(Exception):
-    """Exception raised for errors in the text generation process."""
+def _retry_after_seconds(error: Exception) -> Optional[float]:
+    """The Retry-After header of the response behind an SDK error, in seconds."""
+    headers = getattr(getattr(error, "response", None), "headers", None)
+    try:
+        return max(0.0, float(headers["retry-after"]))
+    except (KeyError, TypeError, ValueError):
+        return None
 
-    pass
+
+def _status_error(name: str, status: int, error: Exception) -> TextGenerationError:
+    """The error for an HTTP status: one worth retrying, or one that isn't."""
+    if status in (401, 403):
+        return TextGenerationError(f"{name} authentication failed: {error}")
+    if status == 429:
+        message = f"{name} rate limit exceeded: {error}"
+        # An account out of credit also answers 429, and waiting won't fix that.
+        if getattr(error, "code", None) == "insufficient_quota":
+            return TextGenerationError(message)
+        return TransientProviderError(message, _retry_after_seconds(error))
+    message = f"{name} API error (status {status}): {error}"
+    if status in (408, 409) or status >= 500:
+        return TransientProviderError(message, _retry_after_seconds(error))
+    return TextGenerationError(message)
+
+
+def _sdk_error(name: str, sdk, error: Exception) -> TextGenerationError:
+    """Turn an OpenAI or Anthropic SDK exception into ours.
+
+    The two SDKs share their exception names.
+    """
+
+    def is_a(attr: str) -> bool:
+        cls = getattr(sdk, attr, None)
+        return isinstance(cls, type) and isinstance(error, cls)
+
+    if is_a("APITimeoutError"):
+        return TransientProviderError(
+            f"{name} request timed out after {LLM_API_TIMEOUT}s: {error}"
+        )
+    if is_a("APIConnectionError") or isinstance(error, _TRANSPORT_ERRORS):
+        return TransientProviderError(f"{name} connection error: {error}")
+
+    status = getattr(error, "status_code", None)
+    if is_a("AuthenticationError"):
+        status = 401
+    elif is_a("RateLimitError"):
+        status = 429
+    if isinstance(status, int):
+        return _status_error(name, status, error)
+    return TextGenerationError(f"{name} error: {error}")
 
 
 class RateLimitError(TextGenerationError):
@@ -339,6 +397,7 @@ def extract_anthropic_text(response) -> str:
         raise TextGenerationError("Anthropic returned empty text content")
     return text
 
+
 _openai_clients: Dict[Tuple[str, int], "openai.OpenAI"] = {}
 _anthropic_clients: Dict[Tuple[str, int], "anthropic.Anthropic"] = {}
 
@@ -352,7 +411,7 @@ def _get_openai_client(api_key: str, timeout: int):
                 "OpenAI package not installed. Install it with 'pip install openai'."
             )
 
-        client = openai.OpenAI(api_key=api_key, timeout=timeout)
+        client = openai.OpenAI(api_key=api_key, timeout=timeout, max_retries=0)
         _openai_clients[key] = client
     return client
 
@@ -366,7 +425,9 @@ def _get_anthropic_client(api_key: str, timeout: int):
                 "Anthropic package not installed. Install it with 'pip install anthropic'."
             )
 
-        client = anthropic.Anthropic(api_key=api_key, timeout=timeout)
+        client = anthropic.Anthropic(
+            api_key=api_key, timeout=timeout, max_retries=0
+        )
         _anthropic_clients[key] = client
     return client
 
@@ -414,48 +475,21 @@ def generate_with_openai(
             "OpenAI package not installed. Install it with 'pip install openai'."
         )
 
-    from httpx import TimeoutException
-
     try:
         client = _get_openai_client(config.api_key, LLM_API_TIMEOUT)
-
         response = client.chat.completions.create(
             **openai_request_params(config.model, prompt, options.max_tokens)
         )
-
-        # Validate response structure before accessing
-        if not response.choices:
-            raise TextGenerationError("OpenAI returned empty response (no choices)")
-        if not response.choices[0].message or not response.choices[0].message.content:
-            raise TextGenerationError("OpenAI returned empty message content")
-
-        return response.choices[0].message.content
-    except TimeoutException as e:
-        raise TextGenerationError(f"OpenAI request timed out after {LLM_API_TIMEOUT}s: {e}") from e
     except Exception as e:
-        def _is_openai_exc(attr: str) -> bool:
-            exc_cls = getattr(openai, attr, None)
-            return (
-                isinstance(exc_cls, type)
-                and issubclass(exc_cls, Exception)
-                and isinstance(e, exc_cls)
-            )
+        raise _sdk_error("OpenAI", openai, e) from e
 
-        if _is_openai_exc("AuthenticationError"):
-            raise TextGenerationError(f"OpenAI authentication failed: {e}") from e
-        if _is_openai_exc("RateLimitError"):
-            raise TextGenerationError(f"OpenAI rate limit exceeded: {e}") from e
-        if _is_openai_exc("APIConnectionError"):
-            raise TextGenerationError(f"OpenAI connection error: {e}") from e
+    # Validate response structure before accessing
+    if not response.choices:
+        raise TextGenerationError("OpenAI returned empty response (no choices)")
+    if not response.choices[0].message or not response.choices[0].message.content:
+        raise TextGenerationError("OpenAI returned empty message content")
 
-        # v2 clients raise structured status errors.
-        if _is_openai_exc("APIStatusError"):
-            status_code = getattr(e, "status_code", "unknown")
-            raise TextGenerationError(f"OpenAI API error (status {status_code}): {e}") from e
-        if _is_openai_exc("OpenAIError"):
-            raise TextGenerationError(f"OpenAI error: {e}") from e
-
-        raise TextGenerationError(f"OpenAI error: {e}") from e
+    return response.choices[0].message.content
 
 
 @LLM_RETRY
@@ -481,41 +515,42 @@ def generate_with_anthropic(
             "Anthropic package not installed. Install it with 'pip install anthropic'."
         )
 
-    from httpx import TimeoutException
-
     try:
         client = _get_anthropic_client(config.api_key, LLM_API_TIMEOUT)
-
         response = client.messages.create(
             **anthropic_request_params(config.model, prompt, options.max_tokens)
         )
-        return extract_anthropic_text(response)
-    except TextGenerationError:
-        raise
-    except TimeoutException as e:
-        raise TextGenerationError(f"Anthropic request timed out after {LLM_API_TIMEOUT}s: {e}") from e
     except Exception as e:
-        def _is_anthropic_exc(attr: str) -> bool:
-            exc_cls = getattr(anthropic, attr, None)
-            return (
-                isinstance(exc_cls, type)
-                and issubclass(exc_cls, Exception)
-                and isinstance(e, exc_cls)
-            )
+        raise _sdk_error("Anthropic", anthropic, e) from e
+    return extract_anthropic_text(response)
 
-        if _is_anthropic_exc("AuthenticationError"):
-            raise TextGenerationError(f"Anthropic authentication failed: {e}") from e
-        if _is_anthropic_exc("RateLimitError"):
-            raise TextGenerationError(f"Anthropic rate limit exceeded: {e}") from e
-        if _is_anthropic_exc("APIConnectionError"):
-            raise TextGenerationError(f"Anthropic connection error: {e}") from e
-        if _is_anthropic_exc("APIStatusError"):
-            status_code = getattr(e, "status_code", "unknown")
-            raise TextGenerationError(f"Anthropic API error (status {status_code}): {e}") from e
-        if _is_anthropic_exc("AnthropicError"):
-            raise TextGenerationError(f"Anthropic error: {e}") from e
 
-        raise TextGenerationError(f"Anthropic error: {e}") from e
+GEMINI_NOT_INSTALLED = (
+    "The google-genai package is not installed. "
+    "Install it with 'pip install -r requirements-gemini.txt'."
+)
+
+
+def gemini_request_config(options: GenerationOptions, timeout: int):
+    """Build the settings of a Gemini request; `timeout` is in seconds."""
+    return genai.types.GenerateContentConfig(
+        temperature=options.temperature,
+        top_p=options.top_p,
+        max_output_tokens=options.max_tokens,
+        http_options=genai.types.HttpOptions(
+            timeout=timeout * 1000,
+            retry_options=genai.types.HttpRetryOptions(attempts=1),
+        ),
+    )
+
+
+def gemini_error(error: Exception) -> TextGenerationError:
+    """Turn a google-genai exception into ours."""
+    if isinstance(error, _TRANSPORT_ERRORS):
+        return TransientProviderError(f"Gemini connection error: {error}")
+    if genai_errors is not None and isinstance(error, genai_errors.APIError):
+        return _status_error("Gemini", error.code, error)
+    return TextGenerationError(f"Gemini error: {error}")
 
 
 @LLM_RETRY
@@ -537,54 +572,25 @@ def generate_with_gemini(
         TextGenerationError: If an error occurs during text generation.
     """
     if genai is None:
-        raise TextGenerationError(
-            "Google Generative AI package not installed. Install it with 'pip install google-generativeai'."
-        )
+        raise TextGenerationError(GEMINI_NOT_INSTALLED)
 
     try:
-        # Create a per-request client to avoid thread-unsafe global state mutation
-        # from genai.configure(). Each request gets its own client instance.
+        # Named because the SDK closes a client's connections when it is garbage
+        # collected, which for an unnamed one is before the request.
         client = genai.Client(api_key=config.api_key)
-
-        generation_config = genai.types.GenerateContentConfig(
-            temperature=options.temperature,
-            top_p=options.top_p,
-            max_output_tokens=options.max_tokens,
-        )
-
         response = client.models.generate_content(
             model=config.model,
             contents=prompt,
-            config=generation_config,
+            config=gemini_request_config(options, LLM_API_TIMEOUT),
         )
-
-        # Validate response structure before accessing
-        if not response.text:
-            raise TextGenerationError("Gemini returned empty response text")
-
-        return response.text
-    except ValueError as e:
-        # Gemini raises ValueError for content safety issues
-        raise TextGenerationError(f"Gemini content generation failed: {e}") from e
     except Exception as e:
-        if google_exceptions is not None:
-            # Map common Google API errors when available.
-            if isinstance(e, getattr(google_exceptions, "Unauthenticated", ())):
-                raise TextGenerationError(f"Gemini authentication failed: {e}") from e
-            if isinstance(e, getattr(google_exceptions, "ResourceExhausted", ())):
-                raise TextGenerationError(f"Gemini rate limit exceeded: {e}") from e
-            if isinstance(e, getattr(google_exceptions, "ServiceUnavailable", ())):
-                raise TextGenerationError(f"Gemini service unavailable: {e}") from e
-            if isinstance(e, getattr(google_exceptions, "InvalidArgument", ())):
-                raise TextGenerationError(f"Gemini invalid argument: {e}") from e
-            if isinstance(e, getattr(google_exceptions, "DeadlineExceeded", ())):
-                raise TextGenerationError(
-                    f"Gemini request timed out after {LLM_API_TIMEOUT}s: {e}"
-                ) from e
-            if isinstance(e, getattr(google_exceptions, "GoogleAPIError", ())):
-                raise TextGenerationError(f"Gemini API error: {e}") from e
+        raise gemini_error(e) from e
 
-        raise TextGenerationError(f"Gemini API error: {e}") from e
+    # Empty when the answer was blocked or the token limit left no room for text.
+    if not response.text:
+        raise TextGenerationError("Gemini returned empty response text")
+
+    return response.text
 
 
 def create_provider_from_env(provider_type: Optional[ProviderType] = None) -> LLMProvider:

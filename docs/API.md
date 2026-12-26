@@ -254,9 +254,11 @@ Generate an AI-powered blog post.
 | `topic` | string | Yes | Blog topic (1-500 characters) |
 | `keywords` | array | No | SEO keywords (max 10) |
 | `tone` | string | No | Writing tone: `informative`, `professional`, `casual`, `formal`, `friendly`, `persuasive` |
-| `research` | boolean | No | Enable web research for factual content |
-| `proofread` | boolean | No | Run proofreading pass (default: true) |
-| `humanize` | boolean | No | Apply humanization to reduce AI patterns (default: true) |
+| `research` | boolean | No | Search the web first and cite the sources found (Starter and up) |
+| `proofread` | boolean | No | Run proofreading pass (default: false) |
+| `humanize` | boolean | No | Apply humanization to reduce AI patterns (default: false) |
+| `seo_optimize` | boolean | No | Rewrite until the draft scores well against Google's results (Pro) |
+| `fact_check` | boolean | No | Check each claim against the sources, or a web search (Pro) |
 | `conversation_id` | string | Yes | Unique conversation identifier |
 
 **Response** (201 Created):
@@ -280,15 +282,54 @@ Generate an AI-powered blog post.
           }
         ]
       }
+    ],
+    "sources": [
+      { "id": 1, "title": "...", "url": "https://...", "snippet": "...", "provider": "tavily" }
     ]
-  }
+  },
+  "skipped_stages": [
+    { "stage": "fact_check", "reason": "Web research isn't set up on this server." }
+  ]
 }
 ```
+
+`content.sources` is there when research found any; `[1]` in the text is the source with
+`id` 1. `skipped_stages` lists what was asked for and could not run. The post is written
+without it.
 
 **Errors**:
 - `400`: Invalid topic or parameters
 - `429`: Rate limit or quota exceeded
 - `502`: AI provider error
+
+#### POST /generate-blog/stream
+
+The same request, answered with server-sent events while the post is written.
+
+```
+event: plan
+data: {"stages": ["research", "outline", "sections", "fact_check"]}
+
+event: stage
+data: {"stage": "research", "status": "skipped", "reason": "Web research isn't set up on this server."}
+
+event: stage
+data: {"stage": "sections", "status": "started", "current": 3, "total": 8}
+
+event: complete
+data: {"success": true, "type": "blog", "content": {...}, "skipped_stages": [...]}
+```
+
+| Event | Data |
+|-------|------|
+| `plan` | `stages`: what this request goes through, in order, out of `research`, `outline`, `sections`, `proofread`, `humanize`, `seo`, `fact_check` |
+| `stage` | `stage` and its `status` (`started`, `done`, `skipped`); `current` and `total` for a stage in parts; `reason` when skipped |
+| `complete` | The body `POST /generate-blog` returns |
+| `error` | `status` and `detail`: what `POST /generate-blog` would have answered |
+
+Lines starting with `:` are keep-alives. A request refused before writing starts gets an
+ordinary error response. Closing the connection stops the writing, and an unfinished post
+doesn't count toward the quota.
 
 ---
 

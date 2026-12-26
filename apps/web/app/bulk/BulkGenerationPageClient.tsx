@@ -17,6 +17,7 @@ import {
 } from '../../types/bulk'
 import UsageIndicator, { useUsageCheck } from '../../components/UsageIndicator'
 import { API_ENDPOINTS, getDefaultHeaders } from '../../lib/api'
+import { unavailablePasses } from '../../components/PassToggle'
 import { useLlmConfig } from '../../hooks/useLlmConfig'
 import type { LlmProviderType } from '../../types/llm'
 import {
@@ -33,14 +34,16 @@ function useBulkGenerationPageView() {
   const [conversationId] = useState(() => uuidv4())
   const [items, setItems] = useState<BulkDraftItem[]>([])
   const [sharedTone, setSharedTone] = useState('informative')
-  const [useResearch, setUseResearch] = useState(false)
+  const [wantsResearch, setWantsResearch] = useState(false)
   const [proofread, setProofread] = useState(true)
   const [humanize, setHumanize] = useState(true)
   const [parallelLimit, setParallelLimit] = useState(3)
 
   // Tier 1 features: Provider and cost tracking
   const [providerStrategy, setProviderStrategy] = useState<ProviderStrategy>('single')
-  const { config: llmConfig, availableProviders, defaultProvider } = useLlmConfig()
+  const { config: llmConfig, availableProviders, defaultProvider, features } = useLlmConfig()
+  const noResearch = unavailablePasses(features).research
+  const useResearch = wantsResearch && !noResearch
   const [preferredProvider, setPreferredProvider] = useState<LlmProviderType>(defaultProvider)
   const [providerTouched, setProviderTouched] = useState(false)
   const [costEstimate, setCostEstimate] = useState<CostEstimate | null>(null)
@@ -87,7 +90,7 @@ function useBulkGenerationPageView() {
     }
 
     if (contentType === 'marketing-copy') {
-      setUseResearch(true)
+      setWantsResearch(true)
       setHumanize(true)
     }
 
@@ -699,7 +702,7 @@ function useBulkGenerationPageView() {
                 <legend className="sr-only">For every draft</legend>
                 {(
                   [
-                    ['useResearch', 'Use web research', useResearch, setUseResearch],
+                    ['useResearch', 'Use web research', useResearch, setWantsResearch],
                     ['proofread', 'Proofread each draft', proofread, setProofread],
                     ['humanize', 'Humanize each draft', humanize, setHumanize],
                   ] as const
@@ -710,12 +713,18 @@ function useBulkGenerationPageView() {
                       type="checkbox"
                       checked={checked}
                       onChange={(e) => set(e.target.checked)}
-                      disabled={isProcessing}
+                      disabled={isProcessing || (name === 'useResearch' && Boolean(noResearch))}
+                      aria-describedby={name === 'useResearch' && noResearch ? 'no-research' : undefined}
                       className="size-5 accent-foreground"
                     />
                     {label}
                   </label>
                 ))}
+                {noResearch && (
+                  <p id="no-research" className="text-muted-foreground">
+                    {noResearch}
+                  </p>
+                )}
               </fieldset>
             </div>
 

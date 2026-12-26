@@ -477,8 +477,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.request_counts: Dict[str, List[float]] = defaultdict(list)
         self.generation_endpoints = generation_endpoints or {
             "/generate-blog",
+            "/generate-blog/stream",
             "/generate-book",
             "/api/v1/generate-blog",
+            "/api/v1/generate-blog/stream",
             "/api/v1/generate-book",
         }
         self.exclude_paths = exclude_paths or {

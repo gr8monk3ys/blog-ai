@@ -7,9 +7,14 @@ The design decision that matters: generation is a pipeline of small LLM calls, n
 prompt. A post is researched (web search, up to 8 cited sources), outlined, written one
 section at a time with the brand voice summary and research context, then proofread and
 humanized. Two opt-in stages follow: an SEO loop that rewrites until a score threshold is
-met, and a claim-by-claim fact check. Each stage is a plain function in `apps/api/src/` with its own tests, so a bad stage is
-diagnosable and swappable. Providers (OpenAI, Anthropic, Gemini) sit behind one
-`generate_text()` with retries and per-operation rate limits.
+met, and a claim-by-claim fact check. Each stage is a plain function in `apps/api/src/` with
+its own tests, so a bad stage is diagnosable and swappable. The generator shows each stage as
+it happens (server-sent events), and names any stage that couldn't run and why.
+
+Providers (OpenAI, Anthropic, and Gemini as an optional install) sit behind one
+`generate_text()`: rate limits, timeouts, dropped connections and server errors are tried up
+to three times, refused requests once. Research runs on whichever of SerpApi (or SerpBase),
+Tavily and Metaphor has a key.
 
 ![Blog AI homepage](docs/screenshot.png)
 

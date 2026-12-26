@@ -1,3 +1,3 @@
-# Optional Gemini provider (not installed on Vercel: too large for the 250 MB limit)
+# Optional Gemini provider. Not installed on Vercel, where the function size is limited to 250 MB.
 -r requirements.txt
-google-generativeai>=0.8.6
+google-genai>=3.0.0,<4.0.0
