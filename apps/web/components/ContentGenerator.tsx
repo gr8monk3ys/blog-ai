@@ -4,6 +4,8 @@ import { Toggle } from './ui/Toggle';
 import { BlogGenerationOptions } from '../types/blog';
 import { BlogGenerationResponse, ContentGenerationResponse } from '../types/content';
 import { API_ENDPOINTS, ApiError, checkServerConnection, apiFetchWithRetry } from '../lib/api';
+import { historyApi } from '../lib/history-api';
+import { blogContentToPlainText } from '../lib/blog-text';
 import { useUsageCheck } from './UsageIndicator';
 import BrandVoiceSelector from './brand/BrandVoiceSelector'
 import type { BrandProfile } from '../types/brand'
@@ -142,6 +144,31 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
     };
   };
 
+  // The post is already on screen, so a failed save must not look like a failed generation.
+  const saveToHistory = async (post: BlogGenerationResponse['content'], startedAt: number) => {
+    try {
+      await historyApi.saveGeneration({
+        tool_id: 'blog-post-generator',
+        tool_name: 'Blog Post Generator',
+        title: post.title,
+        inputs: { topic, keywords, tone },
+        output: blogContentToPlainText(post),
+        provider: providerType,
+        execution_time_ms: Date.now() - startedAt,
+      })
+    } catch (err) {
+      console.error('Failed to save to history:', err)
+    }
+  }
+
+  const showAndSave = (data: BlogGenerationResponse, startedAt: number) => {
+    if (!data.success) {
+      throw new Error((data as unknown as Record<string, unknown>).detail as string || 'Failed to generate content');
+    }
+    setContent(data);
+    void saveToHistory(data.content, startedAt);
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -184,6 +211,7 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
       }
 
       // Server is running, make the real request with retry for transient failures
+      const startedAt = Date.now();
       const data = await apiFetchWithRetry<BlogGenerationResponse>(
         API_ENDPOINTS.generateBlog,
         {
@@ -207,10 +235,7 @@ function useContentGeneratorView({ conversationId, setContent, setLoading }: Con
         }
       );
 
-      if (!data.success) {
-        throw new Error((data as unknown as Record<string, unknown>).detail as string || 'Failed to generate content');
-      }
-      setContent(data);
+      showAndSave(data, startedAt);
     } catch (err) {
       console.error('Error generating content:', err);
       const status = err instanceof ApiError ? err.status : undefined

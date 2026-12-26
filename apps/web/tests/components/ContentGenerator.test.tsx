@@ -10,6 +10,12 @@ const { mockCheckServerConnection, mockApiFetchWithRetry, mockCheckUsage } = vi.
   mockCheckUsage: vi.fn(),
 }))
 
+const { mockSaveGeneration } = vi.hoisted(() => ({ mockSaveGeneration: vi.fn() }))
+
+vi.mock('../../lib/history-api', () => ({
+  historyApi: { saveGeneration: mockSaveGeneration },
+}))
+
 const { mockUseLlmConfig } = vi.hoisted(() => ({
   mockUseLlmConfig: vi.fn(() => ({
     availableProviders: ['openai', 'anthropic', 'gemini'],
@@ -95,6 +101,7 @@ describe('ContentGenerator', () => {
       availableProviders: ['openai', 'anthropic', 'gemini'],
       defaultProvider: 'openai',
     })
+    mockSaveGeneration.mockResolvedValue({ id: 'saved-1' })
     mockCheckUsage.mockResolvedValue(true)
     mockCheckServerConnection.mockResolvedValue(true)
     mockApiFetchWithRetry.mockResolvedValue({
@@ -316,6 +323,45 @@ describe('ContentGenerator', () => {
         expect(body.tone).toBe('professional')
         expect(body.conversation_id).toBe('test-conversation-123')
       })
+    })
+
+    it('saves a finished post to History, so leaving the page does not lose it', async () => {
+      const content = {
+        title: 'Bread at home',
+        description: 'Bake it.',
+        date: '',
+        image: '',
+        tags: [],
+        sections: [{ title: 'Introduction', subtopics: [{ title: '', content: 'One.\n\nTwo.' }] }],
+      }
+      mockApiFetchWithRetry.mockResolvedValue({ success: true, type: 'blog', content })
+      const user = userEvent.setup()
+      render(<ContentGenerator {...defaultProps} />)
+      await user.type(screen.getByLabelText(/what would you like to write about/i), 'Bread')
+      fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
+
+      await waitFor(() => expect(mockSaveGeneration).toHaveBeenCalledTimes(1))
+      expect(mockSaveGeneration).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tool_id: 'blog-post-generator',
+          title: 'Bread at home',
+          inputs: expect.objectContaining({ topic: 'Bread', tone: 'informative' }),
+          output: 'Bread at home\n\nBake it.\n\n## Introduction\n\nOne.\n\nTwo.',
+          provider: 'openai',
+        })
+      )
+    })
+
+    it('still shows the post when saving it to History fails', async () => {
+      mockSaveGeneration.mockRejectedValue(new Error('down'))
+      const user = userEvent.setup()
+      render(<ContentGenerator {...defaultProps} />)
+      await user.type(screen.getByLabelText(/what would you like to write about/i), 'Bread')
+      fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
+
+      await waitFor(() => expect(mockSaveGeneration).toHaveBeenCalled())
+      expect(mockSetContent).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
     it('should prevent submission when usage limit is reached', async () => {
