@@ -56,6 +56,35 @@ cd apps/api && DEV_MODE=true OPENAI_API_KEY=test pytest -q                # API
 CI (`.github/workflows/ci.yml`) runs all of the above plus per-route coverage floors,
 a fresh-install migration smoke test, and DB-backed tests against Postgres 16.
 
+## Test purchase
+
+One command walks the paid path in a real browser, in Stripe **test mode**, against
+servers it starts on your machine: sign up, use up the free plan, a declined card
+(4000 0000 0000 0002), pay for Pro with 4242 4242 4242 4242, train-a-voice unlocked,
+cancel in the billing portal, refund. It prints `PASSED` or `FAILED` per step and exits
+non-zero on any failure. No real card is charged: it refuses anything but `sk_test_` /
+`pk_test_` keys, reads no `.env` file, and deletes the test customer and Clerk user it
+made.
+
+Needs bun, uv, the Stripe CLI and Postgres (local binaries or Docker). Check first:
+
+```bash
+scripts/purchase-test.sh --dry-run
+brew install stripe/stripe-cli/stripe postgresql@16    # if it lists either as missing
+```
+
+Then, with the Stripe **test** secret key and the blog-ai Clerk **development** secret key:
+
+```bash
+STRIPE_TEST_SECRET_KEY=sk_test_... CLERK_TEST_SECRET_KEY=sk_test_... scripts/purchase-test.sh
+```
+
+The first run creates the test prices `blog_ai_starter_monthly` and
+`blog_ai_pro_monthly` and reuses them after that. The cancel step needs the customer
+portal saved once in test mode (Stripe Dashboard, Settings, Billing, Customer portal,
+Save); the script says so if it isn't. A failed step leaves its screenshot and trace in
+`apps/web/test-results/purchase/`.
+
 ## Deploy
 
 Both apps run on Vercel: the web app as project `blog-ai`
