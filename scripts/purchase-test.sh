@@ -193,7 +193,7 @@ echo "==> Stand-in LLM and the API ($API_URL); Clerk, email, Redis and Sentry un
 start llm "${DRIVER[@]}" llm "$LLM_PORT"
 start api ENVIRONMENT=development DATABASE_URL="$DATABASE_URL" ALLOWED_ORIGINS=http://localhost:3000 \
   OPENAI_API_KEY=sk-purchase-test-stand-in OPENAI_BASE_URL="http://127.0.0.1:$LLM_PORT/v1" \
-  LLM_RATE_LIMIT_PER_MINUTE=1000 \
+  LLM_RATE_LIMIT_PER_MINUTE=1000 RATE_LIMIT_ENABLED=false \
   STRIPE_WEBHOOK_SECRET="$WEBHOOK_SECRET" STRIPE_BILLING_PORTAL_CONFIGURATION_ID="$PORTAL_ID" \
   STRIPE_PRICE_ID_STARTER="$STRIPE_PRICE_ID_STARTER" STRIPE_PRICE_ID_PRO="$STRIPE_PRICE_ID_PRO" \
   uv run --project "$API_DIR" --frozen --quiet --directory "$API_DIR" \
