@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ContentGenerator from '../../components/ContentGenerator'
@@ -57,6 +57,14 @@ vi.mock('../../components/UsageIndicator', () => ({
   }),
 }))
 
+const { mockPlanAccess } = vi.hoisted(() => ({
+  mockPlanAccess: vi.fn((): 'checking' | 'included' | 'locked' => 'included'),
+}))
+
+vi.mock('../../hooks/usePlanFeature', () => ({
+  usePlanFeature: () => mockPlanAccess(),
+}))
+
 vi.mock('../../hooks/useLlmConfig', () => ({
   useLlmConfig: () => mockUseLlmConfig(),
 }))
@@ -87,6 +95,10 @@ vi.mock('../../components/brand/BrandVoiceSelector', () => ({
 }))
 
 describe('ContentGenerator', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   const mockSetContent = vi.fn()
   const mockSetLoading = vi.fn()
   const defaultProps = {
@@ -102,7 +114,8 @@ describe('ContentGenerator', () => {
       defaultProvider: 'openai',
     })
     mockSaveGeneration.mockResolvedValue({ id: 'saved-1' })
-    mockCheckUsage.mockResolvedValue(true)
+    mockPlanAccess.mockReturnValue('included')
+    mockCheckUsage.mockResolvedValue({ allowed: true, message: null })
     mockCheckServerConnection.mockResolvedValue(true)
     mockApiFetchWithRetry.mockResolvedValue({
       success: true,
@@ -130,11 +143,22 @@ describe('ContentGenerator', () => {
     })
 
     it('should render advanced options switches', () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
       render(<ContentGenerator {...defaultProps} />)
 
       expect(screen.getByText('Use web research')).toBeInTheDocument()
       expect(screen.getByText('Proofread content')).toBeInTheDocument()
       expect(screen.getByText('Humanize content')).toBeInTheDocument()
+    })
+
+    it('hides web research when this deployment has no research keys', () => {
+      // Without SERP/Tavily keys the API raises ResearchError and the draft fails.
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', '')
+      render(<ContentGenerator {...defaultProps} />)
+
+      expect(screen.queryByText('Use web research')).toBeNull()
+      expect(screen.queryByLabelText(/enable web research/i)).toBeNull()
+      expect(screen.getByText('Proofread content')).toBeInTheDocument()
     })
 
     it('should render submit button', () => {
@@ -364,8 +388,30 @@ describe('ContentGenerator', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
+    it('shows the API\'s own limit message when the quota check refuses', async () => {
+      // The API says which limit was hit and when it resets; a generic line
+      // dropped both ("monthly, resets <date>").
+      mockCheckUsage.mockResolvedValue({
+        allowed: false,
+        message: 'Monthly quota of 5 generations exceeded. Resets on 2027-01-01.',
+      })
+
+      render(<ContentGenerator {...defaultProps} />)
+
+      fireEvent.change(
+        screen.getByLabelText(/what would you like to write about/i),
+        { target: { value: 'Limited Topic' } }
+      )
+      fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
+
+      expect(
+        await screen.findByText('Monthly quota of 5 generations exceeded. Resets on 2027-01-01.')
+      ).toBeInTheDocument()
+      expect(mockApiFetchWithRetry).not.toHaveBeenCalled()
+    })
+
     it('should prevent submission when usage limit is reached', async () => {
-      mockCheckUsage.mockResolvedValue(false)
+      mockCheckUsage.mockResolvedValue({ allowed: false, message: null })
 
       render(<ContentGenerator {...defaultProps} />)
 
@@ -691,6 +737,7 @@ describe('ContentGenerator', () => {
 
   describe('Option Toggles', () => {
     it('should toggle advanced option switches', async () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
       const user = userEvent.setup()
       render(<ContentGenerator {...defaultProps} />)
 
@@ -709,6 +756,31 @@ describe('ContentGenerator', () => {
       expect(researchToggle).toHaveAttribute('aria-checked', 'true')
       expect(proofreadToggle).toHaveAttribute('aria-checked', 'false')
       expect(humanizeToggle).toHaveAttribute('aria-checked', 'false')
+    })
+
+    // The API refuses seo_optimize and fact_check below Pro (require_pro_tier in
+    // routes/blog.py). Free users saw both switches with nothing saying so, and
+    // turning one on ended in "This feature requires a Pro plan".
+    it('marks SEO optimize and Fact check as Pro and keeps them off for a plan without Pro', () => {
+      mockPlanAccess.mockReturnValue('locked')
+      render(<ContentGenerator {...defaultProps} />)
+
+      for (const name of [/enable seo optimization/i, /enable fact checking/i]) {
+        const toggle = screen.getByLabelText(name)
+        expect(toggle).toBeDisabled()
+        expect(toggle).toHaveAttribute('aria-checked', 'false')
+      }
+      expect(screen.getAllByText('Pro')).toHaveLength(2)
+      expect(screen.getByRole('link', { name: /pro plan/i })).toHaveAttribute('href', '/pricing')
+    })
+
+    it('leaves SEO optimize and Fact check usable on Pro', () => {
+      mockPlanAccess.mockReturnValue('included')
+      render(<ContentGenerator {...defaultProps} />)
+
+      expect(screen.getByLabelText(/enable seo optimization/i)).toBeEnabled()
+      expect(screen.getByLabelText(/enable fact checking/i)).toBeEnabled()
+      expect(screen.queryByText('Pro')).toBeNull()
     })
   })
 })

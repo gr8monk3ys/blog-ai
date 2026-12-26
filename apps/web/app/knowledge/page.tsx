@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getClerkUserIdOrNull } from '../../lib/clerk-auth'
+import { features } from '../../lib/features'
 import KnowledgePage from './KnowledgePage'
 
 export const metadata: Metadata = {
@@ -10,6 +11,8 @@ export const metadata: Metadata = {
 }
 
 export default async function KnowledgeBaseRoute() {
+  // The header hides this page's link while the feature is off; so does the URL.
+  if (!features.knowledgeBase) notFound()
   const userId = await getClerkUserIdOrNull()
   if (!userId) {
     redirect('/sign-in')

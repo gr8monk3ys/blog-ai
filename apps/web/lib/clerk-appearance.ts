@@ -40,18 +40,30 @@ export const clerkAppearance = {
   },
 } as const
 
+/** Clerk would fill {{applicationName}} with the dashboard's slug, "blog-ai". */
+const CONTINUE = 'to continue to Blog AI'
+
 /**
  * Clerk's wording, handed to <ClerkProvider>. The sign-in and sign-up pages
  * carry their own h1 above the form, so Clerk's first-step title ("Sign in to
  * blog-ai", using the dashboard's lowercase app slug) and subtitle were a
  * second heading saying the same thing. They are blanked on the start step
- * only; later steps ("Check your email", ...) keep Clerk's own heading.
+ * only; later steps ("Check your email", ...) keep Clerk's own heading, but
+ * every subtitle that would name the app names the product instead.
  */
 export const clerkLocalization = {
   signIn: {
     start: { title: '', subtitle: '', titleCombined: '', subtitleCombined: '' },
+    alternativePhoneCodeProvider: { subtitle: CONTINUE },
+    emailCode: { subtitle: CONTINUE },
+    emailCodeMfa: { subtitle: CONTINUE },
+    emailLink: { subtitle: CONTINUE },
+    emailLinkMfa: { subtitle: CONTINUE },
+    phoneCode: { subtitle: CONTINUE },
+    ssoBypass: { code: { subtitle: CONTINUE } },
   },
   signUp: {
     start: { title: '', subtitle: '' },
+    emailLink: { subtitle: CONTINUE },
   },
 }

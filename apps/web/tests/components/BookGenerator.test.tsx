@@ -1,5 +1,5 @@
 import { fromPartial } from '@total-typescript/shoehorn'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import BookGenerator from '../../components/BookGenerator'
@@ -57,6 +57,10 @@ vi.mock('../../components/brand/BrandVoiceSelector', () => ({
 }))
 
 describe('BookGenerator', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   const mockSetContent = vi.fn()
   const mockSetLoading = vi.fn()
   const defaultProps = {
@@ -101,11 +105,20 @@ describe('BookGenerator', () => {
     })
 
     it('should render advanced options switches', () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
       render(<BookGenerator {...defaultProps} />)
 
       expect(screen.getByText('Use web research')).toBeInTheDocument()
       expect(screen.getByText('Proofread content')).toBeInTheDocument()
       expect(screen.getByText('Humanize content')).toBeInTheDocument()
+    })
+
+    it('hides web research when this deployment has no research keys', () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', '')
+      render(<BookGenerator {...defaultProps} />)
+
+      expect(screen.queryByText('Use web research')).toBeNull()
+      expect(screen.getByText('Proofread content')).toBeInTheDocument()
     })
 
     it('should render submit button', () => {
@@ -474,6 +487,7 @@ describe('BookGenerator', () => {
 
   describe('Option Toggles', () => {
     it('should toggle advanced option switches', async () => {
+      vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
       const user = userEvent.setup()
       render(<BookGenerator {...defaultProps} />)
 

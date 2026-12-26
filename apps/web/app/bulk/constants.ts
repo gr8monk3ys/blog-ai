@@ -13,10 +13,11 @@ export const TONE_OPTIONS = [
   { value: 'technical', label: 'Technical' },
 ]
 
-export const PROVIDER_META: Record<LlmProviderType, { label: string; cost: string }> = {
-  openai: { label: 'OpenAI', cost: '$$$' },
-  anthropic: { label: 'Anthropic', cost: '$$' },
-  gemini: { label: 'Gemini', cost: '$' },
+// Provider names only: what a provider costs us is not the customer's business.
+export const PROVIDER_LABELS: Record<LlmProviderType, string> = {
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  gemini: 'Gemini',
 }
 
 export const STRATEGY_OPTIONS: { value: ProviderStrategy; label: string; description: string }[] = [
