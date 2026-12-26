@@ -87,7 +87,7 @@ export default function GeneratePageClient() {
                   {section.subtopics.map((subtopic, subtopicIdx) => (
                     <div key={subtopicIdx} className="mt-5">
                       {subtopic.title && <h4 className="text-subsection mb-1">{subtopic.title}</h4>}
-                      <p className="text-[1.0625rem] leading-relaxed">{subtopic.content}</p>
+                      <p className="text-[1.0625rem] leading-relaxed whitespace-pre-wrap">{subtopic.content}</p>
                     </div>
                   ))}
                 </section>
