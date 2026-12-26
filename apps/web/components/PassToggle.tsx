@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { Description, Field } from '@headlessui/react'
 import { Toggle } from './ui/Toggle'
 import type { LlmFeatureFlags } from '../types/llm'
 
@@ -28,9 +28,8 @@ export function PassToggle({
   onChange: (checked: boolean) => void
   unavailable?: string
 }): React.ReactElement {
-  const reasonId = useId()
   return (
-    <div>
+    <Field>
       <div className="flex items-center justify-between gap-3">
         <span>{label}</span>
         <Toggle
@@ -38,14 +37,11 @@ export function PassToggle({
           onChange={onChange}
           disabled={Boolean(unavailable)}
           aria-label={toggleLabel}
-          aria-describedby={unavailable ? reasonId : undefined}
         />
       </div>
       {unavailable && (
-        <p id={reasonId} className="mt-1 text-muted-foreground">
-          {unavailable}
-        </p>
+        <Description className="mt-1 text-muted-foreground">{unavailable}</Description>
       )}
-    </div>
+    </Field>
   )
 }

@@ -17,7 +17,6 @@ export function Toggle({
   id?: string
   'aria-label'?: string
   'aria-labelledby'?: string
-  'aria-describedby'?: string
 }): React.ReactElement {
   return (
     <Switch
