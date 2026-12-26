@@ -261,13 +261,34 @@ function UsageDetails({ usage, showUpgradePrompt }: UsageDetailsProps) {
   )
 }
 
+/**
+ * May the user generate now? When not, `message` is the API's own words for
+ * which limit was hit and when it resets (null if it sent none).
+ */
+export interface UsageCheckResult {
+  allowed: boolean
+  message: string | null
+}
+
+const ALLOWED: UsageCheckResult = { allowed: true, message: null }
+
+async function quotaErrorMessage(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = await response.json()
+    const error = body && typeof body === 'object' ? (body as { error?: unknown }).error : null
+    return typeof error === 'string' && error ? error : null
+  } catch {
+    return null
+  }
+}
+
 // Export a hook for checking usage before generation
 export function useUsageCheck() {
   const [canGenerate, setCanGenerate] = useState(true)
   const [remaining, setRemaining] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const checkUsage = async (): Promise<boolean> => {
+  const checkUsage = async (): Promise<UsageCheckResult> => {
     setLoading(true)
     try {
       const response = await fetch(API_ENDPOINTS.usage.check, {
@@ -277,12 +298,12 @@ export function useUsageCheck() {
       if (response.status === 429) {
         setCanGenerate(false)
         setRemaining(0)
-        return false
+        return { allowed: false, message: await quotaErrorMessage(response) }
       }
 
       if (!response.ok) {
         // Allow generation if we can't check (fail open for dev mode)
-        return true
+        return ALLOWED
       }
 
       const data = (await response.json()) as Partial<UsageCheckResponse>
@@ -295,11 +316,11 @@ export function useUsageCheck() {
           ? data.remaining
           : null
       setRemaining(rem)
-      return !!data.has_quota
+      return { allowed: !!data.has_quota, message: null }
     } catch (err) {
       console.error('Error checking usage:', err)
       // Fail open for development
-      return true
+      return ALLOWED
     } finally {
       setLoading(false)
     }

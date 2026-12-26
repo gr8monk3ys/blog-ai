@@ -37,7 +37,7 @@ vi.mock('../../../components/UsageIndicator', () => ({
     canGenerate: true,
     remaining: null,
     loading: false,
-    checkUsage: vi.fn().mockResolvedValue(true),
+    checkUsage: vi.fn().mockResolvedValue({ allowed: true, message: null }),
   }),
 }))
 

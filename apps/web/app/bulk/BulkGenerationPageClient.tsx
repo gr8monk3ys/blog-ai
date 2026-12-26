@@ -277,9 +277,9 @@ function useBulkGenerationPageView() {
     }
 
     // Check usage before starting
-    const hasUsage = await checkUsage()
-    if (!hasUsage) {
-      setError('You have reached your usage limit. Upgrade to continue.')
+    const usage = await checkUsage()
+    if (!usage.allowed) {
+      setError(usage.message ?? 'You have reached your usage limit. Upgrade to continue.')
       return
     }
 

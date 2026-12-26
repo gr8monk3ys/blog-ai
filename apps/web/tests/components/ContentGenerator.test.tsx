@@ -106,7 +106,7 @@ describe('ContentGenerator', () => {
       defaultProvider: 'openai',
     })
     mockSaveGeneration.mockResolvedValue({ id: 'saved-1' })
-    mockCheckUsage.mockResolvedValue(true)
+    mockCheckUsage.mockResolvedValue({ allowed: true, message: null })
     mockCheckServerConnection.mockResolvedValue(true)
     mockApiFetchWithRetry.mockResolvedValue({
       success: true,
@@ -379,8 +379,30 @@ describe('ContentGenerator', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
+    it('shows the API\'s own limit message when the quota check refuses', async () => {
+      // The API says which limit was hit and when it resets; a generic line
+      // dropped both ("monthly, resets <date>").
+      mockCheckUsage.mockResolvedValue({
+        allowed: false,
+        message: 'Monthly quota of 5 generations exceeded. Resets on 2027-01-01.',
+      })
+
+      render(<ContentGenerator {...defaultProps} />)
+
+      fireEvent.change(
+        screen.getByLabelText(/what would you like to write about/i),
+        { target: { value: 'Limited Topic' } }
+      )
+      fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
+
+      expect(
+        await screen.findByText('Monthly quota of 5 generations exceeded. Resets on 2027-01-01.')
+      ).toBeInTheDocument()
+      expect(mockApiFetchWithRetry).not.toHaveBeenCalled()
+    })
+
     it('should prevent submission when usage limit is reached', async () => {
-      mockCheckUsage.mockResolvedValue(false)
+      mockCheckUsage.mockResolvedValue({ allowed: false, message: null })
 
       render(<ContentGenerator {...defaultProps} />)
 

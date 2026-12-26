@@ -186,10 +186,13 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
       }
 
       // Check usage limit before generating
-      const hasUsage = await checkUsage();
-      if (!hasUsage) {
+      const usage = await checkUsage();
+      if (!usage.allowed) {
         setErrorKind('limit');
-        setError('You have reached your usage limit. Upgrade your plan to continue generating content.');
+        setError(
+          usage.message ??
+            'You have reached your usage limit. Upgrade your plan to continue generating content.'
+        );
         setLoading(false);
         return;
       }
