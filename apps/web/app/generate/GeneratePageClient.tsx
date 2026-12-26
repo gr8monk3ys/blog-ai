@@ -11,7 +11,12 @@ import { Working } from '../../components/ui/Working'
 import { blogContentToPlainText } from '../../lib/blog-text'
 import type { ContentGenerationResponse } from '../../types/content'
 
-export default function GeneratePageClient() {
+interface GeneratePageClientProps {
+  /** Fills in the topic when another page links here with one (?topic=). */
+  initialTopic?: string
+}
+
+export default function GeneratePageClient({ initialTopic }: GeneratePageClientProps) {
   const conversationId = useId()
   const [content, setContent] = useState<ContentGenerationResponse | null>(null)
   const [loading, setLoading] = useState(false)
@@ -35,6 +40,7 @@ export default function GeneratePageClient() {
       <div className="sheet p-5 sm:p-8">
         <ContentGenerator
           conversationId={conversationId}
+          initialTopic={initialTopic}
           setContent={setContent}
           setLoading={setLoading}
         />

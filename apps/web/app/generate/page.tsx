@@ -9,10 +9,15 @@ export const metadata: Metadata = {
     'Generate brand-consistent, SEO-structured blog posts in your own voice.',
 }
 
-export default async function GeneratePage() {
+interface GeneratePageProps {
+  searchParams: Promise<{ topic?: string | string[] }>
+}
+
+export default async function GeneratePage({ searchParams }: GeneratePageProps) {
   const userId = await getClerkUserIdOrNull()
   if (!userId) {
     redirect('/sign-in')
   }
-  return <GeneratePageClient />
+  const { topic } = await searchParams
+  return <GeneratePageClient initialTopic={typeof topic === 'string' ? topic : ''} />
 }

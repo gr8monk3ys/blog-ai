@@ -184,22 +184,8 @@ function useOnboardingWizardView({
     }
   }, [saveBrandProfile])
 
-  const buildActivationHref = useCallback((): string => {
-    const params = new URLSearchParams()
-
-    if (formData.topicSuggestion.trim()) {
-      params.set('topic', formData.topicSuggestion.trim())
-    }
-    if (formData.toneKeywords.length > 0) {
-      params.set('tone', formData.toneKeywords[0] ?? formData.writingStyle)
-    } else {
-      params.set('tone', formData.writingStyle)
-    }
-    params.set('source', 'onboarding')
-    params.set('contentType', formData.firstContentType)
-
-    return `/bulk?${params.toString()}`
-  }, [formData.firstContentType, formData.topicSuggestion, formData.toneKeywords, formData.writingStyle])
+  const topic = formData.topicSuggestion.trim()
+  const firstPostHref = topic ? `/generate?${new URLSearchParams({ topic })}` : '/generate'
 
   /* ---- keyboard navigation ---- */
 
@@ -431,7 +417,7 @@ function useOnboardingWizardView({
           You’re set{formData.name ? `, ${formData.name}` : ''}
         </h1>
         <p className="mt-2 text-lg">
-          A good first run is a small batch, using the topic you just picked.
+          Your topic is ready. Write one post and see how it reads.
         </p>
 
         {saveError && (
@@ -470,11 +456,11 @@ function useOnboardingWizardView({
 
       <div>
         <Link
-          href={buildActivationHref()}
+          href={firstPostHref}
           className="cta-primary h-12 rounded-xs px-7 text-base"
           data-autofocus="true"
         >
-          Start my first batch
+          Write my first post
         </Link>
         <p className="mt-5 flex flex-wrap gap-x-6">
           <Link href="/brand" className="label-link">
