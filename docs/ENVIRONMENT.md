@@ -139,6 +139,7 @@ dropped: the web app has no Stripe.js and never read it.
 | `BLOGAI_BASE_URL` | dev only | API | scripts/smoke_test.py: API base URL to probe. |
 | `BLOGAI_ORG_ID` | dev only | API | scripts/smoke_test.py: organisation to probe. |
 | `BLOGAI_TIMEOUT_SECONDS` | dev only | API | scripts/smoke_test.py: per-request timeout. |
+| `PURCHASE_API_URL` | dev only | API | scripts/purchase_test.py: the local API the purchase test drives (set by scripts/purchase-test.sh). |
 | `BOOK_SECTION_WORKERS` | optional | API | Parallel section writers for book generation. |
 | `BUFFER_ACCESS_TOKEN` | optional | API | Buffer publishing (covers Facebook/Instagram, which have no direct OAuth here). |
 | `CHROMA_PERSIST_PATH` | optional | API | Chroma on-disk path. |
@@ -247,6 +248,7 @@ dropped: the web app has no Stripe.js and never read it.
 | `STRIPE_PRICE_ID_BUSINESS_MONTHLY` | optional | API | Stripe price id (Business tier, hidden unless ENABLE_BUSINESS_TIER). |
 | `STRIPE_PRICE_ID_BUSINESS_YEARLY` | optional | API | Stripe price id (Business tier). |
 | `STRIPE_PRICE_ID_PRO` | optional | API | Legacy unsuffixed fallback. |
+| `STRIPE_BILLING_PORTAL_CONFIGURATION_ID` | optional | API | Billing portal configuration (bpc_...) for portal sessions; unset uses the dashboard default. |
 | `STRIPE_PRICE_ID_PRO_MONTHLY` | optional | API | Stripe price id. |
 | `STRIPE_PRICE_ID_PRO_YEARLY` | optional | API | Stripe price id. |
 | `STRIPE_PRICE_ID_STARTER` | optional | API | Legacy unsuffixed fallback for the monthly id; /health/stripe still checks these names. |

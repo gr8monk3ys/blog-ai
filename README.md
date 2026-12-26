@@ -58,32 +58,33 @@ a fresh-install migration smoke test, and DB-backed tests against Postgres 16.
 
 ## Test purchase
 
-One command walks the paid path in a real browser, in Stripe **test mode**, against
-servers it starts on your machine: sign up, use up the free plan, a declined card
-(4000 0000 0000 0002), pay for Pro with 4242 4242 4242 4242, train-a-voice unlocked,
-cancel in the billing portal, refund. It prints `PASSED` or `FAILED` per step and exits
-non-zero on any failure. No real card is charged: it refuses anything but `sk_test_` /
-`pk_test_` keys, reads no `.env` file, and deletes the test customer and Clerk user it
-made.
+One command walks the paid path in Stripe **test mode**, server-side against the API
+it starts on your machine (no browser): a fresh Free user, the Free limit, Checkout
+sessions for Starter and Pro, a declined card (`pm_card_chargeDeclined`), paying for Pro
+(`pm_card_visa`) with the completed checkout delivered as a signed webhook, voice
+training and more drafts on Pro, a billing portal session, cancelling (Pro kept until
+the period ends) and a refund (Pro ends at once). It prints `PASSED` or `FAILED` per
+step and exits non-zero on any failure.
 
-Needs bun, uv, the Stripe CLI and Postgres (local binaries or Docker). Check first:
+It needs only a Stripe **test** secret key, which it asks for with hidden input and
+refuses unless it starts with `sk_test_`; the key is never printed or saved. It clones
+the repo into a temp folder, runs Postgres in Docker on a random `127.0.0.1` port and a
+stand-in for the LLM, leaves Clerk, email, Redis and Sentry unset, and removes all of it
+on exit. Webhooks are signed with a secret made up for the run, so no Stripe CLI is
+needed. The first run creates the test prices `blog_ai_starter_monthly` and
+`blog_ai_pro_monthly` and a billing portal configuration through the API (no dashboard
+step); later runs reuse them. The test customer is deleted at the end.
+
+Needs Docker (running), `gh` (logged in), git, uv, openssl, curl and about 3 GB free;
+`--dry-run` checks all of that and prints the fix for anything missing. From any folder:
 
 ```bash
-scripts/purchase-test.sh --dry-run
-brew install stripe/stripe-cli/stripe postgresql@16    # if it lists either as missing
+gh api "repos/gr8monk3ys/blog-ai/contents/scripts/purchase-test.sh?ref=main" -H "Accept: application/vnd.github.raw" > ~/blog-ai-purchase-test.sh && bash ~/blog-ai-purchase-test.sh
 ```
 
-Then, with the Stripe **test** secret key and the blog-ai Clerk **development** secret key:
-
-```bash
-STRIPE_TEST_SECRET_KEY=sk_test_... CLERK_TEST_SECRET_KEY=sk_test_... scripts/purchase-test.sh
-```
-
-The first run creates the test prices `blog_ai_starter_monthly` and
-`blog_ai_pro_monthly` and reuses them after that. The cancel step needs the customer
-portal saved once in test mode (Stripe Dashboard, Settings, Billing, Customer portal,
-Save); the script says so if it isn't. A failed step leaves its screenshot and trace in
-`apps/web/test-results/purchase/`.
+Add `--ref <branch>` to test a branch, `--dry-run` to only check the machine. The driver
+is `scripts/purchase_test.py`; its guards are tested in
+`apps/api/tests/test_purchase_test_script.py`.
 
 ## Deploy
 
