@@ -46,8 +46,21 @@ class ConversationStore(ABC):
         """Return the full ChatContext for a conversation, or None."""
 
     @abstractmethod
-    async def save_context(self, conversation_id: str, context: ChatContext) -> None:
-        """Persist the full ChatContext (including working_content, etc.)."""
+    async def save_context(
+        self,
+        conversation_id: str,
+        context: ChatContext,
+        user_id: Optional[str] = None,
+    ) -> None:
+        """Persist the full ChatContext (including working_content, etc.).
+
+        ``user_id`` becomes the owner when the conversation is first saved;
+        an existing owner is never changed.
+        """
+
+    @abstractmethod
+    async def get_owner(self, conversation_id: str) -> Optional[str]:
+        """Return the owning user ID, or None if unknown or not stored."""
 
     @abstractmethod
     async def clear_conversation(self, conversation_id: str) -> bool:
@@ -186,17 +199,27 @@ class InMemoryConversationStore(ConversationStore):
             self._touch(conversation_id)
             return entry.context
 
-    async def save_context(self, conversation_id: str, context: ChatContext) -> None:
+    async def save_context(
+        self,
+        conversation_id: str,
+        context: ChatContext,
+        user_id: Optional[str] = None,
+    ) -> None:
         with self._lock:
             self._evict_expired()
             entry = self._store.get(conversation_id)
             if entry is None:
-                entry = _ConversationEntry(context)
+                entry = _ConversationEntry(context, user_id=user_id)
                 self._store[conversation_id] = entry
             else:
                 entry.context = context
             self._touch(conversation_id)
             self._ensure_capacity()
+
+    async def get_owner(self, conversation_id: str) -> Optional[str]:
+        with self._lock:
+            entry = self._store.get(conversation_id)
+            return entry.user_id if entry else None
 
     async def clear_conversation(self, conversation_id: str) -> bool:
         with self._lock:
@@ -306,18 +329,33 @@ class RedisConversationStore(ConversationStore):
         data = json.loads(raw)
         return _context_from_dict(data.get("context", {}))
 
-    async def save_context(self, conversation_id: str, context: ChatContext) -> None:
+    async def save_context(
+        self,
+        conversation_id: str,
+        context: ChatContext,
+        user_id: Optional[str] = None,
+    ) -> None:
         key = self._conv_key(conversation_id)
         raw = await self._redis.get(key)
         if raw:
             data = json.loads(raw)
         else:
-            data = {"created_at": time.time()}
+            data = {"user_id": user_id, "created_at": time.time()}
 
         data["context"] = _context_to_dict(context)
         data["updated_at"] = time.time()
 
         await self._redis.set(key, json.dumps(data), ex=self._ttl)
+
+        owner = data.get("user_id")
+        if owner:
+            await self._redis.zadd(self._user_key(owner), {conversation_id: time.time()})
+
+    async def get_owner(self, conversation_id: str) -> Optional[str]:
+        raw = await self._redis.get(self._conv_key(conversation_id))
+        if not raw:
+            return None
+        return json.loads(raw).get("user_id")
 
     async def clear_conversation(self, conversation_id: str) -> bool:
         key = self._conv_key(conversation_id)

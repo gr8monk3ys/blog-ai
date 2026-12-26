@@ -205,6 +205,28 @@ class ConversationListResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Helper: ownership
+# ---------------------------------------------------------------------------
+
+
+async def _load_owned_context(
+    store: ConversationStore, conversation_id: str, user_id: str
+) -> Optional[ChatContext]:
+    """Return the caller's conversation context, or None if the ID is unused.
+
+    A conversation owned by someone else, or with no recorded owner, is
+    reported as not found so its ID is not confirmed to exist.
+    """
+    context = await store.get_context(conversation_id)
+    if context is not None and await store.get_owner(conversation_id) != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Conversation not found",
+        )
+    return context
+
+
+# ---------------------------------------------------------------------------
 # Helper: resolve brand voice summary
 # ---------------------------------------------------------------------------
 
@@ -285,7 +307,7 @@ async def send_message(
     engine = _get_chat_engine()
 
     # Load or create conversation context
-    context = await store.get_context(request.conversation_id)
+    context = await _load_owned_context(store, request.conversation_id, user_id)
     if context is None:
         context = ChatContext()
 
@@ -323,7 +345,7 @@ async def send_message(
         )
 
     # Persist updated context
-    await store.save_context(request.conversation_id, context)
+    await store.save_context(request.conversation_id, context, user_id=user_id)
 
     # Track usage
     await increment_usage_for_operation(
@@ -371,7 +393,7 @@ async def send_message_stream(
     engine = _get_chat_engine()
 
     # Load or create context
-    context = await store.get_context(request.conversation_id)
+    context = await _load_owned_context(store, request.conversation_id, user_id)
     if context is None:
         context = ChatContext()
 
@@ -422,7 +444,7 @@ async def send_message_stream(
                     if intent.value in ("generate", "edit", "refine", "shorten", "expand", "change_tone", "translate"):
                         context.working_content = accumulated
 
-                    await store.save_context(request.conversation_id, context)
+                    await store.save_context(request.conversation_id, context, user_id=user_id)
 
                     suggestions = engine._generate_suggestions(
                         "generate" if intent.value == "generate" else "edit"
@@ -471,7 +493,7 @@ async def get_conversation(
         )
 
     store = _get_conversation_store()
-    context = await store.get_context(conversation_id)
+    context = await _load_owned_context(store, conversation_id, user_id)
 
     if context is None:
         raise HTTPException(
@@ -518,7 +540,8 @@ async def clear_conversation(
         )
 
     store = _get_conversation_store()
-    deleted = await store.clear_conversation(conversation_id)
+    context = await _load_owned_context(store, conversation_id, user_id)
+    deleted = context is not None and await store.clear_conversation(conversation_id)
 
     if not deleted:
         raise HTTPException(
