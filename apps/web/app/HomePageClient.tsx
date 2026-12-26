@@ -141,7 +141,7 @@ function Hero({ primary, secondary }: { primary: Cta; secondary: Cta }): React.R
 /** The narrated product demo; the captions are burned into the video. */
 function Demo(): React.ReactElement {
   return (
-    <section className={section} aria-labelledby="demo-heading">
+    <section id="demo" className={`${section} scroll-mt-24`} aria-labelledby="demo-heading">
       <h2 id="demo-heading" className={sectionTitle}>
         See it in 66 seconds
       </h2>
@@ -302,9 +302,9 @@ function ClosingCta({ primary }: { primary: Cta }): React.ReactElement {
             <Link href={primary.href} className={primaryButton}>
               {primary.label}
             </Link>
-            <Link href="/brand" prefetch={false} className={textLink}>
-              See how brand voice works
-            </Link>
+            <a href="#demo" className={textLink}>
+              Watch how brand voice works
+            </a>
           </div>
         </div>
       </div>

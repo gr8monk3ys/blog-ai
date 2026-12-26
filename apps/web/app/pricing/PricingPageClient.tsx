@@ -448,6 +448,17 @@ export default function PricingPage({ initialTiers }: PricingPageClientProps) {
         })}
       </section>
 
+      <p className="mt-6 max-w-prose text-[0.9375rem] leading-relaxed">
+        Paid plans renew automatically each month or year, at the price shown, until you cancel.
+        Cancel any time from the customer portal; you keep your plan to the end of the period you
+        paid for, and we do not refund partial periods unless the law requires it. Details are in
+        the{' '}
+        <Link href="/terms" className="label-link">
+          Terms of Service
+        </Link>
+        .
+      </p>
+
       <section className="sheet mt-10 p-6 sm:p-8" aria-labelledby="compare-heading">
         <h2 id="compare-heading" className="text-section-title">
           Side by side

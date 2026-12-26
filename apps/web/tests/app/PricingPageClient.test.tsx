@@ -326,3 +326,18 @@ describe('PricingPage after sign-up', () => {
     expect(checkoutBodies()).toEqual([])
   })
 })
+
+describe('PricingPage renewal terms', () => {
+  // California's auto-renewal law asks for the renewal terms in plain sight
+  // before the charge, beside the plans, not only in the Terms of Service.
+  it('says beside the plans that paid plans renew until cancelled and where to cancel', () => {
+    renderPricing()
+    const terms = screen.getByText(/renew automatically/i)
+    expect(terms).toHaveTextContent(/until you cancel/i)
+    expect(terms).toHaveTextContent(/customer portal/i)
+    expect(within(terms).getByRole('link', { name: /terms of service/i })).toHaveAttribute(
+      'href',
+      '/terms'
+    )
+  })
+})
