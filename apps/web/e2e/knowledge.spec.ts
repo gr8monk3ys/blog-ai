@@ -1,50 +1,16 @@
 import { test, expect } from '@playwright/test'
 
-// The dev server inherits this process's environment, so the page is served
-// exactly when this flag is on (lib/features.ts).
-const knowledgeBaseOn = ['1', 'true', 'on', 'yes'].includes(
-  (process.env.NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE ?? '').trim().toLowerCase()
-)
-
-test.describe('Knowledge Base page while the feature is off', () => {
-  test.skip(knowledgeBaseOn, 'NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE is on')
-
-  test('is not found by URL, like its hidden nav link', async ({ page }) => {
+// The E2E environment leaves NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE unset, as
+// production does, so the page is off. What it shows when on is checked in
+// tests/app/knowledge-page.test.tsx.
+test.describe('Knowledge Base while the feature is off', () => {
+  test('/knowledge is not found by URL, like its hidden nav link', async ({ page }) => {
     // loading.tsx streams the page, so the status is already 200 when the page
     // calls notFound(); what the visitor sees is the not-found page.
     await page.goto('/knowledge')
     await expect(page.getByRole('heading', { name: /page not found/i })).toBeVisible()
     await expect(page.getByText(/click to upload/i)).toHaveCount(0)
   })
-})
-
-test.describe('Knowledge Base page', () => {
-  test.skip(!knowledgeBaseOn, 'NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE is off')
-
-  test('should navigate to /knowledge and display page title', async ({
-    page,
-  }) => {
-    await page.goto('/knowledge')
-    await expect(page.getByRole('heading', { name: /knowledge base/i })).toBeVisible()
-  })
-
-  test('should show upload area', async ({ page }) => {
-    await page.goto('/knowledge')
-    await expect(page.getByText(/click to upload/i)).toBeVisible()
-    await expect(page.getByText(/PDF, DOCX, TXT, or MD/i)).toBeVisible()
-  })
-
-  test('should show empty state when no documents exist', async ({ page }) => {
-    await page.goto('/knowledge')
-    // Either shows documents or empty state
-    const emptyState = page.getByText(/no documents yet/i)
-    const docTable = page.locator('table')
-    await expect(emptyState.or(docTable)).toBeVisible()
-  })
-})
-
-test.describe('Knowledge Base nav link while the feature is off', () => {
-  test.skip(knowledgeBaseOn, 'NEXT_PUBLIC_ENABLE_KNOWLEDGE_BASE is on')
 
   test('hides the Knowledge Base nav link when the feature flag is off', async ({
     page,
