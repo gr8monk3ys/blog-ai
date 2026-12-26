@@ -2,30 +2,6 @@
  * API configuration and utilities
  */
 
-/**
- * Determine if we're in a production environment based on URL or env var
- */
-const isProduction = (): boolean => {
-  if (typeof window !== 'undefined') {
-    return window.location.protocol === 'https:';
-  }
-  return process.env.NODE_ENV === 'production';
-};
-
-/**
- * Get the appropriate WebSocket protocol based on HTTP protocol
- */
-const getWsProtocol = (apiUrl: string): string => {
-  if (apiUrl.startsWith('https://')) {
-    return apiUrl.replace('https://', 'wss://');
-  }
-  if (apiUrl.startsWith('http://')) {
-    return apiUrl.replace('http://', 'ws://');
-  }
-  // If no protocol, infer from environment
-  return isProduction() ? `wss://${apiUrl}` : `ws://${apiUrl}`;
-};
-
 // API URLs from environment variables with fallbacks for development.
 // In production without the env var, warn loudly but fall back to localhost
 // so that `bun run build` still works locally.
@@ -43,10 +19,6 @@ export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || (() => {
 // API version - can be overridden via environment variable
 export const API_VERSION = process.env.NEXT_PUBLIC_API_VERSION || 'v1';
 
-// Derive WebSocket URL from API URL if not explicitly set
-// This ensures protocol consistency (HTTPS -> WSS, HTTP -> WS)
-export const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || getWsProtocol(API_BASE_URL);
-
 // Versioned API base URL
 export const API_V1_BASE_URL = `${API_BASE_URL}/api/${API_VERSION}`;
 
@@ -55,10 +27,8 @@ export const API_ENDPOINTS = {
   root: `${API_BASE_URL}/`,
   // Versioned endpoints (recommended for new integrations)
   generateBlog: `${API_V1_BASE_URL}/generate-blog`,
+  generateBlogStream: `${API_V1_BASE_URL}/generate-blog/stream`,
   generateBook: `${API_V1_BASE_URL}/generate-book`,
-  conversation: (id: string) => `${API_V1_BASE_URL}/conversations/${id}`,
-  // WebSocket remains at root level (version negotiation via protocol)
-  websocket: (conversationId: string) => `${WS_BASE_URL}/ws/conversation/${conversationId}`,
   // Tools API endpoints
   tools: {
     list: `${API_V1_BASE_URL}/tools`,
@@ -342,10 +312,8 @@ function extractErrorMessage(errorData: unknown, status: number): string {
   return `HTTP error! status: ${status}`
 }
 
-export const apiFetch = async <T>(
-  url: string,
-  options: RequestInit = {}
-): Promise<T> => {
+/** The API's response, or an ApiError with what it said was wrong. */
+const apiRequest = async (url: string, options: RequestInit = {}): Promise<Response> => {
   const defaultHeaders = await getDefaultHeaders()
   const response = await fetch(url, {
     ...options,
@@ -361,6 +329,14 @@ export const apiFetch = async <T>(
     throw new ApiError(message, response.status, errorData)
   }
 
+  return response
+}
+
+export const apiFetch = async <T>(
+  url: string,
+  options: RequestInit = {}
+): Promise<T> => {
+  const response = await apiRequest(url, options)
   return response.json() as Promise<T>;
 };
 
@@ -378,24 +354,17 @@ function isNetworkError(err: unknown): boolean {
 }
 
 /**
- * API fetch wrapper with exponential backoff retry for transient failures.
+ * Run a request, with exponential backoff retry for transient failures.
  *
  * Retries up to `maxRetries` times on 502, 503, 504, and network errors.
  * Does NOT retry on 4xx client errors (400, 401, 403, 404, 429, etc.).
- *
- * Use this for long-running generation endpoints where transient gateway
- * failures are expected.
  */
-export const apiFetchWithRetry = async <T>(
-  url: string,
-  options: RequestInit = {},
-  maxRetries = 3
-): Promise<T> => {
+async function withRetry<T>(request: () => Promise<T>, maxRetries: number): Promise<T> {
   let lastError: unknown
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      return await apiFetch<T>(url, options)
+      return await request()
     } catch (err) {
       lastError = err
 
@@ -416,4 +385,23 @@ export const apiFetchWithRetry = async <T>(
 
   // This is unreachable but satisfies TypeScript
   throw lastError
-};
+}
+
+/**
+ * apiFetch, retried when the server or the network fails for a moment.
+ *
+ * Use this for long-running generation endpoints where transient gateway
+ * failures are expected.
+ */
+export const apiFetchWithRetry = <T>(
+  url: string,
+  options: RequestInit = {},
+  maxRetries = 3
+): Promise<T> => withRetry(() => apiFetch<T>(url, options), maxRetries)
+
+/** Like apiFetchWithRetry, for a caller that reads the body as it arrives. */
+export const apiStreamWithRetry = (
+  url: string,
+  options: RequestInit = {},
+  maxRetries = 3
+): Promise<Response> => withRetry(() => apiRequest(url, options), maxRetries)

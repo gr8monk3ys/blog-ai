@@ -7,22 +7,71 @@ import SEOScorePanel from '../../components/seo/SEOScorePanel'
 import FactCheckPanel from '../../components/fact-check/FactCheckPanel'
 import AppShell from '../../components/AppShell'
 import { PageTop } from '../../components/PageTop'
-import { Working } from '../../components/ui/Working'
+import { GenerationProgress, SkippedStages } from '../../components/GenerationProgress'
+import { CitedText, PostSources } from '../../components/PostSources'
 import { blogContentToPlainText } from '../../lib/blog-text'
-import type { ContentGenerationResponse } from '../../types/content'
+import type { BlogContent, ContentGenerationResponse } from '../../types/content'
+import type { StageProgress } from '../../types/stages'
 
 interface GeneratePageClientProps {
   /** Fills in the topic when another page links here with one (?topic=). */
   initialTopic?: string
 }
 
+function Draft({ post }: { post: BlogContent }) {
+  const sources = post.sources ?? []
+  return (
+    <article className="sheet crop-marks">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3 sm:px-10">
+        <p className="font-bold">Your draft</p>
+        <ExportMenu
+          content={{
+            title: post.title,
+            content: blogContentToPlainText(post),
+            type: 'blog',
+            metadata: {
+              date: post.date,
+              description: post.description,
+              tags: post.tags,
+            },
+          }}
+        />
+      </div>
+      <div className="px-5 py-8 sm:px-10 sm:py-12">
+        <h2 className="text-page-title">{post.title}</h2>
+        {post.description && (
+          <p className="mt-4 max-w-[60ch] text-xl leading-snug">{post.description}</p>
+        )}
+        {post.tags.length > 0 && (
+          <p className="mt-4 text-muted-foreground">Tagged {post.tags.join(', ')}</p>
+        )}
+        {post.sections.map((section, sectionIdx) => (
+          <section key={sectionIdx} className="mt-10 max-w-[68ch]">
+            <h3 className="text-section-title">{section.title}</h3>
+            {section.subtopics.map((subtopic, subtopicIdx) => (
+              <div key={subtopicIdx} className="mt-5">
+                {subtopic.title && <h4 className="text-subsection mb-1">{subtopic.title}</h4>}
+                <p className="text-[1.0625rem] leading-relaxed whitespace-pre-wrap">
+                  <CitedText text={subtopic.content} sources={sources} />
+                </p>
+              </div>
+            ))}
+          </section>
+        ))}
+        <PostSources sources={sources} />
+      </div>
+    </article>
+  )
+}
+
 export default function GeneratePageClient({ initialTopic }: GeneratePageClientProps) {
   const conversationId = useId()
   const [content, setContent] = useState<ContentGenerationResponse | null>(null)
   const [loading, setLoading] = useState(false)
+  const [stages, setStages] = useState<StageProgress[]>([])
 
-  const blogContent =
-    content && content.success && content.type === 'blog' ? content.content : null
+  const blog = content && content.success && content.type === 'blog' ? content : null
+  const blogContent = blog?.content
 
   return (
     <AppShell
@@ -43,50 +92,16 @@ export default function GeneratePageClient({ initialTopic }: GeneratePageClientP
           initialTopic={initialTopic}
           setContent={setContent}
           setLoading={setLoading}
+          onProgress={setStages}
         />
       </div>
 
-      {loading && <Working className="mt-10" label="Writing your blog post…" />}
+      {loading && <GenerationProgress className="mt-10" stages={stages} />}
 
-      {!loading && blogContent && (
+      {!loading && blog && blogContent && (
         <div className="mt-12 space-y-10">
-          <article className="sheet crop-marks">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3 sm:px-10">
-              <p className="font-bold">Your draft</p>
-              <ExportMenu
-                content={{
-                  title: blogContent.title,
-                  content: blogContentToPlainText(blogContent),
-                  type: 'blog',
-                  metadata: {
-                    date: blogContent.date,
-                    description: blogContent.description,
-                    tags: blogContent.tags,
-                  },
-                }}
-              />
-            </div>
-            <div className="px-5 py-8 sm:px-10 sm:py-12">
-              <h2 className="text-page-title">{blogContent.title}</h2>
-              {blogContent.description && (
-                <p className="mt-4 max-w-[60ch] text-xl leading-snug">{blogContent.description}</p>
-              )}
-              {blogContent.tags.length > 0 && (
-                <p className="mt-4 text-muted-foreground">Tagged {blogContent.tags.join(', ')}</p>
-              )}
-              {blogContent.sections.map((section, sectionIdx) => (
-                <section key={sectionIdx} className="mt-10 max-w-[68ch]">
-                  <h3 className="text-section-title">{section.title}</h3>
-                  {section.subtopics.map((subtopic, subtopicIdx) => (
-                    <div key={subtopicIdx} className="mt-5">
-                      {subtopic.title && <h4 className="text-subsection mb-1">{subtopic.title}</h4>}
-                      <p className="text-[1.0625rem] leading-relaxed whitespace-pre-wrap">{subtopic.content}</p>
-                    </div>
-                  ))}
-                </section>
-              ))}
-            </div>
-          </article>
+          <SkippedStages skipped={blog.skipped_stages ?? []} />
+          <Draft post={blogContent} />
 
           {blogContent.seo_score && <SEOScorePanel score={blogContent.seo_score} />}
           {blogContent.fact_check && <FactCheckPanel result={blogContent.fact_check} />}

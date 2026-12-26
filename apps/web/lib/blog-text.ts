@@ -12,5 +12,9 @@ export function blogContentToPlainText(content: BlogContent): string {
       lines.push(subtopic.content, '')
     }
   }
+  if (content.sources?.length) {
+    lines.push('## Sources', '')
+    for (const source of content.sources) lines.push(`[${source.id}] ${source.title}: ${source.url}`, '')
+  }
   return lines.join('\n').trim()
 }

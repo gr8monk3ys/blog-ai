@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { unavailablePasses } from './PassToggle';
 import { Toggle } from './ui/Toggle';
 import { BookGenerationOptions } from '../types/book';
 import { BookGenerationResponse, ContentGenerationResponse } from '../types/content';
@@ -27,7 +28,8 @@ function useBookGeneratorView({ conversationId, setContent, setLoading }: BookGe
   const [humanize, setHumanize] = useState(true);
   const [brandVoiceEnabled, setBrandVoiceEnabled] = useState(false)
   const [selectedBrandProfile, setSelectedBrandProfile] = useState<BrandProfile | null>(null)
-  const { availableProviders, defaultProvider } = useLlmConfig()
+  const { availableProviders, defaultProvider, features } = useLlmConfig()
+  const noResearch = unavailablePasses(features).research
   const [providerType, setProviderType] = useState<LlmProviderType>(defaultProvider)
   const [error, setError] = useState<string | null>(null);
   // Books are Starter and up (see /pricing); the API refuses a Free plan.
@@ -122,7 +124,7 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
           sections_per_chapter: sectionsPerChapter,
           keywords: keywords.split(',').map(k => k.trim()).filter(k => k),
           tone,
-          research: useResearch,
+          research: useResearch && !noResearch,
           provider_type: providerType,
           proofread,
           humanize,
@@ -327,8 +329,15 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="flex items-center space-x-3">
-              <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Use web research" />
+              <Toggle
+                checked={useResearch && !noResearch}
+                onChange={setUseResearch}
+                disabled={Boolean(noResearch)}
+                aria-label="Use web research"
+                aria-describedby={noResearch && 'no-research'}
+              />
               <span className="text-sm text-foreground">Use web research</span>
+              {noResearch && <p id="no-research" className="text-sm text-muted-foreground">{noResearch}</p>}
             </div>
 
             <div className="flex items-center space-x-3">

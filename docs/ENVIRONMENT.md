@@ -98,7 +98,6 @@ dropped: the web app has no Stripe.js and never read it.
 | `NEXT_PUBLIC_SITE_URL` | optional | web build, web runtime | Public origin (sitemap, RSS, Sentry allowUrls, metadataBase). Production falls back to https://blog-ai.vivancedata.com; set it anyway. |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | optional | web build, web runtime | Support inbox shown on error/404/pricing pages. Default support@lscaturchio.xyz (lib/support.ts). |
 | `NEXT_PUBLIC_VERCEL_ENV` | platform | web build, web runtime | Mirror of VERCEL_ENV that next.config.mjs inlines for the browser bundle. Do not set by hand. |
-| `NEXT_PUBLIC_WS_URL` | optional | web build, web runtime | WebSocket base; derived from NEXT_PUBLIC_API_URL (https->wss) when unset. |
 
 ### Web app, server and build only
 
@@ -218,7 +217,7 @@ dropped: the web app has no Stripe.js and never read it.
 | `RESEARCH_CACHE_MAX_ENTRIES` | optional | API | Research result cache size. |
 | `RESEARCH_CACHE_TTL_SECONDS` | optional | API | Research result cache TTL. |
 | `RESEND_API_KEY` | optional | API | Resend key the API uses for the thank-you email. |
-| `SEC_API_API_KEY` | optional | API | Declared in config.py; no code path reads it beyond has_any_research_api. |
+| `SEC_API_API_KEY` | optional | API | Declared in config.py; no code reads it. |
 | `SECURITY_CSP_POLICY` | optional | API | Content-Security-Policy for API HTML responses (/docs). |
 | `SECURITY_ENABLED` | optional | API | Security headers middleware. |
 | `SECURITY_HSTS_ENABLED` | optional | API | HSTS header (defaults on in production). |
@@ -233,7 +232,7 @@ dropped: the web app has no Stripe.js and never read it.
 | `SENTRY_PROFILES_SAMPLE_RATE` | optional | API | 0.0-1.0. |
 | `SENTRY_RELEASE` | optional | API | Release tag; default blog-ai@<pyproject version>. |
 | `SENTRY_TRACES_SAMPLE_RATE` | optional | API | 0.0-1.0. |
-| `SERP_API_KEY` | optional | API | Google SERP results (SerpAPI). Research mode needs SERP + Tavily + Metaphor; none set in production. |
+| `SERP_API_KEY` | optional | API | Google results (SerpApi). Any one of SERP, Tavily or Metaphor is enough for research; the SEO pass needs this one. None set in production. |
 | `SERP_PROVIDER` | optional | API | serpapi \| serpbase. |
 | `SERPBASE_API_KEY` | optional | API | SerpBase key when SERP_PROVIDER=serpbase. |
 | `SERVER_NAME` | optional | API | Sentry server_name tag. |
