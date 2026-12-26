@@ -25,6 +25,13 @@ os.environ["OPENAI_API_KEY"] = "sk-test-mock-key-for-unit-tests-only"
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 
+@pytest.fixture(autouse=True)
+def no_waiting_between_llm_retries():
+    """Provider calls wait seconds before trying again; tests don't."""
+    with patch("tenacity.nap.time"):
+        yield
+
+
 @pytest.fixture
 def client():
     """FastAPI test client fixture."""
