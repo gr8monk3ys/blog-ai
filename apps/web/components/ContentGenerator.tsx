@@ -38,6 +38,9 @@ function quotaMessage(err: unknown): string {
     : 'You have used all the generations your plan includes for now.'
 }
 
+const LIMIT_REACHED =
+  'You have reached your usage limit. Upgrade your plan to continue generating content.'
+
 function useContentGeneratorView({ conversationId, initialTopic = '', setContent, setLoading }: ContentGeneratorProps) {
   const [topic, setTopic] = useState(initialTopic);
   const [keywords, setKeywords] = useState('');
@@ -193,10 +196,7 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
       const usage = await checkUsage();
       if (!usage.allowed) {
         setErrorKind('limit');
-        setError(
-          usage.message ??
-            'You have reached your usage limit. Upgrade your plan to continue generating content.'
-        );
+        setError(usage.message ?? LIMIT_REACHED);
         setLoading(false);
         return;
       }

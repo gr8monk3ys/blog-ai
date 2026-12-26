@@ -277,7 +277,8 @@ async function quotaErrorMessage(response: Response): Promise<string | null> {
     const body: unknown = await response.json()
     const error = body && typeof body === 'object' ? (body as { error?: unknown }).error : null
     return typeof error === 'string' && error ? error : null
-  } catch {
+  } catch (err) {
+    console.error('Unreadable quota response:', err)
     return null
   }
 }
