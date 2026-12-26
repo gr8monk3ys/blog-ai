@@ -19,6 +19,8 @@ interface ContentGeneratorProps {
   initialTopic?: string;
   setContent: (content: ContentGenerationResponse) => void;
   setLoading: (loading: boolean) => void;
+  /** A post is being written: a second one can't be started until it is done. */
+  loading?: boolean;
   /** Called with every stage each time one changes while the post is written. */
   onProgress?: (stages: StageProgress[]) => void;
 }
@@ -47,6 +49,7 @@ function useContentGeneratorView({
   initialTopic = '',
   setContent,
   setLoading,
+  loading = false,
   onProgress = ignoreProgress,
 }: ContentGeneratorProps) {
   const [topic, setTopic] = useState(initialTopic);
@@ -184,6 +187,7 @@ function useContentGeneratorView({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     onProgress([]);
     setLoading(true);
     setError(null);
@@ -465,9 +469,10 @@ function useContentGeneratorView({
 
         <button
           type="submit"
+          aria-disabled={loading}
           className="cta-primary h-14 w-full rounded-xs text-lg"
         >
-          Generate Blog Post
+          {loading ? 'Writing…' : 'Generate Blog Post'}
         </button>
       </form>
     </div>

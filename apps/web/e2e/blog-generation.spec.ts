@@ -91,7 +91,15 @@ for (const [screen, viewport] of Object.entries({
       await page.getByRole('button', { name: 'Generate Blog Post' }).click()
 
       const stream = await api.stream()
-      expect(stream.request).toMatchObject({ topic: 'Bread', research: true, fact_check: true })
+      expect(stream.request).toMatchObject({
+        topic: 'Bread',
+        research: true,
+        fact_check: true,
+        // The API refuses an id that someone else has used, so it can't be the same for every visitor.
+        conversation_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      })
+      // A second press would write, and bill, a second post.
+      await expect(page.getByRole('button', { name: 'Writing…' })).toBeDisabled()
       const progress = page.getByRole('region', { name: 'Progress' })
       const now = progress.getByRole('status')
 
@@ -152,6 +160,28 @@ test.describe('A post that fails', () => {
 
     await expect(page.getByRole('alert').filter({ hasText: 'AI provider' })).toBeVisible()
     await expect(page.getByLabel('What would you like to write about?')).toHaveValue('Bread')
+  })
+
+  test('a connection that drops halfway says so and leaves the last draft up', async ({ page }) => {
+    const api = await startFakeApi(page)
+    await page.goto('/generate')
+    await page.getByLabel('What would you like to write about?').fill('Bread')
+    await page.getByRole('button', { name: 'Generate Blog Post' }).click()
+
+    const first = await api.stream()
+    first.send('complete', POST)
+    first.end()
+    await expect(page.getByRole('heading', { name: POST.content.title })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Generate Blog Post' }).click()
+    const second = await api.stream()
+    second.send('plan', { stages: ['outline', 'sections'] })
+    await expect(page.getByRole('region', { name: 'Progress' })).toBeVisible()
+    second.drop()
+
+    await expect(page.getByRole('alert').filter({ hasText: 'connection dropped' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: POST.content.title })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Generate Blog Post' })).toBeEnabled()
   })
 
   test('an API without stages still delivers the post', async ({ page }) => {

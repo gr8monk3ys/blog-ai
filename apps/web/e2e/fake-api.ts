@@ -1,3 +1,4 @@
+import { EventEmitter, on } from 'node:events'
 import { createServer, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { text } from 'node:stream/consumers'
@@ -10,6 +11,8 @@ interface OpenStream {
   request: Record<string, unknown>
   send: (event: string, data: unknown) => void
   end: () => void
+  /** Cut the connection, as a server that is stopped halfway does. */
+  drop: () => void
 }
 
 /**
@@ -25,18 +28,19 @@ export async function startFakeApi(
   answers: Record<string, unknown> = {},
   { streams = true } = {}
 ): Promise<{ stream: () => Promise<OpenStream> }> {
-  let opened: (stream: OpenStream) => void
-  const stream = new Promise<OpenStream>((resolve) => {
-    opened = resolve
-  })
+  // Streams are handed out in the order the page opened them.
+  const opened = new EventEmitter()
+  const inOrder = on(opened, 'stream')
 
   const open = (response: ServerResponse, body: string) => {
     response.writeHead(200, { 'content-type': 'text/event-stream' })
-    opened({
+    const stream: OpenStream = {
       request: JSON.parse(body) as Record<string, unknown>,
       send: (event, data) => response.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
       end: () => response.end(),
-    })
+      drop: () => response.destroy(),
+    }
+    opened.emit('stream', stream)
   }
 
   const server = createServer(async (request, response) => {
@@ -59,5 +63,5 @@ export async function startFakeApi(
   await page.route(`${API}/**`, (route) =>
     route.continue({ url: route.request().url().replace(API, `http://127.0.0.1:${port}`) })
   )
-  return { stream: () => stream }
+  return { stream: async () => ((await inOrder.next()).value as [OpenStream])[0] }
 }

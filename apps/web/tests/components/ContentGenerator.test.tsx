@@ -357,6 +357,18 @@ describe('ContentGenerator', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
+    it('does not start a second post, and a second bill, while one is being written', async () => {
+      render(<ContentGenerator {...defaultProps} loading />)
+      const button = screen.getByRole('button', { name: 'Writing…' })
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+
+      fireEvent.submit(button)
+
+      await Promise.resolve()
+      expect(mockCheckUsage).not.toHaveBeenCalled()
+      expect(mockSetLoading).not.toHaveBeenCalled()
+    })
+
     it('should prevent submission when usage limit is reached', async () => {
       mockCheckUsage.mockResolvedValue(false)
 

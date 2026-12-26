@@ -33,7 +33,10 @@ function parseEvent(block: string): ServerSentEvent | null {
   return data ? { event, data: JSON.parse(data) } : null
 }
 
-/** The events of a text/event-stream response, each one as soon as it has arrived. */
+/**
+ * The events of a text/event-stream response, each one as soon as it has arrived.
+ * A connection that breaks ends them, like one that is closed.
+ */
 async function* readServerSentEvents(response: Response): AsyncGenerator<ServerSentEvent> {
   if (!response.body) return
   const reader = response.body.getReader()
@@ -41,7 +44,7 @@ async function* readServerSentEvents(response: Response): AsyncGenerator<ServerS
   let buffer = ''
   try {
     for (;;) {
-      const { value, done } = await reader.read()
+      const { value, done } = await reader.read().catch(() => ({ value: undefined, done: true }))
       if (done) return
       buffer += decoder.decode(value, { stream: true })
       const blocks = buffer.split('\n\n')
@@ -52,7 +55,7 @@ async function* readServerSentEvents(response: Response): AsyncGenerator<ServerS
       }
     }
   } finally {
-    await reader.cancel()
+    await reader.cancel().catch(() => undefined)
   }
 }
 
@@ -99,5 +102,8 @@ export async function generateBlogPost(
     if (event === 'stage') stages = applyStage(stages, data as StageEvent)
     onProgress(stages)
   }
-  throw new Error('The connection dropped before the post was finished. Please try again.')
+  // Vercel cuts a request off after 300 seconds (maxDuration in vercel.json).
+  throw new Error(
+    'The connection dropped before the post was finished. Please try again. If it keeps happening, turn off an extra pass: a post that takes more than five minutes is cut off.'
+  )
 }

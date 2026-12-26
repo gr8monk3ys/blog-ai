@@ -92,6 +92,24 @@ describe('generateBlogPost', () => {
     await expect(generateBlogPost(REQUEST, vi.fn())).rejects.toThrow(/connection dropped/i)
   })
 
+  it('says the same when the browser reports the drop as a network error', async () => {
+    let sent = false
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent) return controller.error(new TypeError('network error'))
+        sent = true
+        controller.enqueue(new TextEncoder().encode(sse('plan', { stages: ['outline'] })))
+      },
+    })
+    fetchMock.mockResolvedValueOnce(new Response(body))
+    const onProgress = vi.fn()
+
+    await expect(generateBlogPost(REQUEST, onProgress)).rejects.toThrow(/connection dropped/i)
+    expect(onProgress).toHaveBeenCalledTimes(1)
+    // Writing it again would bill it again.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('refuses like any request when the server refuses before writing', async () => {
     const refusal = { error: 'Daily quota exceeded', error_code: 'QUOTA_EXCEEDED' }
     fetchMock.mockResolvedValueOnce(Response.json(refusal, { status: 429 }))

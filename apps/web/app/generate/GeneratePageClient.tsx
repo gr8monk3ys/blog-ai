@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useId } from 'react'
+import { useState } from 'react'
+import { v4 as uuidv4 } from 'uuid'
 import ContentGenerator from '../../components/ContentGenerator'
 import ExportMenu from '../../components/ExportMenu'
 import SEOScorePanel from '../../components/seo/SEOScorePanel'
@@ -65,7 +66,8 @@ function Draft({ post }: { post: BlogContent }) {
 }
 
 export default function GeneratePageClient({ initialTopic }: GeneratePageClientProps) {
-  const conversationId = useId()
+  // Not useId: that is the same for every visitor, and the API keeps an id for whoever used it first.
+  const [conversationId] = useState(() => uuidv4())
   const [content, setContent] = useState<ContentGenerationResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [stages, setStages] = useState<StageProgress[]>([])
@@ -92,6 +94,7 @@ export default function GeneratePageClient({ initialTopic }: GeneratePageClientP
           initialTopic={initialTopic}
           setContent={setContent}
           setLoading={setLoading}
+          loading={loading}
           onProgress={setStages}
         />
       </div>
