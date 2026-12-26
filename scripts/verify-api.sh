@@ -48,7 +48,8 @@ for stage in "$@"; do
       DEV_MODE=true OPENAI_API_KEY=test run api-db \
         tests/test_version_service.py tests/test_knowledge_metadata.py \
         tests/test_analytics_neon.py tests/test_quota_usage_db.py \
-        tests/test_durable_storage.py tests/test_stripe_webhook_events_db.py
+        tests/test_durable_storage.py tests/test_stripe_webhook_events_db.py \
+        tests/test_brand_voice_storage_db.py
       ;;
     *)
       echo "verify-api.sh: unknown stage '$stage' (smoke|routes|full|db)" >&2
