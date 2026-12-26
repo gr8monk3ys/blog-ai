@@ -250,6 +250,7 @@ const ENV_VARS = {
   BLOGAI_API_KEY: { scope: ['api'], dev: true, note: 'scripts/smoke_test.py: API key for authenticated probes.' },
   BLOGAI_ORG_ID: { scope: ['api'], dev: true, note: 'scripts/smoke_test.py: organisation to probe.' },
   BLOGAI_TIMEOUT_SECONDS: { scope: ['api'], dev: true, note: 'scripts/smoke_test.py: per-request timeout.' },
+  PURCHASE_API_URL: { scope: ['api'], dev: true, note: 'scripts/purchase_test.py: the local API the purchase test drives (set by scripts/purchase-test.sh).' },
   ENABLE_PERFORMANCE_ANALYTICS: { scope: ['api'], note: 'Mounts the performance-analytics router (needs db/migrations/009). Default false.' },
   ENABLE_CONTENT_VERSIONING: { scope: ['api'], note: 'Mounts the content-versions router (needs db/migrations/007). Default false.' },
   TRACKING_BASE_URL: { scope: ['api'], note: 'Public base URL for performance tracking pixels.' },
@@ -314,6 +315,7 @@ const ENV_VARS = {
   // --- API: billing ---
   STRIPE_SECRET_KEY: { scope: ['api'], note: 'Enables payments (/health features.payments). Live in production.' },
   STRIPE_WEBHOOK_SECRET: { scope: ['api'], note: 'Verifies Stripe webhook signatures.' },
+  STRIPE_BILLING_PORTAL_CONFIGURATION_ID: { scope: ['api'], note: 'Billing portal configuration (bpc_...) for portal sessions; unset uses the dashboard default.' },
   STRIPE_PRICE_ID_STARTER_MONTHLY: { scope: ['api'], note: 'Stripe price id.' },
   STRIPE_PRICE_ID_STARTER_YEARLY: { scope: ['api'], note: 'Stripe price id.' },
   STRIPE_PRICE_ID_PRO_MONTHLY: { scope: ['api'], note: 'Stripe price id.' },

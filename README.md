@@ -56,6 +56,36 @@ cd apps/api && DEV_MODE=true OPENAI_API_KEY=test pytest -q                # API
 CI (`.github/workflows/ci.yml`) runs all of the above plus per-route coverage floors,
 a fresh-install migration smoke test, and DB-backed tests against Postgres 16.
 
+## Test purchase
+
+One command walks the paid path in Stripe **test mode**, server-side against the API
+it starts on your machine (no browser): a fresh Free user, the Free limit, Checkout
+sessions for Starter and Pro, a declined card (`pm_card_chargeDeclined`), paying for Pro
+(`pm_card_visa`) with the completed checkout delivered as a signed webhook, voice
+training and more drafts on Pro, a billing portal session, cancelling (Pro kept until
+the period ends) and a refund (Pro ends at once). It prints `PASSED` or `FAILED` per
+step and exits non-zero on any failure.
+
+It needs only a Stripe **test** secret key, which it asks for with hidden input and
+refuses unless it starts with `sk_test_`; the key is never printed or saved. It clones
+the repo into a temp folder, runs Postgres in Docker on a random `127.0.0.1` port and a
+stand-in for the LLM, leaves Clerk, email, Redis and Sentry unset, and removes all of it
+on exit. Webhooks are signed with a secret made up for the run, so no Stripe CLI is
+needed. The first run creates the test prices `blog_ai_starter_monthly` and
+`blog_ai_pro_monthly` and a billing portal configuration through the API (no dashboard
+step); later runs reuse them. The test customer is deleted at the end.
+
+Needs Docker (running), `gh` (logged in), git, uv, openssl, curl and about 3 GB free;
+`--dry-run` checks all of that and prints the fix for anything missing. From any folder:
+
+```bash
+gh api "repos/gr8monk3ys/blog-ai/contents/scripts/purchase-test.sh?ref=main" -H "Accept: application/vnd.github.raw" > ~/blog-ai-purchase-test.sh && bash ~/blog-ai-purchase-test.sh
+```
+
+Add `--ref <branch>` to test a branch, `--dry-run` to only check the machine. The driver
+is `scripts/purchase_test.py`; its guards are tested in
+`apps/api/tests/test_purchase_test_script.py`.
+
 ## Deploy
 
 Both apps run on Vercel: the web app as project `blog-ai`

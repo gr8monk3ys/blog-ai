@@ -141,6 +141,8 @@ class StripeService:
         """Initialize Stripe with API key from environment."""
         self._api_key = os.environ.get("STRIPE_SECRET_KEY")
         self._webhook_secret = os.environ.get("STRIPE_WEBHOOK_SECRET")
+        # Unset: Stripe uses the account's default portal, saved in the dashboard.
+        self._portal_configuration = os.environ.get("STRIPE_BILLING_PORTAL_CONFIGURATION_ID")
         # Support both legacy single-ID env vars (STRIPE_PRICE_ID_*) and
         # per-interval env vars (STRIPE_PRICE_ID_*_{MONTHLY|YEARLY}).
         self._price_ids = {
@@ -420,6 +422,11 @@ class StripeService:
                     stripe.billing_portal.Session.create,
                     customer=customer_id,
                     return_url=return_url,
+                    **(
+                        {"configuration": self._portal_configuration}
+                        if self._portal_configuration
+                        else {}
+                    ),
                 )
             )
 

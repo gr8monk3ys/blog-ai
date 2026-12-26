@@ -656,6 +656,27 @@ class TestCustomerPortalSession(unittest.IsolatedAsyncioTestCase):
             )
 
             self.assertEqual(result, "https://billing.stripe.com/session/test123")
+            # No configuration set: Stripe uses the account's default portal.
+            kwargs = mock_stripe.billing_portal.Session.create.call_args.kwargs
+            self.assertNotIn("configuration", kwargs)
+
+    async def test_create_portal_session_uses_configured_portal(self):
+        """STRIPE_BILLING_PORTAL_CONFIGURATION_ID picks a portal made through the API."""
+        with patch.dict(os.environ, {
+            "STRIPE_SECRET_KEY": "sk_test_12345",
+            "STRIPE_BILLING_PORTAL_CONFIGURATION_ID": "bpc_test123",
+        }, clear=True):
+            StripeService = get_fresh_stripe_service_class()
+            service = StripeService()
+            mock_stripe.billing_portal.Session.create.return_value = MagicMock(url="https://x")
+
+            await service.create_customer_portal_session(
+                customer_id="cus_test123",
+                return_url="https://app.example.com/settings",
+            )
+
+            kwargs = mock_stripe.billing_portal.Session.create.call_args.kwargs
+            self.assertEqual(kwargs["configuration"], "bpc_test123")
 
 
 # =============================================================================
