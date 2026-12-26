@@ -30,16 +30,6 @@ export function formatNumber(value: number, fractionDigits?: number): string {
   ).format(value)
 }
 
-/** US-dollar amount, e.g. formatCurrency(0.0123, 4) -> "$0.0123". */
-export function formatCurrency(value: number, fractionDigits = 2): string {
-  return numberFormat({
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  }).format(value)
-}
-
 /** Date (or ISO string / timestamp) formatted with Intl.DateTimeFormat. */
 export function formatDisplayDate(
   value: Date | string | number,

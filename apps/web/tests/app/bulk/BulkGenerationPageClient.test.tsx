@@ -124,3 +124,42 @@ describe('BulkGenerationPageClient web research', () => {
     expect(screen.getByRole('checkbox', { name: /use web research/i })).toBeInTheDocument()
   })
 })
+
+describe('BulkGenerationPageClient internal costs', () => {
+  // The page showed our API spend in dollars ("Estimated cost $0.1200",
+  // "Cost so far") and model names from the API's cost table ("GPT-4") that
+  // are not what runs. A customer pays for a plan, not per token.
+  beforeEach(() => {
+    vi.mocked(global.fetch).mockReset()
+    vi.mocked(global.fetch).mockResolvedValue(fromPartial<Response>({
+      ok: true,
+      json: async () => ({
+        estimated_cost_usd: 0.12,
+        estimated_input_tokens: 500,
+        estimated_output_tokens: 3000,
+        cost_breakdown: { openai: 0.12 },
+        provider_recommendations: [
+          { provider: 'openai', display_name: 'GPT-4', estimated_cost: 0.12, input_cost: 0.01, output_cost: 0.11 },
+          { provider: 'anthropic', display_name: 'Claude 3.5 Sonnet', estimated_cost: 0.08, input_cost: 0.01, output_cost: 0.07 },
+        ],
+        confidence: 0.8,
+      }),
+    }))
+  })
+
+  it('shows no dollar cost or model name for a batch', async () => {
+    const { container } = render(<BulkGenerationPageClient />)
+    fireEvent.click(screen.getByRole('button', { name: /add topic/i }))
+    fireEvent.change(screen.getByPlaceholderText(/enter topic/i), {
+      target: { value: 'Sourdough for beginners' },
+    })
+
+    // Longer than the old estimate's 400 ms debounce.
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
+    expect(container.textContent).not.toMatch(/\$|GPT-4|Claude 3\.5|estimated cost/i)
+    for (const option of screen.getAllByRole('option')) {
+      expect(option.textContent).not.toMatch(/\$/)
+    }
+  })
+})
