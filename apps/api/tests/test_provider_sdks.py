@@ -6,6 +6,7 @@ have. Here each SDK sends real requests to a scripted server on localhost, so
 the number of attempts is what a provider would really receive.
 """
 
+import importlib
 import json
 import os
 import socket
@@ -118,7 +119,7 @@ def _require_gemini_sdk():
     # Optional at runtime, but the CI job that runs the full suite installs it,
     # so there a missing SDK is a failure and never a silent skip.
     if os.environ.get("CI"):
-        import google.genai  # noqa: F401
+        importlib.import_module("google.genai")
     else:
         pytest.importorskip("google.genai")
 

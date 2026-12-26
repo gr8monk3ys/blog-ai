@@ -5,8 +5,14 @@ Fact-checker facade — orchestrates claim extraction, validation, and confidenc
 import logging
 from typing import Optional
 
+from src.research.web_researcher import (
+    ResearchNotConfigured,
+    conduct_web_research,
+    extract_research_sources,
+)
 from src.text_generation.core import GenerationOptions
 from src.types.fact_check import FactCheckResult, VerificationStatus
+from src.types.research import SearchOptions
 
 from .claim_extractor import extract_claims
 from .claim_validator import validate_claims
@@ -37,6 +43,11 @@ def check_facts(
 
     Returns:
         FactCheckResult with per-claim verifications and aggregate stats.
+
+    Raises:
+        ResearchNotConfigured: If there are no sources and no search provider to
+            find any with. Every claim would come back "unverified", which says
+            nothing about the text.
     """
     # Step 1: Extract claims
     claims = extract_claims(content, provider_type, options)
@@ -52,12 +63,6 @@ def check_facts(
     # Step 2: If no sources provided, attempt web research
     if not sources:
         try:
-            from src.research.web_researcher import (
-                conduct_web_research,
-                extract_research_sources,
-            )
-            from src.types.research import SearchOptions
-
             # Use claim texts as search queries
             search_keywords = [c.text[:100] for c in claims[:5]]
             research = conduct_web_research(search_keywords, SearchOptions(num_results=5))
@@ -66,6 +71,8 @@ def check_facts(
                 {"title": s.get("title", ""), "url": s.get("url", ""), "snippet": s.get("snippet", "")}
                 for s in raw_sources
             ]
+        except ResearchNotConfigured:
+            raise
         except Exception as e:
             logger.warning("Web research for fact-checking failed: %s", e)
             sources = []

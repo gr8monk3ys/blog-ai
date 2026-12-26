@@ -131,6 +131,9 @@ def _get_feature_availability(settings: Settings) -> Dict[str, Any]:
     has_llm = settings.has_llm_provider
     images_ok = is_image_generation_available()
     kb_ok = is_knowledge_base_available()
+    research_ok = settings.has_research_api
+    research_note = "Requires SERP_API_KEY, TAVILY_API_KEY or METAPHOR_API_KEY"
+    seo_ok = settings.research.has_serp_analysis
 
     def _feature(available: bool, note: Optional[str] = None) -> Dict[str, Any]:
         return {"available": available, "note": note}
@@ -157,8 +160,16 @@ def _get_feature_availability(settings: Settings) -> Dict[str, Any]:
             None if db_ok else "Requires DATABASE_URL",
         ),
         "web_research": _feature(
-            settings.has_research_api,
-            None if settings.has_research_api else "Requires SERP_API_KEY or TAVILY_API_KEY",
+            research_ok,
+            None if research_ok else research_note,
+        ),
+        "fact_check": _feature(
+            research_ok,
+            None if research_ok else research_note,
+        ),
+        "seo_optimization": _feature(
+            seo_ok,
+            None if seo_ok else "Requires SERP_API_KEY",
         ),
         "image_generation": _feature(
             images_ok,
@@ -256,7 +267,7 @@ included in the response.
                             "conversation_history": {"available": True, "note": None},
                             "payments": {"available": False, "note": "Requires STRIPE_SECRET_KEY"},
                             "analytics": {"available": True, "note": None},
-                            "web_research": {"available": False, "note": "Requires SERP_API_KEY or TAVILY_API_KEY"},
+                            "web_research": {"available": False, "note": "Requires SERP_API_KEY, TAVILY_API_KEY or METAPHOR_API_KEY"},
                         },
                     }
                 }

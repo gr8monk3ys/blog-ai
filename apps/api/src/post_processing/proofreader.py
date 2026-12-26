@@ -267,6 +267,7 @@ RULES:
 - Do NOT add new content or remove existing content.
 - Do NOT change the tone, voice, or style beyond what the fixes require.
 - Preserve all formatting, paragraph breaks, and structure.
+- Keep citation markers such as [1] exactly where they are.
 
 Return ONLY the corrected content. No commentary or labels."""
 

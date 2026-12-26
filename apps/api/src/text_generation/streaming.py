@@ -7,10 +7,9 @@ Provides async generators for token-by-token streaming from LLM providers.
 import asyncio
 import logging
 import os
-import warnings
 from dataclasses import dataclass
 from enum import Enum
-from typing import AsyncGenerator, Optional, Union
+from typing import AsyncGenerator, Optional
 
 from ..types.providers import (
     AnthropicConfig,
@@ -20,6 +19,7 @@ from ..types.providers import (
     OpenAIConfig,
     ProviderType,
 )
+from . import core
 from .core import (
     TextGenerationError,
     anthropic_request_params,
@@ -338,9 +338,6 @@ async def _stream_gemini(
     """
     Stream text generation using Google's Gemini.
 
-    Note: Gemini's streaming API is synchronous, so we run it in a thread pool
-    and yield tokens as they become available.
-
     Args:
         prompt: The prompt to generate text from.
         config: The Gemini configuration.
@@ -349,75 +346,25 @@ async def _stream_gemini(
     Yields:
         StreamEvent objects containing tokens.
     """
-    try:
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore",
-                message=r"[\s\S]*google\.generativeai[\s\S]*",
-                category=FutureWarning,
-            )
-            import google.generativeai as genai
-        from google.api_core import exceptions as google_exceptions
-    except ImportError:
-        raise StreamingError(
-            "Google Generative AI package not installed. "
-            "Install it with 'pip install google-generativeai'."
-        )
-
-    genai.configure(api_key=config.api_key)
-
-    generation_config = {
-        "temperature": options.temperature,
-        "top_p": options.top_p,
-        "max_output_tokens": options.max_tokens,
-    }
-
-    model = genai.GenerativeModel(config.model, generation_config=generation_config)
+    if core.genai is None:
+        raise StreamingError(core.GEMINI_NOT_INSTALLED)
 
     accumulated_content = ""
 
-    # Use an asyncio Queue to bridge sync streaming to async
-    queue: asyncio.Queue[Union[str, Exception, None]] = asyncio.Queue()
-
-    def _run_sync_stream():
-        """Run the synchronous Gemini stream in a thread."""
-        try:
-            response = model.generate_content(
-                prompt,
-                stream=True,
-                request_options={"timeout": STREAMING_TIMEOUT},
-            )
-            for chunk in response:
-                if chunk.text:
-                    queue.put_nowait(chunk.text)
-            queue.put_nowait(None)  # Signal completion
-        except Exception as e:
-            queue.put_nowait(e)
-
-    # Start the sync stream in a thread
-    loop = asyncio.get_running_loop()
-    stream_task = loop.run_in_executor(None, _run_sync_stream)
-
     try:
-        while True:
-            try:
-                # Wait for items with a timeout to allow cancellation checks
-                item = await asyncio.wait_for(queue.get(), timeout=1.0)
-            except asyncio.TimeoutError:
-                # Check if the stream task is done
-                if stream_task.done():
-                    break
-                continue
+        # Named so it outlives the stream; see generate_with_gemini.
+        client = core.genai.Client(api_key=config.api_key)
+        stream = await client.aio.models.generate_content_stream(
+            model=config.model,
+            contents=prompt,
+            config=core.gemini_request_config(options, STREAMING_TIMEOUT),
+        )
+        async for chunk in stream:
+            if chunk.text:
+                accumulated_content += chunk.text
+                yield StreamEvent(type=StreamEventType.TOKEN, content=chunk.text)
 
-            if item is None:
-                # Stream completed
-                yield StreamEvent(type=StreamEventType.END)
-                return
-            elif isinstance(item, Exception):
-                raise item
-            else:
-                accumulated_content += item
-                yield StreamEvent(type=StreamEventType.TOKEN, content=item)
+        yield StreamEvent(type=StreamEventType.END)
 
     except asyncio.CancelledError:
         logger.info("Gemini stream cancelled")
@@ -427,40 +374,13 @@ async def _stream_gemini(
             metadata={"cancelled": True},
         )
         raise
-    except google_exceptions.GoogleAPIError as e:
-        error_msg = _categorize_gemini_error(e)
-        raise StreamingError(
-            error_msg,
-            partial_content=accumulated_content,
-            is_recoverable=_is_recoverable_error(e),
-        ) from e
     except Exception as e:
+        error = core.gemini_error(e)
         raise StreamingError(
-            f"Gemini streaming error: {str(e)}",
+            str(error),
             partial_content=accumulated_content,
-            is_recoverable=_is_recoverable_error(e),
+            is_recoverable=isinstance(error, core.TransientProviderError),
         ) from e
-
-
-def _categorize_gemini_error(e: Exception) -> str:
-    """Categorize Gemini errors into user-friendly messages."""
-    try:
-        from google.api_core import exceptions as google_exceptions
-    except ImportError:
-        return str(e)
-
-    if isinstance(e, google_exceptions.Unauthenticated):
-        return "Gemini authentication failed"
-    elif isinstance(e, google_exceptions.ResourceExhausted):
-        return "Gemini rate limit exceeded"
-    elif isinstance(e, google_exceptions.ServiceUnavailable):
-        return "Gemini service unavailable"
-    elif isinstance(e, google_exceptions.InvalidArgument):
-        return f"Gemini invalid argument: {str(e)}"
-    elif isinstance(e, google_exceptions.DeadlineExceeded):
-        return f"Gemini request timed out after {STREAMING_TIMEOUT}s"
-    else:
-        return f"Gemini error: {str(e)}"
 
 
 def _is_recoverable_error(e: Exception) -> bool:
