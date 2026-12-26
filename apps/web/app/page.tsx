@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     absolute: 'Blog AI — Drafts your editor doesn’t have to rewrite',
   },
   description:
-    'Blog AI learns your brand’s voice from writing you’ve already published, drafts SEO posts in it, and scores every draft against it.',
+    'Blog AI drafts SEO posts in your brand’s voice. On Pro, it learns that voice from writing you’ve already published and scores every draft against it.',
   alternates: { canonical: '/' },
 }
 

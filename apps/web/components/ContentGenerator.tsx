@@ -11,6 +11,8 @@ import BrandVoiceSelector from './brand/BrandVoiceSelector'
 import type { BrandProfile } from '../types/brand'
 import type { LlmProviderType } from '../types/llm'
 import { useLlmConfig } from '../hooks/useLlmConfig'
+import { features } from '../lib/features'
+import { usePlanFeature } from '../hooks/usePlanFeature'
 
 interface ContentGeneratorProps {
   conversationId: string;
@@ -36,6 +38,9 @@ function quotaMessage(err: unknown): string {
     : 'You have used all the generations your plan includes for now.'
 }
 
+const LIMIT_REACHED =
+  'You have reached your usage limit. Upgrade your plan to continue generating content.'
+
 function useContentGeneratorView({ conversationId, initialTopic = '', setContent, setLoading }: ContentGeneratorProps) {
   const [topic, setTopic] = useState(initialTopic);
   const [keywords, setKeywords] = useState('');
@@ -57,6 +62,9 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(null);
 
   const { checkUsage } = useUsageCheck();
+  // SEO optimize and Fact check are Pro, like brand voice (require_pro_tier in
+  // the API's routes/blog.py); 'brand_voice' is how /usage/features says Pro.
+  const proLocked = usePlanFeature('brand_voice') === 'locked'
 
   const hasUserSelection = useRef(false)
 
@@ -185,10 +193,10 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
       }
 
       // Check usage limit before generating
-      const hasUsage = await checkUsage();
-      if (!hasUsage) {
+      const usage = await checkUsage();
+      if (!usage.allowed) {
         setErrorKind('limit');
-        setError('You have reached your usage limit. Upgrade your plan to continue generating content.');
+        setError(usage.message ?? LIMIT_REACHED);
         setLoading(false);
         return;
       }
@@ -226,8 +234,8 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
             provider_type: providerType,
             proofread,
             humanize,
-            seo_optimize: seoOptimize,
-            fact_check: factCheck,
+            seo_optimize: seoOptimize && !proLocked,
+            fact_check: factCheck && !proLocked,
             conversation_id: conversationId,
             ...(brandVoiceEnabled && selectedBrandProfile?.id
               ? { brand_profile_id: selectedBrandProfile.id }
@@ -368,25 +376,27 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
         <fieldset className="border-t border-border pt-5">
           <legend className="sr-only">Extra passes</legend>
           <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
-            <div className="flex items-center justify-between gap-3">
-              <span id="research-label">Use web research</span>
-              <span className="flex items-center gap-3">
-                {useResearch && (
-                  <select
-                    name="researchDepth"
-                    aria-label="How deep to research"
-                    value={researchDepth}
-                    onChange={(e) => setResearchDepth(e.target.value as 'basic' | 'deep' | 'comprehensive')}
-                    className="input-field h-9 rounded-xs px-2"
-                  >
-                    <option value="basic">Basic</option>
-                    <option value="deep">Deep</option>
-                    <option value="comprehensive">Comprehensive</option>
-                  </select>
-                )}
-                <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Enable web research" />
-              </span>
-            </div>
+            {features.webResearch && (
+              <div className="flex items-center justify-between gap-3">
+                <span id="research-label">Use web research</span>
+                <span className="flex items-center gap-3">
+                  {useResearch && (
+                    <select
+                      name="researchDepth"
+                      aria-label="How deep to research"
+                      value={researchDepth}
+                      onChange={(e) => setResearchDepth(e.target.value as 'basic' | 'deep' | 'comprehensive')}
+                      className="input-field h-9 rounded-xs px-2"
+                    >
+                      <option value="basic">Basic</option>
+                      <option value="deep">Deep</option>
+                      <option value="comprehensive">Comprehensive</option>
+                    </select>
+                  )}
+                  <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Enable web research" />
+                </span>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3">
               <span id="proofread-label">Proofread content</span>
               <Toggle checked={proofread} onChange={setProofread} aria-label="Enable proofreading" />
@@ -396,14 +406,39 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
               <Toggle checked={humanize} onChange={setHumanize} aria-label="Enable content humanization" />
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span id="seo-label">SEO optimize</span>
-              <Toggle checked={seoOptimize} onChange={setSeoOptimize} aria-label="Enable SEO optimization" />
+              <span id="seo-label">
+                SEO optimize
+                {proLocked && <span className="ml-2 text-sm text-muted-foreground">Pro</span>}
+              </span>
+              <Toggle
+                checked={seoOptimize && !proLocked}
+                onChange={setSeoOptimize}
+                disabled={proLocked}
+                aria-label="Enable SEO optimization"
+              />
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span id="fact-check-label">Fact check</span>
-              <Toggle checked={factCheck} onChange={setFactCheck} aria-label="Enable fact checking" />
+              <span id="fact-check-label">
+                Fact check
+                {proLocked && <span className="ml-2 text-sm text-muted-foreground">Pro</span>}
+              </span>
+              <Toggle
+                checked={factCheck && !proLocked}
+                onChange={setFactCheck}
+                disabled={proLocked}
+                aria-label="Enable fact checking"
+              />
             </div>
           </div>
+          {proLocked && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              SEO optimize and Fact check come with the{' '}
+              <Link href="/pricing" className="label-link">
+                Pro plan
+              </Link>
+              .
+            </p>
+          )}
         </fieldset>
 
         <BrandVoiceSelector

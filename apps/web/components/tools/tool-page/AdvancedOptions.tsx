@@ -1,6 +1,7 @@
 'use client'
 
 import { Toggle } from '../../ui/Toggle'
+import { features } from '../../../lib/features'
 import type { LlmProviderType } from '../../../types/llm'
 
 interface AdvancedOptionsProps {
@@ -35,10 +36,12 @@ export default function AdvancedOptions({
     <details className="group border-t border-border pt-4">
       <summary className="cursor-pointer font-semibold">More settings</summary>
       <div className="mt-4 space-y-5">
-        <div className="flex items-center justify-between gap-4">
-          <span>Look things up on the web first</span>
-          <Toggle checked={useResearch} onChange={onUseResearchChange} aria-label="Use web research" />
-        </div>
+        {features.webResearch && (
+          <div className="flex items-center justify-between gap-4">
+            <span>Look things up on the web first</span>
+            <Toggle checked={useResearch} onChange={onUseResearchChange} aria-label="Use web research" />
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <span>Write more than one version</span>

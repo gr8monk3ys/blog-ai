@@ -8,6 +8,7 @@ Authorization:
 """
 
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -127,6 +128,10 @@ async def get_user_usage_stats(
     if is_database_configured():
         quota_stats = await get_quota_stats(scope_id)
         tier_config = get_tier_config(quota_stats.tier)
+        # Daily quotas count UTC days (QuotaService._get_day_bounds).
+        next_utc_midnight = datetime.now(timezone.utc).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        ) + timedelta(days=1)
         return UsageStatsResponse(
             user_hash=auth_ctx.user_id[:8] + "...",
             tier=quota_stats.tier.value,
@@ -146,7 +151,7 @@ async def get_user_usage_stats(
                 1,
             ),
             percentage_used_monthly=quota_stats.percentage_used,
-            reset_daily_at=None,
+            reset_daily_at=next_utc_midnight.isoformat(),
             reset_monthly_at=quota_stats.reset_date.isoformat(),
         )
 

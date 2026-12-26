@@ -86,7 +86,6 @@ export const API_ENDPOINTS = {
     template: `${API_V1_BASE_URL}/batch/template/csv`,
     export: (jobId: string, format: string) => `${API_V1_BASE_URL}/batch/export/${jobId}?format=${format}`,
     // Cost estimation
-    estimate: `${API_V1_BASE_URL}/batch/estimate`,
   },
   // Usage tracking endpoints
   usage: {
