@@ -70,11 +70,12 @@ class ExportFormat(str, Enum):
     ZIP = "zip"
 
 
-# Provider cost estimates (per 1K tokens, approximate)
+# Provider cost estimates (per 1K tokens, approximate). "name" is shown to
+# customers: the provider, never a model name that goes stale.
 PROVIDER_COSTS = {
-    "openai": {"input": 0.01, "output": 0.03, "name": "GPT-4"},
-    "anthropic": {"input": 0.008, "output": 0.024, "name": "Claude 3.5 Sonnet"},
-    "gemini": {"input": 0.00025, "output": 0.0005, "name": "Gemini 1.5 Pro"},
+    "openai": {"input": 0.01, "output": 0.03, "name": "OpenAI"},
+    "anthropic": {"input": 0.008, "output": 0.024, "name": "Anthropic"},
+    "gemini": {"input": 0.00025, "output": 0.0005, "name": "Gemini"},
 }
 
 # Average tokens per content type

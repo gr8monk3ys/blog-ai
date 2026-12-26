@@ -7,6 +7,7 @@ Dev/test: in-memory fallback when the database is not configured.
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from abc import ABC, abstractmethod
@@ -28,6 +29,18 @@ from src.types.brand import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _json_text(value) -> Optional[str]:
+    """asyncpg has no JSON codec registered (src/db.py), so jsonb goes in as text."""
+    return None if value is None else json.dumps(value)
+
+
+def _json_obj(value) -> dict:
+    """asyncpg returns jsonb as text; parse it back into a dict."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    return value or {}
 
 
 def _coerce_uuid(value: str, field_name: str) -> str:
@@ -167,7 +180,7 @@ class PostgresBrandVoiceStorage(BaseBrandVoiceStorage):
     def _sample_from_row(self, row) -> VoiceSample:
         analysis_result = None
         if row.get("analysis_result"):
-            analysis_data = row["analysis_result"]
+            analysis_data = _json_obj(row["analysis_result"])
             analysis_result = SampleAnalysis(
                 vocabulary=VocabularyProfile(**analysis_data.get("vocabulary", {})),
                 sentences=SentencePatterns(**analysis_data.get("sentences", {})),
@@ -199,10 +212,10 @@ class PostgresBrandVoiceStorage(BaseBrandVoiceStorage):
         return VoiceFingerprint(
             id=str(row["id"]),
             profile_id=str(row["profile_id"]),
-            vocabulary_profile=VocabularyProfile(**(row.get("vocabulary_profile") or {})),
-            sentence_patterns=SentencePatterns(**(row.get("sentence_patterns") or {})),
-            tone_distribution=ToneDistribution(**(row.get("tone_distribution") or {})),
-            style_metrics=StyleMetrics(**(row.get("style_metrics") or {})),
+            vocabulary_profile=VocabularyProfile(**_json_obj(row.get("vocabulary_profile"))),
+            sentence_patterns=SentencePatterns(**_json_obj(row.get("sentence_patterns"))),
+            tone_distribution=ToneDistribution(**_json_obj(row.get("tone_distribution"))),
+            style_metrics=StyleMetrics(**_json_obj(row.get("style_metrics"))),
             voice_summary=row.get("voice_summary", ""),
             sample_count=row.get("sample_count", 0),
             training_quality=row.get("training_quality", 0.0),
@@ -254,7 +267,9 @@ class PostgresBrandVoiceStorage(BaseBrandVoiceStorage):
             sample.source_url,
             sample.source_platform,
             sample.is_analyzed,
-            sample.analysis_result.model_dump() if sample.analysis_result else None,
+            _json_text(
+                sample.analysis_result.model_dump() if sample.analysis_result else None
+            ),
             sample.quality_score,
             sample.is_primary_example,
         )
@@ -328,10 +343,10 @@ class PostgresBrandVoiceStorage(BaseBrandVoiceStorage):
             """,
             user_id,
             pid,
-            fingerprint.vocabulary_profile.model_dump(),
-            fingerprint.sentence_patterns.model_dump(),
-            fingerprint.tone_distribution.model_dump(),
-            fingerprint.style_metrics.model_dump(),
+            _json_text(fingerprint.vocabulary_profile.model_dump()),
+            _json_text(fingerprint.sentence_patterns.model_dump()),
+            _json_text(fingerprint.tone_distribution.model_dump()),
+            _json_text(fingerprint.style_metrics.model_dump()),
             fingerprint.voice_summary,
             fingerprint.sample_count,
             fingerprint.training_quality,
@@ -359,7 +374,7 @@ class PostgresBrandVoiceStorage(BaseBrandVoiceStorage):
                AND id = $4::uuid
             RETURNING id
             """,
-            analysis.model_dump(),
+            _json_text(analysis.model_dump()),
             quality_score,
             user_id,
             sid,

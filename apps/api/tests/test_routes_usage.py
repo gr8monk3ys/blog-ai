@@ -120,6 +120,22 @@ class TestUsageStats(unittest.TestCase):
         self.assertIn("monthly_limit", data)
 
 
+    @patch("app.routes.usage.get_quota_stats", new_callable=AsyncMock)
+    @patch("app.routes.usage.is_database_configured", return_value=True)
+    def test_stats_with_a_database_says_when_the_day_resets(self, _db, mock_stats):
+        # The database branch passed reset_daily_at=None to a str field, so
+        # every request with DATABASE_URL set failed validation with a 400.
+        mock_stats.return_value = make_quota_stats("free")
+
+        response = self.client.get("/usage/stats")
+
+        self.assertEqual(response.status_code, 200)
+        reset = datetime.fromisoformat(response.json()["reset_daily_at"])
+        self.assertEqual((reset.hour, reset.minute, reset.second), (0, 0, 0))
+        self.assertGreater(reset, datetime.now(timezone.utc))
+        self.assertEqual(response.json()["daily_count"], 2)
+
+
 class TestUsageCheck(unittest.TestCase):
     """Tests for /usage/check endpoint."""
 

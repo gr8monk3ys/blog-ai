@@ -104,23 +104,6 @@ export type ProviderStrategy = 'single' | 'round_robin' | 'load_balanced' | 'cos
 
 export type ExportFormat = 'json' | 'csv' | 'markdown' | 'zip'
 
-export interface CostEstimate {
-  estimated_input_tokens: number
-  estimated_output_tokens: number
-  estimated_cost_usd: number
-  cost_breakdown: Record<string, number>
-  confidence: number
-  provider_recommendations: ProviderRecommendation[]
-}
-
-export interface ProviderRecommendation {
-  provider: string
-  display_name: string
-  estimated_cost: number
-  input_cost: number
-  output_cost: number
-}
-
 export interface EnhancedBatchRequest {
   items: BulkGenerationItem[]
   provider_strategy: ProviderStrategy

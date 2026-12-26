@@ -3,10 +3,13 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { API_ENDPOINTS, apiFetch } from '../lib/api'
+import { features } from '../lib/features'
 import type { LlmConfig, LlmFeatureFlags, LlmProviderType } from '../types/llm'
 
 // Claude first: it is the default text provider when the backend can't be reached.
-const FALLBACK_PROVIDERS: LlmProviderType[] = ['anthropic', 'openai', 'gemini']
+// Gemini only when this deployment says it has a Gemini key.
+const fallbackProviders = (): LlmProviderType[] =>
+  features.gemini ? ['anthropic', 'openai', 'gemini'] : ['anthropic', 'openai']
 
 export function useLlmConfig(): {
   loading: boolean
@@ -51,7 +54,7 @@ export function useLlmConfig(): {
 
   const availableProviders = useMemo(() => {
     const list = config?.available_providers
-    return list && Array.isArray(list) && list.length > 0 ? list : FALLBACK_PROVIDERS
+    return list && Array.isArray(list) && list.length > 0 ? list : fallbackProviders()
   }, [config])
 
   const defaultProvider = useMemo(() => {
