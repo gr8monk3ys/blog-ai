@@ -13,6 +13,8 @@ import type { BrandProfile } from '../types/brand'
 import type { LlmProviderType } from '../types/llm'
 import type { StageProgress } from '../types/stages'
 import { useLlmConfig } from '../hooks/useLlmConfig'
+import { features } from '../lib/features'
+import { usePlanFeature } from '../hooks/usePlanFeature'
 
 interface ContentGeneratorProps {
   conversationId: string;
@@ -44,6 +46,9 @@ function quotaMessage(err: unknown): string {
     : 'You have used all the generations your plan includes for now.'
 }
 
+const LIMIT_REACHED =
+  'You have reached your usage limit. Upgrade your plan to continue generating content.'
+
 function useContentGeneratorView({
   conversationId,
   initialTopic = '',
@@ -62,8 +67,8 @@ function useContentGeneratorView({
   const [factCheck, setFactCheck] = useState(false);
   const [brandVoiceEnabled, setBrandVoiceEnabled] = useState(false)
   const [selectedBrandProfile, setSelectedBrandProfile] = useState<BrandProfile | null>(null)
-  const { availableProviders, defaultProvider, features } = useLlmConfig()
-  const unavailable = unavailablePasses(features)
+  const { availableProviders, defaultProvider, features: serverFeatures } = useLlmConfig()
+  const unavailable = unavailablePasses(serverFeatures)
   const [providerType, setProviderType] = useState<LlmProviderType>(defaultProvider)
   const [error, setError] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<
@@ -72,6 +77,15 @@ function useContentGeneratorView({
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(null);
 
   const { checkUsage } = useUsageCheck();
+  // SEO optimize and Fact check are Pro, like brand voice (require_pro_tier in
+  // the API's routes/blog.py); 'brand_voice' is how /usage/features says Pro.
+  const proLocked = usePlanFeature('brand_voice') === 'locked'
+
+  // Don't sell a pass the server can't run on any plan.
+  const proPasses = [
+    unavailable.seo ? null : 'SEO optimize',
+    unavailable.factCheck ? null : 'Fact check',
+  ].filter((name) => name !== null)
 
   const hasUserSelection = useRef(false)
 
@@ -202,10 +216,10 @@ function useContentGeneratorView({
       }
 
       // Check usage limit before generating
-      const hasUsage = await checkUsage();
-      if (!hasUsage) {
+      const usage = await checkUsage();
+      if (!usage.allowed) {
         setErrorKind('limit');
-        setError('You have reached your usage limit. Upgrade your plan to continue generating content.');
+        setError(usage.message ?? LIMIT_REACHED);
         setLoading(false);
         return;
       }
@@ -238,8 +252,8 @@ function useContentGeneratorView({
           provider_type: providerType,
           proofread,
           humanize,
-          seo_optimize: seoOptimize && !unavailable.seo,
-          fact_check: factCheck && !unavailable.factCheck,
+          seo_optimize: seoOptimize && !unavailable.seo && !proLocked,
+          fact_check: factCheck && !unavailable.factCheck && !proLocked,
           conversation_id: conversationId,
           ...(brandVoiceEnabled && selectedBrandProfile?.id
             ? { brand_profile_id: selectedBrandProfile.id }
@@ -380,13 +394,15 @@ function useContentGeneratorView({
         <fieldset className="border-t border-border pt-5">
           <legend className="sr-only">Extra passes</legend>
           <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
-            <PassToggle
-              label="Use web research"
-              toggleLabel="Enable web research"
-              checked={useResearch}
-              onChange={setUseResearch}
-              unavailable={unavailable.research}
-            />
+            {features.webResearch && (
+              <PassToggle
+                label="Use web research"
+                toggleLabel="Enable web research"
+                checked={useResearch}
+                onChange={setUseResearch}
+                unavailable={unavailable.research}
+              />
+            )}
             <PassToggle
               label="Proofread content"
               toggleLabel="Enable proofreading"
@@ -405,6 +421,7 @@ function useContentGeneratorView({
               checked={seoOptimize}
               onChange={setSeoOptimize}
               unavailable={unavailable.seo}
+              proLocked={proLocked}
             />
             <PassToggle
               label="Fact check"
@@ -412,8 +429,18 @@ function useContentGeneratorView({
               checked={factCheck}
               onChange={setFactCheck}
               unavailable={unavailable.factCheck}
+              proLocked={proLocked}
             />
           </div>
+          {proLocked && proPasses.length > 0 && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {proPasses.join(' and ')} {proPasses.length > 1 ? 'come' : 'comes'} with the{' '}
+              <Link href="/pricing" className="label-link">
+                Pro plan
+              </Link>
+              .
+            </p>
+          )}
         </fieldset>
 
         <BrandVoiceSelector

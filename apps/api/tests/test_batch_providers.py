@@ -78,3 +78,14 @@ def test_cost_optimized_falls_back_to_preferred_when_none_match():
         _get_next_provider("c3", ProviderStrategy.COST_OPTIMIZED, "openai", [])
         == "openai"
     )
+
+
+def test_cost_estimate_names_providers_not_stale_models():
+    # The estimate named "GPT-4", "Claude 3.5 Sonnet" and "Gemini 1.5 Pro",
+    # none of which this app runs; the bulk page showed them to customers.
+    from src.types.batch import BatchItemInput, estimate_batch_cost
+
+    estimate = estimate_batch_cost([BatchItemInput(topic="Sourdough for beginners")])
+
+    names = {r["display_name"] for r in estimate.provider_recommendations}
+    assert names == {"OpenAI", "Anthropic", "Gemini"}

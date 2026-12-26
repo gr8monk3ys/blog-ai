@@ -8,6 +8,7 @@ import BrandVoiceSelector from './brand/BrandVoiceSelector'
 import type { BrandProfile } from '../types/brand'
 import type { LlmProviderType } from '../types/llm'
 import { useLlmConfig } from '../hooks/useLlmConfig'
+import { features } from '../lib/features'
 import { usePlanFeature } from '../hooks/usePlanFeature'
 
 interface BookGeneratorProps {
@@ -326,10 +327,12 @@ Finally, this paragraph would wrap up the topic and potentially transition to th
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="flex items-center space-x-3">
-              <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Use web research" />
-              <span className="text-sm text-foreground">Use web research</span>
-            </div>
+            {features.webResearch && (
+              <div className="flex items-center space-x-3">
+                <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Use web research" />
+                <span className="text-sm text-foreground">Use web research</span>
+              </div>
+            )}
 
             <div className="flex items-center space-x-3">
               <Toggle checked={proofread} onChange={setProofread} aria-label="Proofread content" />

@@ -229,9 +229,12 @@ class QuotaService:
                 logger.error(f"Database error getting usage count: {e}")
                 return 0, 0
 
-        # Fallback: use file-based limiter
+        # Fallback: the file-based limiter keeps today's and this month's
+        # counts; answer for the period asked (a day, or the billing month).
         from src.usage.limiter import usage_limiter
         stats = usage_limiter.get_usage_stats(user_id)
+        if period_end - period_start <= timedelta(days=1):
+            return stats.daily_count, stats.tokens_used_today
         return stats.monthly_count, stats.tokens_used_month
 
     async def check_quota(self, user_id: str) -> bool:

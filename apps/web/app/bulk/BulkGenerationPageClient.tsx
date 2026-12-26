@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { v4 as uuidv4 } from 'uuid'
 import AppShell from '../../components/AppShell'
@@ -10,7 +10,6 @@ import {
   BulkGenerationItem,
   BulkJobStartResponse,
   ProviderStrategy,
-  CostEstimate,
   ExportFormat,
   EnhancedBatchStatus,
   EnhancedBatchItemResult,
@@ -22,13 +21,13 @@ import { useLlmConfig } from '../../hooks/useLlmConfig'
 import type { LlmProviderType } from '../../types/llm'
 import {
   TONE_OPTIONS,
-  PROVIDER_META,
+  PROVIDER_LABELS,
   STRATEGY_OPTIONS,
   EXPORT_OPTIONS,
 } from './constants'
 import { createDraftItem, parseCSV, type BulkDraftItem } from './csv'
-import { formatCurrency, formatNumber } from '@/lib/format'
 import { Meter } from '../../components/ui/Meter'
+import { features } from '../../lib/features'
 
 function useBulkGenerationPageView() {
   const [conversationId] = useState(() => uuidv4())
@@ -41,14 +40,12 @@ function useBulkGenerationPageView() {
 
   // Tier 1 features: Provider and cost tracking
   const [providerStrategy, setProviderStrategy] = useState<ProviderStrategy>('single')
-  const { config: llmConfig, availableProviders, defaultProvider, features } = useLlmConfig()
-  const noResearch = unavailablePasses(features).research
+  const { availableProviders, defaultProvider, features: serverFeatures } = useLlmConfig()
+  const noResearch = unavailablePasses(serverFeatures).research
   const useResearch = wantsResearch && !noResearch
   const [preferredProvider, setPreferredProvider] = useState<LlmProviderType>(defaultProvider)
   const [providerTouched, setProviderTouched] = useState(false)
-  const [costEstimate, setCostEstimate] = useState<CostEstimate | null>(null)
   const [providersUsed, setProvidersUsed] = useState<Record<string, number>>({})
-  const [actualCost, setActualCost] = useState(0)
   const [showExportMenu, setShowExportMenu] = useState(false)
 
   const [jobId, setJobId] = useState<string | null>(null)
@@ -129,45 +126,6 @@ function useBulkGenerationPageView() {
   }
 
   // Estimate cost when items change
-  const estimateCost = useCallback(async () => {
-    if (items.length === 0) {
-      setCostEstimate(null)
-      return
-    }
-
-    try {
-      const response = await fetch(
-	        `${API_ENDPOINTS.batch.estimate}?provider_strategy=${providerStrategy}&preferred_provider=${preferredProvider}&research_enabled=${useResearch}`,
-	        {
-	          method: 'POST',
-	          headers: await getDefaultHeaders(),
-	          body: JSON.stringify(items.map(item => ({
-	            topic: item.topic,
-	            keywords: item.keywords,
-	            tone: item.tone || sharedTone,
-            content_type: 'blog',
-          }))),
-        }
-      )
-
-      if (response.ok) {
-        const estimate = (await response.json()) as CostEstimate
-        setCostEstimate(estimate)
-      }
-    } catch (err) {
-      console.error('Failed to estimate cost:', err)
-    }
-  }, [items, providerStrategy, preferredProvider, useResearch, sharedTone])
-
-  // Re-estimate cost when inputs change (debounced)
-  useEffect(() => {
-    if (isProcessing) return
-    const timeout = setTimeout(() => {
-      void estimateCost()
-    }, 400)
-    return () => clearTimeout(timeout)
-  }, [estimateCost, isProcessing])
-
   // Retry failed items
   const retryFailed = async () => {
     if (!jobId || !status?.can_retry_failed) return
@@ -200,7 +158,6 @@ function useBulkGenerationPageView() {
       setStatus(null)
       setResults([])
       setProvidersUsed({})
-      setActualCost(0)
       setIsProcessing(true)
       startPolling(data.retry_job_id)
     } catch (err) {
@@ -279,9 +236,9 @@ function useBulkGenerationPageView() {
     }
 
     // Check usage before starting
-    const hasUsage = await checkUsage()
-    if (!hasUsage) {
-      setError('You have reached your usage limit. Upgrade to continue.')
+    const usage = await checkUsage()
+    if (!usage.allowed) {
+      setError(usage.message ?? 'You have reached your usage limit. Upgrade to continue.')
       return
     }
 
@@ -326,8 +283,7 @@ function useBulkGenerationPageView() {
 	      setJobId(data.job_id)
 	      setStatus(null)
 	      setProvidersUsed({})
-	      setActualCost(0)
-
+	
 	      // Start polling for status
 	      startPolling(data.job_id)
 	    } catch (err) {
@@ -355,7 +311,6 @@ function useBulkGenerationPageView() {
 	        const statusData = (await response.json()) as EnhancedBatchStatus
 	        setStatus(statusData)
 	        setProvidersUsed(statusData.providers_used || {})
-	        setActualCost(statusData.actual_cost_usd || 0)
 
 	        if (['completed', 'failed', 'cancelled', 'partial'].includes(statusData.status)) {
 	          // Job finished, fetch results
@@ -392,11 +347,9 @@ function useBulkGenerationPageView() {
 	      const data = (await response.json()) as {
 	        results?: EnhancedBatchItemResult[]
 	        providers_used?: Record<string, number>
-	        total_cost_usd?: number
 	      }
 	      setResults(data.results || [])
 	      setProvidersUsed(data.providers_used || {})
-	      setActualCost(data.total_cost_usd || 0)
 	    } catch (err) {
 	      setError(err instanceof Error ? err.message : 'Failed to fetch results')
 	    } finally {
@@ -609,10 +562,7 @@ function useBulkGenerationPageView() {
                   id="provider-strategy"
                   aria-describedby="provider-strategy-hint"
                   value={providerStrategy}
-                  onChange={(e) => {
-                    setProviderStrategy(e.target.value as ProviderStrategy)
-                    setCostEstimate(null)
-                  }}
+                  onChange={(e) => setProviderStrategy(e.target.value as ProviderStrategy)}
                   disabled={isProcessing}
                   className={field}
                 >
@@ -639,21 +589,15 @@ function useBulkGenerationPageView() {
                     onChange={(e) => {
                       setProviderTouched(true)
                       setPreferredProvider(e.target.value as LlmProviderType)
-                      setCostEstimate(null)
                     }}
                     disabled={isProcessing}
                     className={field}
                   >
-                    {availableProviders.map((p) => {
-                      const meta = PROVIDER_META[p]
-                      const model = llmConfig?.models?.[p]
-                      const label = `${meta?.label || p}${model ? ` (${model})` : ''} (${meta?.cost || ''})`
-                      return (
-                        <option key={p} value={p}>
-                          {label.trim()}
-                        </option>
-                      )
-                    })}
+                    {availableProviders.map((p) => (
+                      <option key={p} value={p}>
+                        {PROVIDER_LABELS[p] ?? p}
+                      </option>
+                    ))}
                   </select>
                 </div>
               )}
@@ -706,52 +650,29 @@ function useBulkGenerationPageView() {
                     ['proofread', 'Proofread each draft', proofread, setProofread],
                     ['humanize', 'Humanize each draft', humanize, setHumanize],
                   ] as const
-                ).map(([name, label, checked, set]) => (
-                  <label key={name} className="flex min-h-11 items-center gap-3">
-                    <input
-                      name={name}
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => set(e.target.checked)}
-                      disabled={isProcessing || (name === 'useResearch' && Boolean(noResearch))}
-                      aria-describedby={name === 'useResearch' && noResearch ? 'no-research' : undefined}
-                      className="size-5 accent-foreground"
-                    />
-                    {label}
-                  </label>
-                ))}
-                {noResearch && (
+                )
+                  .filter(([name]) => name !== 'useResearch' || features.webResearch)
+                  .map(([name, label, checked, set]) => (
+                    <label key={name} className="flex min-h-11 items-center gap-3">
+                      <input
+                        name={name}
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => set(e.target.checked)}
+                        disabled={isProcessing || (name === 'useResearch' && Boolean(noResearch))}
+                        aria-describedby={name === 'useResearch' && noResearch ? 'no-research' : undefined}
+                        className="size-5 accent-foreground"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                {features.webResearch && noResearch && (
                   <p id="no-research" className="text-muted-foreground">
                     {noResearch}
                   </p>
                 )}
               </fieldset>
             </div>
-
-            {costEstimate && items.length > 0 && !isProcessing && (
-              <div className="mt-5 border-t border-border pt-5">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="font-semibold">Estimated cost</h3>
-                  <span className="text-2xl font-extrabold tracking-tight tabular-nums">
-                    {formatCurrency(costEstimate.estimated_cost_usd, 4)}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  About {formatNumber(costEstimate.estimated_output_tokens)} tokens,{' '}
-                  {Math.round(costEstimate.confidence * 100)}% confidence
-                </p>
-                {costEstimate.provider_recommendations.length > 1 && (
-                  <dl className="mt-3 divide-y divide-border border-y border-border text-sm">
-                    {costEstimate.provider_recommendations.slice(0, 3).map((rec) => (
-                      <div key={rec.provider} className="flex justify-between gap-4 py-2">
-                        <dt>{rec.display_name}</dt>
-                        <dd className="tabular-nums">{formatCurrency(rec.estimated_cost, 4)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </div>
-            )}
 
             {status && isProcessing && (
               <div className="mt-5 border-t border-border pt-5" role="status">
@@ -774,12 +695,6 @@ function useBulkGenerationPageView() {
                       <dd className="tabular-nums">{count}</dd>
                     </div>
                   ))}
-                  {actualCost > 0 && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground">Cost so far</dt>
-                      <dd className="tabular-nums">{formatCurrency(actualCost, 4)}</dd>
-                    </div>
-                  )}
                 </dl>
               </div>
             )}

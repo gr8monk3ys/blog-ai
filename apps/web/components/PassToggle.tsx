@@ -21,21 +21,30 @@ export function PassToggle({
   checked,
   onChange,
   unavailable,
+  proLocked = false,
 }: {
   label: string
   toggleLabel: string
   checked: boolean
   onChange: (checked: boolean) => void
   unavailable?: string
+  /** The user's plan doesn't include it. */
+  proLocked?: boolean
 }): React.ReactElement {
+  const off = Boolean(unavailable) || proLocked
   return (
     <Field>
       <div className="flex items-center justify-between gap-3">
-        <span>{label}</span>
+        <span>
+          {label}
+          {proLocked && !unavailable && (
+            <span className="ml-2 text-sm text-muted-foreground">Pro</span>
+          )}
+        </span>
         <Toggle
-          checked={checked && !unavailable}
+          checked={checked && !off}
           onChange={onChange}
-          disabled={Boolean(unavailable)}
+          disabled={off}
           aria-label={toggleLabel}
         />
       </div>
