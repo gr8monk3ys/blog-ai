@@ -12,6 +12,7 @@ import type { BrandProfile } from '../types/brand'
 import type { LlmProviderType } from '../types/llm'
 import { useLlmConfig } from '../hooks/useLlmConfig'
 import { features } from '../lib/features'
+import { usePlanFeature } from '../hooks/usePlanFeature'
 
 interface ContentGeneratorProps {
   conversationId: string;
@@ -58,6 +59,9 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
   const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(null);
 
   const { checkUsage } = useUsageCheck();
+  // SEO optimize and Fact check are Pro, like brand voice (require_pro_tier in
+  // the API's routes/blog.py); 'brand_voice' is how /usage/features says Pro.
+  const proLocked = usePlanFeature('brand_voice') === 'locked'
 
   const hasUserSelection = useRef(false)
 
@@ -230,8 +234,8 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
             provider_type: providerType,
             proofread,
             humanize,
-            seo_optimize: seoOptimize,
-            fact_check: factCheck,
+            seo_optimize: seoOptimize && !proLocked,
+            fact_check: factCheck && !proLocked,
             conversation_id: conversationId,
             ...(brandVoiceEnabled && selectedBrandProfile?.id
               ? { brand_profile_id: selectedBrandProfile.id }
@@ -402,14 +406,39 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
               <Toggle checked={humanize} onChange={setHumanize} aria-label="Enable content humanization" />
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span id="seo-label">SEO optimize</span>
-              <Toggle checked={seoOptimize} onChange={setSeoOptimize} aria-label="Enable SEO optimization" />
+              <span id="seo-label">
+                SEO optimize
+                {proLocked && <span className="ml-2 text-sm text-muted-foreground">Pro</span>}
+              </span>
+              <Toggle
+                checked={seoOptimize && !proLocked}
+                onChange={setSeoOptimize}
+                disabled={proLocked}
+                aria-label="Enable SEO optimization"
+              />
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span id="fact-check-label">Fact check</span>
-              <Toggle checked={factCheck} onChange={setFactCheck} aria-label="Enable fact checking" />
+              <span id="fact-check-label">
+                Fact check
+                {proLocked && <span className="ml-2 text-sm text-muted-foreground">Pro</span>}
+              </span>
+              <Toggle
+                checked={factCheck && !proLocked}
+                onChange={setFactCheck}
+                disabled={proLocked}
+                aria-label="Enable fact checking"
+              />
             </div>
           </div>
+          {proLocked && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              SEO optimize and Fact check come with the{' '}
+              <Link href="/pricing" className="label-link">
+                Pro plan
+              </Link>
+              .
+            </p>
+          )}
         </fieldset>
 
         <BrandVoiceSelector

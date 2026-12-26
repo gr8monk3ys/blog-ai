@@ -57,6 +57,14 @@ vi.mock('../../components/UsageIndicator', () => ({
   }),
 }))
 
+const { mockPlanAccess } = vi.hoisted(() => ({
+  mockPlanAccess: vi.fn((): 'checking' | 'included' | 'locked' => 'included'),
+}))
+
+vi.mock('../../hooks/usePlanFeature', () => ({
+  usePlanFeature: () => mockPlanAccess(),
+}))
+
 vi.mock('../../hooks/useLlmConfig', () => ({
   useLlmConfig: () => mockUseLlmConfig(),
 }))
@@ -106,6 +114,7 @@ describe('ContentGenerator', () => {
       defaultProvider: 'openai',
     })
     mockSaveGeneration.mockResolvedValue({ id: 'saved-1' })
+    mockPlanAccess.mockReturnValue('included')
     mockCheckUsage.mockResolvedValue({ allowed: true, message: null })
     mockCheckServerConnection.mockResolvedValue(true)
     mockApiFetchWithRetry.mockResolvedValue({
@@ -747,6 +756,31 @@ describe('ContentGenerator', () => {
       expect(researchToggle).toHaveAttribute('aria-checked', 'true')
       expect(proofreadToggle).toHaveAttribute('aria-checked', 'false')
       expect(humanizeToggle).toHaveAttribute('aria-checked', 'false')
+    })
+
+    // The API refuses seo_optimize and fact_check below Pro (require_pro_tier in
+    // routes/blog.py). Free users saw both switches with nothing saying so, and
+    // turning one on ended in "This feature requires a Pro plan".
+    it('marks SEO optimize and Fact check as Pro and keeps them off for a plan without Pro', () => {
+      mockPlanAccess.mockReturnValue('locked')
+      render(<ContentGenerator {...defaultProps} />)
+
+      for (const name of [/enable seo optimization/i, /enable fact checking/i]) {
+        const toggle = screen.getByLabelText(name)
+        expect(toggle).toBeDisabled()
+        expect(toggle).toHaveAttribute('aria-checked', 'false')
+      }
+      expect(screen.getAllByText('Pro')).toHaveLength(2)
+      expect(screen.getByRole('link', { name: /pro plan/i })).toHaveAttribute('href', '/pricing')
+    })
+
+    it('leaves SEO optimize and Fact check usable on Pro', () => {
+      mockPlanAccess.mockReturnValue('included')
+      render(<ContentGenerator {...defaultProps} />)
+
+      expect(screen.getByLabelText(/enable seo optimization/i)).toBeEnabled()
+      expect(screen.getByLabelText(/enable fact checking/i)).toBeEnabled()
+      expect(screen.queryByText('Pro')).toBeNull()
     })
   })
 })

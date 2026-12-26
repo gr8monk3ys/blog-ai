@@ -5,9 +5,11 @@ import { API_ENDPOINTS, getDefaultHeaders } from '../lib/api'
 
 /**
  * Plan features the API gates, named as in TIER_CONFIGS
- * (apps/api/src/types/usage.py). Both are Starter and up, as /pricing says.
+ * (apps/api/src/types/usage.py). Books and exports are Starter and up, as
+ * /pricing says; `brand_voice` is Pro and up, the tier `require_pro_tier`
+ * checks for brand voice, SEO optimize and fact check.
  */
-export type PlanFeature = 'book_generation' | 'export_formats'
+export type PlanFeature = 'book_generation' | 'export_formats' | 'brand_voice'
 
 /** `checking` until the API answers; `locked` only when it says the plan lacks the feature. */
 export type PlanFeatureAccess = 'checking' | 'included' | 'locked'
