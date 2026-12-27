@@ -7,15 +7,9 @@ import { useShowBlogInNav } from '../lib/blog-nav'
 const FOOTER_LINKS = {
   Product: [
     { label: 'AI Tools', href: '/tools' },
-    { label: 'Templates', href: '/templates' },
+    { label: 'Tool Directory', href: '/tool-directory' },
     { label: 'Pricing', href: '/pricing' },
     { label: 'Blog', href: '/blog' },
-  ],
-  Resources: [
-    { label: 'Tool Directory', href: '/tool-directory' },
-    { label: 'Brand Voice', href: '/brand' },
-    { label: 'Content History', href: '/history' },
-    { label: 'Analytics', href: '/analytics' },
   ],
   Legal: [
     { label: 'Privacy Policy', href: '/privacy' },
@@ -28,7 +22,7 @@ const footerLink =
 
 /**
  * The footer: a black rule, the wordmark and one line on what this is, then
- * three short lists of links.
+ * two short lists of links.
  */
 export default function SiteFooter(): React.ReactElement {
   const showBlog = useShowBlogInNav()
@@ -45,7 +39,7 @@ export default function SiteFooter(): React.ReactElement {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-10">
           {Object.entries(FOOTER_LINKS).map(([heading, links]) => {
             const id = `footer-${heading.toLowerCase()}-heading`
             return (
