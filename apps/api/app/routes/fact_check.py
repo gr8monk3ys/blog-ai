@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from src.fact_checking.fact_checker import check_facts
 from src.organizations import AuthorizationContext
+from src.research.web_researcher import ResearchNotConfigured
 from src.text_generation.core import GenerationOptions
 
 from ..dependencies import require_content_creation
@@ -47,13 +48,19 @@ async def fact_check_content(
     """
     await require_pro_tier(auth_ctx.user_id)
 
-    result = await asyncio.to_thread(
-        partial(
-            check_facts,
-            content=request.content,
-            sources=request.sources,
+    try:
+        result = await asyncio.to_thread(
+            partial(
+                check_facts,
+                content=request.content,
+                sources=request.sources,
+            )
         )
-    )
+    except ResearchNotConfigured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Web research isn't set up on this server, so send sources to check against.",
+        )
 
     return {
         "success": True,

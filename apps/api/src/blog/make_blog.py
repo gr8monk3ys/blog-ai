@@ -5,7 +5,8 @@ Blog post generation functionality.
 import json
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from dataclasses import replace
+from typing import Any, Callable, Dict, List, Literal, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,8 @@ from ..planning.content_outline import (
 from ..post_processing.humanizer import humanize_content
 from ..post_processing.proofreader import proofread_content
 from ..research.web_researcher import (
+    ResearchError,
+    ResearchNotConfigured,
     conduct_web_research,
     extract_research_sources,
     format_research_results_for_prompt,
@@ -34,6 +37,12 @@ from ..text_generation.core import (
 )
 from ..types.content import BlogPost, ContentType, Section, SourceCitation, SubTopic
 from ..types.providers import ProviderType
+from .stages import OnStage, StageEvent, ignore_stage, report_stage
+
+# Why the research stage was left out, in words for the reader.
+RESEARCH_NOT_SET_UP = "Web research isn't set up on this server."
+RESEARCH_FAILED = "The web search didn't work this time."
+RESEARCH_FOUND_NOTHING = "The web search found no sources."
 
 
 class BlogGenerationError(Exception):
@@ -51,6 +60,7 @@ def generate_blog_post(
     brand_voice: Optional[str] = None,
     provider_type: Optional[ProviderType] = None,
     options: Optional[GenerationOptions] = None,
+    on_stage: OnStage = ignore_stage,
 ) -> BlogPost:
     """
     Generate a blog post.
@@ -63,6 +73,7 @@ def generate_blog_post(
         tone: The tone of the blog post.
         provider_type: The type of provider to use.
         options: Options for text generation.
+        on_stage: Told about each stage as it starts and ends.
 
     Returns:
         The generated blog post.
@@ -75,52 +86,58 @@ def generate_blog_post(
         provider = create_provider_from_env(provider_type)
 
         # Generate outline
-        outline = generate_content_outline(
-            title, keywords, num_sections, provider, options
-        )
-
-        # Generate sections
-        sections = []
-
-        # Generate introduction
-        introduction_section = generate_introduction_section(
-            title, outline.sections, keywords, tone, brand_voice, provider, options
-        )
-        sections.append(introduction_section)
-
-        # Generate main sections
-        for i, section_title in enumerate(
-            outline.sections[1:-1]
-        ):  # Skip introduction and conclusion
-            section = generate_section(section_title, keywords, tone, brand_voice, provider, options)
-            sections.append(section)
-
-        # Generate conclusion
-        conclusion_section = generate_conclusion_section(
-            title, outline.sections, keywords, tone, brand_voice, provider, options
-        )
-        sections.append(conclusion_section)
-
-        # Generate FAQs if requested
-        if include_faqs:
-            # Combine all section content for context
-            content = ""
-            for section in sections:
-                content += section.title + "\n"
-                for subtopic in section.subtopics:
-                    if subtopic.content:
-                        content += subtopic.content + "\n"
-
-            # Generate FAQs
-            faq_section = generate_faq_section(
-                title, content, keywords, tone, brand_voice, provider, options
+        with report_stage(on_stage, "outline"):
+            outline = generate_content_outline(
+                title, keywords, num_sections, provider, options
             )
-            sections.append(faq_section)
 
-        # Generate meta description
-        description = generate_meta_description(
-            title, keywords or [], provider=provider, options=options
-        ).content
+        # Generate sections: introduction, main sections, conclusion and FAQs
+        sections = []
+        main_sections = outline.sections[1:-1]  # Skip introduction and conclusion
+        section_count = len(main_sections) + 2 + (1 if include_faqs else 0)
+
+        with report_stage(on_stage, "sections", section_count) as next_section:
+            # Generate introduction
+            next_section()
+            introduction_section = generate_introduction_section(
+                title, outline.sections, keywords, tone, brand_voice, provider, options
+            )
+            sections.append(introduction_section)
+
+            # Generate main sections
+            for section_title in main_sections:
+                next_section()
+                section = generate_section(section_title, keywords, tone, brand_voice, provider, options)
+                sections.append(section)
+
+            # Generate conclusion
+            next_section()
+            conclusion_section = generate_conclusion_section(
+                title, outline.sections, keywords, tone, brand_voice, provider, options
+            )
+            sections.append(conclusion_section)
+
+            # Generate FAQs if requested
+            if include_faqs:
+                next_section()
+                # Combine all section content for context
+                content = ""
+                for section in sections:
+                    content += section.title + "\n"
+                    for subtopic in section.subtopics:
+                        if subtopic.content:
+                            content += subtopic.content + "\n"
+
+                # Generate FAQs
+                faq_section = generate_faq_section(
+                    title, content, keywords, tone, brand_voice, provider, options
+                )
+                sections.append(faq_section)
+
+            # Generate meta description
+            description = generate_meta_description(
+                title, keywords or [], provider=provider, options=options
+            ).content
 
         return BlogPost(
             title=title, description=description, sections=sections, tags=keywords or []
@@ -148,6 +165,8 @@ def generate_blog_post_with_research(
     brand_voice: Optional[str] = None,
     provider_type: Optional[ProviderType] = None,
     options: Optional[GenerationOptions] = None,
+    on_stage: OnStage = ignore_stage,
+    write_without_sources: bool = False,
 ) -> BlogPost:
     """
     Generate a blog post with research.
@@ -160,6 +179,10 @@ def generate_blog_post_with_research(
         tone: The tone of the blog post.
         provider_type: The type of provider to use.
         options: Options for text generation.
+        on_stage: Told about each stage as it starts and ends.
+        write_without_sources: If research finds no sources, report the stage as
+            skipped and write the post without it. Otherwise a failed search is
+            an error.
 
     Returns:
         The generated blog post.
@@ -176,8 +199,36 @@ def generate_blog_post_with_research(
         if keywords:
             research_keywords.extend(keywords)
 
-        research_results = conduct_web_research(research_keywords)
-        raw_sources = extract_research_sources(research_results, max_sources=8)
+        on_stage(StageEvent("research", "started"))
+        no_sources_because = RESEARCH_FOUND_NOTHING
+        raw_sources = []
+        try:
+            research_results = conduct_web_research(research_keywords)
+            raw_sources = extract_research_sources(research_results, max_sources=8)
+        except ResearchError as e:
+            if not write_without_sources:
+                raise
+            logger.warning("Writing without research: %s", e)
+            no_sources_because = (
+                RESEARCH_NOT_SET_UP
+                if isinstance(e, ResearchNotConfigured)
+                else RESEARCH_FAILED
+            )
+        if write_without_sources and not raw_sources:
+            on_stage(StageEvent("research", "skipped", reason=no_sources_because))
+            return generate_blog_post(
+                title=title,
+                keywords=keywords,
+                num_sections=num_sections,
+                include_faqs=include_faqs,
+                tone=tone,
+                brand_voice=brand_voice,
+                provider_type=provider_type,
+                options=options,
+                on_stage=on_stage,
+            )
+        on_stage(StageEvent("research", "done"))
+
         sources = [
             SourceCitation(
                 id=int(s.get("id", 0) or 0),
@@ -193,32 +244,22 @@ def generate_blog_post_with_research(
         )
 
         # Generate outline
-        outline = generate_content_outline_with_research(
-            title, keywords, num_sections, provider, options
-        )
+        with report_stage(on_stage, "outline"):
+            outline = generate_content_outline_with_research(
+                title, keywords, num_sections, provider, options
+            )
 
-        # Generate sections
+        # Generate sections: introduction, main sections, conclusion and FAQs
         sections = []
+        main_sections = outline.sections[1:-1]  # Skip introduction and conclusion
+        section_count = len(main_sections) + 2 + (1 if include_faqs else 0)
 
-        # Generate introduction
-        introduction_section = generate_introduction_section_with_research(
-            title,
-            outline.sections,
-            research_context,
-            keywords,
-            tone,
-            brand_voice,
-            provider,
-            options,
-        )
-        sections.append(introduction_section)
-
-        # Generate main sections
-        for i, section_title in enumerate(
-            outline.sections[1:-1]
-        ):  # Skip introduction and conclusion
-            section = generate_section_with_research(
-                section_title,
+        with report_stage(on_stage, "sections", section_count) as next_section:
+            # Generate introduction
+            next_section()
+            introduction_section = generate_introduction_section_with_research(
+                title,
+                outline.sections,
                 research_context,
                 keywords,
                 tone,
@@ -226,34 +267,50 @@ def generate_blog_post_with_research(
                 provider,
                 options,
             )
-            sections.append(section)
+            sections.append(introduction_section)
 
-        # Generate conclusion
-        conclusion_section = generate_conclusion_section(
-            title, outline.sections, keywords, tone, brand_voice, provider, options
-        )
-        sections.append(conclusion_section)
+            # Generate main sections
+            for section_title in main_sections:
+                next_section()
+                section = generate_section_with_research(
+                    section_title,
+                    research_context,
+                    keywords,
+                    tone,
+                    brand_voice,
+                    provider,
+                    options,
+                )
+                sections.append(section)
 
-        # Generate FAQs if requested
-        if include_faqs:
-            # Combine all section content for context
-            content = ""
-            for section in sections:
-                content += section.title + "\n"
-                for subtopic in section.subtopics:
-                    if subtopic.content:
-                        content += subtopic.content + "\n"
-
-            # Generate FAQs
-            faq_section = generate_faq_section(
-                title, content, keywords, tone, brand_voice, provider, options
+            # Generate conclusion
+            next_section()
+            conclusion_section = generate_conclusion_section(
+                title, outline.sections, keywords, tone, brand_voice, provider, options
             )
-            sections.append(faq_section)
+            sections.append(conclusion_section)
 
-        # Generate meta description
-        description = generate_meta_description(
-            title, keywords or [], provider=provider, options=options
-        ).content
+            # Generate FAQs if requested
+            if include_faqs:
+                next_section()
+                # Combine all section content for context
+                content = ""
+                for section in sections:
+                    content += section.title + "\n"
+                    for subtopic in section.subtopics:
+                        if subtopic.content:
+                            content += subtopic.content + "\n"
+
+                # Generate FAQs
+                faq_section = generate_faq_section(
+                    title, content, keywords, tone, brand_voice, provider, options
+                )
+                sections.append(faq_section)
+
+            # Generate meta description
+            description = generate_meta_description(
+                title, keywords or [], provider=provider, options=options
+            ).content
 
         return BlogPost(
             title=title,
@@ -747,12 +804,26 @@ def generate_faq_section(
         raise BlogGenerationError(f"Unexpected error generating FAQ section: {str(e)}") from e
 
 
+def _rewrite_parts(
+    parts: List[SubTopic],
+    stage: Literal["proofread", "humanize"],
+    rewrite: Callable[[str], str],
+    on_stage: OnStage,
+) -> None:
+    """Run one post-processing pass over every part of the post, in place."""
+    with report_stage(on_stage, stage, len(parts)) as next_part:
+        for part in parts:
+            next_part()
+            part.content = rewrite(part.content)
+
+
 def post_process_blog_post(
     blog_post: BlogPost,
     proofread: bool = True,
     humanize: bool = True,
     provider: Optional[LLMProvider] = None,
     options: Optional[GenerationOptions] = None,
+    on_stage: OnStage = ignore_stage,
 ) -> BlogPost:
     """
     Post-process a blog post.
@@ -763,6 +834,7 @@ def post_process_blog_post(
         humanize: Whether to humanize the blog post.
         provider: The LLM provider to use.
         options: Options for text generation.
+        on_stage: Told about each stage as it starts and ends.
 
     Returns:
         The post-processed blog post.
@@ -770,50 +842,40 @@ def post_process_blog_post(
     Raises:
         BlogGenerationError: If an error occurs during post-processing.
     """
+
+    def proofread_text(text: str) -> str:
+        result = proofread_content(text, provider=provider, generation_options=options)
+        return result.corrected_text or text
+
+    def humanize_text(text: str) -> str:
+        return humanize_content(text, provider=provider, generation_options=options)
+
     try:
-        # Create a copy of the blog post
-        processed_blog_post = BlogPost(
-            title=blog_post.title,
-            description=blog_post.description,
-            sections=[],
-            tags=blog_post.tags,
-            date=blog_post.date,
-            image=blog_post.image,
-        )
-
-        # Process each section
-        for section in blog_post.sections:
-            processed_section = Section(title=section.title, subtopics=[])
-
-            for subtopic in section.subtopics:
-                processed_subtopic = SubTopic(
-                    title=subtopic.title, content=subtopic.content
+        # Copy only what changes, so the sources and the rest come along.
+        processed_blog_post = replace(
+            blog_post,
+            sections=[
+                Section(
+                    title=section.title,
+                    subtopics=[
+                        SubTopic(title=subtopic.title, content=subtopic.content)
+                        for subtopic in section.subtopics
+                    ],
                 )
+                for section in blog_post.sections
+            ],
+        )
+        parts = [
+            subtopic
+            for section in processed_blog_post.sections
+            for subtopic in section.subtopics
+            if subtopic.content
+        ]
 
-                if subtopic.content:
-                    # Proofread content if requested
-                    if proofread:
-                        proofreading_result = proofread_content(
-                            subtopic.content,
-                            provider=provider,
-                            generation_options=options,
-                        )
-                        if proofreading_result.corrected_text:
-                            processed_subtopic.content = (
-                                proofreading_result.corrected_text
-                            )
-
-                    # Humanize content if requested
-                    if humanize:
-                        processed_subtopic.content = humanize_content(
-                            processed_subtopic.content,
-                            provider=provider,
-                            generation_options=options,
-                        )
-
-                processed_section.subtopics.append(processed_subtopic)
-
-            processed_blog_post.sections.append(processed_section)
+        if proofread:
+            _rewrite_parts(parts, "proofread", proofread_text, on_stage)
+        if humanize:
+            _rewrite_parts(parts, "humanize", humanize_text, on_stage)
 
         return processed_blog_post
     except TextGenerationError as e:

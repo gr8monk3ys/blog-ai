@@ -41,15 +41,23 @@ vi.mock('../../../components/UsageIndicator', () => ({
   }),
 }))
 
+const { llmFeatures } = vi.hoisted(() => {
+  const llmFeatures: { current: Record<string, boolean> | null } = { current: null }
+  return { llmFeatures }
+})
+
 vi.mock('../../../hooks/useLlmConfig', () => ({
   useLlmConfig: () => ({
     config: null,
     availableProviders: ['openai', 'anthropic', 'gemini'],
     defaultProvider: 'openai',
+    features: llmFeatures.current,
   }),
 }))
 
 describe('BulkGenerationPageClient', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   beforeEach(() => {
     vi.mocked(global.fetch).mockReset()
     vi.mocked(global.fetch).mockResolvedValue(fromPartial<Response>({
@@ -82,6 +90,18 @@ describe('BulkGenerationPageClient', () => {
     const input = screen.getByPlaceholderText(/enter topic/i)
     fireEvent.change(input, { target: { value: 'AI in Healthcare' } })
     expect(input).toHaveValue('AI in Healthcare')
+  })
+
+  it('switches web research off, with the reason, when the server can not run it', () => {
+    vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true')
+    llmFeatures.current = { web_research: false }
+    render(<BulkGenerationPageClient />)
+    llmFeatures.current = null
+
+    const research = screen.getByRole('checkbox', { name: /use web research/i })
+    expect(research).toBeDisabled()
+    expect(research).toHaveAccessibleDescription('Web research isn’t set up on this server.')
+    expect(screen.getByRole('checkbox', { name: /proofread each draft/i })).toBeEnabled()
   })
 
   it('shows the provider strategy options', () => {

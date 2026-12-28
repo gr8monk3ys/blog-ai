@@ -82,7 +82,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest pytest-asyncio "hypothesis>=6.120"
+          # requirements-gemini.txt adds the optional Gemini SDK, so its tests run here.
+          pip install -r requirements-gemini.txt pytest pytest-asyncio "hypothesis>=6.120"
 
       - name: Run full backend tests
         run: bash ../../scripts/verify-api.sh full

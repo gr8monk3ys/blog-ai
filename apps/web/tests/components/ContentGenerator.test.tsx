@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event'
 import ContentGenerator from '../../components/ContentGenerator'
 import * as api from '../../lib/api'
 
-const { mockCheckServerConnection, mockApiFetchWithRetry, mockCheckUsage } = vi.hoisted(() => ({
+const { mockCheckServerConnection, mockGenerateBlogPost, mockCheckUsage } = vi.hoisted(() => ({
   mockCheckServerConnection: vi.fn(),
-  mockApiFetchWithRetry: vi.fn(),
+  mockGenerateBlogPost: vi.fn(),
   mockCheckUsage: vi.fn(),
 }))
 
@@ -38,15 +38,13 @@ vi.mock('../../lib/api', () => {
   }
 
   return {
-    API_ENDPOINTS: {
-      generateBlog: 'http://localhost:8000/generate-blog',
-    },
     ApiError,
     getDefaultHeaders: vi.fn(() => ({ 'Content-Type': 'application/json' })),
     checkServerConnection: mockCheckServerConnection,
-    apiFetchWithRetry: mockApiFetchWithRetry,
   }
 })
+
+vi.mock('../../lib/blog-stream', () => ({ generateBlogPost: mockGenerateBlogPost }))
 
 vi.mock('../../components/UsageIndicator', () => ({
   useUsageCheck: () => ({
@@ -117,7 +115,7 @@ describe('ContentGenerator', () => {
     mockPlanAccess.mockReturnValue('included')
     mockCheckUsage.mockResolvedValue({ allowed: true, message: null })
     mockCheckServerConnection.mockResolvedValue(true)
-    mockApiFetchWithRetry.mockResolvedValue({
+    mockGenerateBlogPost.mockResolvedValue({
       success: true,
       type: 'blog',
       content: {
@@ -276,7 +274,7 @@ describe('ContentGenerator', () => {
 
     it('should make API call when server is connected', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockResolvedValueOnce({
+      mockGenerateBlogPost.mockResolvedValueOnce({
         success: true,
         type: 'blog',
         content: {
@@ -298,19 +296,16 @@ describe('ContentGenerator', () => {
       fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
 
       await waitFor(() => {
-        expect(api.apiFetchWithRetry).toHaveBeenCalledWith(
-          'http://localhost:8000/generate-blog',
-          expect.objectContaining({
-            method: 'POST',
-            body: expect.stringContaining('Test Topic'),
-          }),
+        expect(mockGenerateBlogPost).toHaveBeenCalledWith(
+          expect.objectContaining({ topic: 'Test Topic' }),
+          expect.any(Function)
         )
       })
     })
 
     it('should send correct request body', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockResolvedValueOnce({
+      mockGenerateBlogPost.mockResolvedValueOnce({
         success: true,
         type: 'blog',
         content: {
@@ -338,9 +333,7 @@ describe('ContentGenerator', () => {
       fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
 
       await waitFor(() => {
-        const apiCall = vi.mocked(api.apiFetchWithRetry).mock.calls[0]
-        expect(apiCall).toBeDefined()
-        const body = JSON.parse(apiCall![1]?.body as string)
+        const body = mockGenerateBlogPost.mock.calls[0]?.[0]
 
         expect(body.topic).toBe('My Topic')
         expect(body.keywords).toEqual(['key1', 'key2'])
@@ -358,7 +351,7 @@ describe('ContentGenerator', () => {
         tags: [],
         sections: [{ title: 'Introduction', subtopics: [{ title: '', content: 'One.\n\nTwo.' }] }],
       }
-      mockApiFetchWithRetry.mockResolvedValue({ success: true, type: 'blog', content })
+      mockGenerateBlogPost.mockResolvedValue({ success: true, type: 'blog', content })
       const user = userEvent.setup()
       render(<ContentGenerator {...defaultProps} />)
       await user.type(screen.getByLabelText(/what would you like to write about/i), 'Bread')
@@ -388,6 +381,18 @@ describe('ContentGenerator', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
+    it('does not start a second post, and a second bill, while one is being written', async () => {
+      render(<ContentGenerator {...defaultProps} loading />)
+      const button = screen.getByRole('button', { name: 'Writing…' })
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+
+      fireEvent.submit(button)
+
+      await Promise.resolve()
+      expect(mockCheckUsage).not.toHaveBeenCalled()
+      expect(mockSetLoading).not.toHaveBeenCalled()
+    })
+
     it('shows the API\'s own limit message when the quota check refuses', async () => {
       // The API says which limit was hit and when it resets; a generic line
       // dropped both ("monthly, resets <date>").
@@ -407,7 +412,7 @@ describe('ContentGenerator', () => {
       expect(
         await screen.findByText('Monthly quota of 5 generations exceeded. Resets on 2027-01-01.')
       ).toBeInTheDocument()
-      expect(mockApiFetchWithRetry).not.toHaveBeenCalled()
+      expect(mockGenerateBlogPost).not.toHaveBeenCalled()
     })
 
     it('should prevent submission when usage limit is reached', async () => {
@@ -424,7 +429,7 @@ describe('ContentGenerator', () => {
       await waitFor(() => {
         expect(screen.getByText('Usage Limit Reached')).toBeInTheDocument()
       })
-      expect(mockApiFetchWithRetry).not.toHaveBeenCalled()
+      expect(mockGenerateBlogPost).not.toHaveBeenCalled()
     })
 
     it('should require a brand profile when brand voice is enabled', async () => {
@@ -442,7 +447,7 @@ describe('ContentGenerator', () => {
           screen.getByText(/select a brand profile/i)
         ).toBeInTheDocument()
       })
-      expect(mockApiFetchWithRetry).not.toHaveBeenCalled()
+      expect(mockGenerateBlogPost).not.toHaveBeenCalled()
     })
 
     it('should include brand_profile_id in request body when profile is selected', async () => {
@@ -457,9 +462,7 @@ describe('ContentGenerator', () => {
       fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
 
       await waitFor(() => {
-        const apiCall = vi.mocked(api.apiFetchWithRetry).mock.calls[0]
-        expect(apiCall).toBeDefined()
-        const body = JSON.parse(apiCall![1]?.body as string)
+        const body = mockGenerateBlogPost.mock.calls[0]?.[0]
         expect(body.brand_profile_id).toBe('brand-1')
       })
     })
@@ -472,7 +475,7 @@ describe('ContentGenerator', () => {
     // the upgrade.
     it('shows the plan limit and an upgrade link when the quota is used up', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+      mockGenerateBlogPost.mockRejectedValueOnce(
         new api.ApiError('Daily quota exceeded', 429, {
           success: false,
           error: 'Daily quota of 2 generations exceeded. Try again tomorrow or upgrade for higher limits.',
@@ -497,7 +500,7 @@ describe('ContentGenerator', () => {
 
     it('should display error on API failure', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+      mockGenerateBlogPost.mockRejectedValueOnce(
         new Error('Content generation failed')
       )
 
@@ -517,7 +520,7 @@ describe('ContentGenerator', () => {
 
     it('should display error on network failure', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(new Error('Network error'))
+      mockGenerateBlogPost.mockRejectedValueOnce(new Error('Network error'))
 
       render(<ContentGenerator {...defaultProps} />)
 
@@ -534,7 +537,7 @@ describe('ContentGenerator', () => {
 
     it('should allow dismissing error', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(new Error('Test error'))
+      mockGenerateBlogPost.mockRejectedValueOnce(new Error('Test error'))
 
       render(<ContentGenerator {...defaultProps} />)
 
@@ -555,7 +558,7 @@ describe('ContentGenerator', () => {
 
     it('should handle non-success response', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockResolvedValueOnce({
+      mockGenerateBlogPost.mockResolvedValueOnce({
         success: false,
         detail: 'Validation failed',
       })
@@ -575,7 +578,7 @@ describe('ContentGenerator', () => {
 
     it('should show auth message for 401 errors', async () => {
       const ApiErrorClass = (api as unknown as { ApiError: typeof Error }).ApiError
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+      mockGenerateBlogPost.mockRejectedValueOnce(
         new (ApiErrorClass as unknown as new (
           message: string,
           status: number,
@@ -601,7 +604,7 @@ describe('ContentGenerator', () => {
 
     it('should show upgrade message for 403 errors', async () => {
       const ApiErrorClass = (api as unknown as { ApiError: typeof Error }).ApiError
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+      mockGenerateBlogPost.mockRejectedValueOnce(
         new (ApiErrorClass as unknown as new (
           message: string,
           status: number,
@@ -626,7 +629,7 @@ describe('ContentGenerator', () => {
 
     it('should show retry-after messaging for 429 errors', async () => {
       const ApiErrorClass = (api as unknown as { ApiError: typeof Error }).ApiError
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+      mockGenerateBlogPost.mockRejectedValueOnce(
         new (ApiErrorClass as unknown as new (
           message: string,
           status: number,
@@ -649,7 +652,7 @@ describe('ContentGenerator', () => {
 
     it('should show unavailable message for 503 errors', async () => {
       const ApiErrorClass = (api as unknown as { ApiError: typeof Error }).ApiError
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+      mockGenerateBlogPost.mockRejectedValueOnce(
         new (ApiErrorClass as unknown as new (
           message: string,
           status: number,
@@ -671,7 +674,7 @@ describe('ContentGenerator', () => {
     })
 
     it('should show offline message for fetch TypeError', async () => {
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(
+      mockGenerateBlogPost.mockRejectedValueOnce(
         new TypeError('fetch failed')
       )
 
@@ -691,7 +694,7 @@ describe('ContentGenerator', () => {
   describe('Loading State', () => {
     it('should call setLoading(false) after successful response', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockResolvedValueOnce({
+      mockGenerateBlogPost.mockResolvedValueOnce({
         success: true,
         type: 'blog',
         content: {
@@ -719,7 +722,7 @@ describe('ContentGenerator', () => {
 
     it('should call setLoading(false) after error', async () => {
       vi.mocked(api.checkServerConnection).mockResolvedValue(true)
-      vi.mocked(api.apiFetchWithRetry).mockRejectedValueOnce(new Error('Failed'))
+      mockGenerateBlogPost.mockRejectedValueOnce(new Error('Failed'))
 
       render(<ContentGenerator {...defaultProps} />)
 
@@ -781,6 +784,78 @@ describe('ContentGenerator', () => {
       expect(screen.getByLabelText(/enable seo optimization/i)).toBeEnabled()
       expect(screen.getByLabelText(/enable fact checking/i)).toBeEnabled()
       expect(screen.queryByText('Pro')).toBeNull()
+    })
+  })
+
+  describe('Passes the server can not run', () => {
+    beforeEach(() => vi.stubEnv('NEXT_PUBLIC_FEATURE_WEB_RESEARCH', 'true'))
+
+    const withFeatures = (features: Record<string, boolean>) =>
+      mockUseLlmConfig.mockReturnValue({
+        availableProviders: ['openai'],
+        defaultProvider: 'openai',
+        features: { image_generation: true, knowledge_base: false, ...features },
+      })
+
+    it('switches them off and says why', () => {
+      withFeatures({ web_research: false, seo_optimization: false, fact_check: false })
+      render(<ContentGenerator {...defaultProps} />)
+
+      const research = screen.getByLabelText(/enable web research/i)
+      expect(research).toBeDisabled()
+      expect(research).toHaveAccessibleDescription('Web research isn’t set up on this server.')
+      expect(screen.getByLabelText(/enable seo optimization/i)).toBeDisabled()
+      expect(screen.getByLabelText(/enable fact checking/i)).toBeDisabled()
+      expect(screen.getByLabelText(/enable proofreading/i)).toBeEnabled()
+    })
+
+    it('does not sell a Pro plan for a pass no plan can run here', () => {
+      mockPlanAccess.mockReturnValue('locked')
+      withFeatures({ seo_optimization: false, fact_check: false })
+      const { rerender } = render(<ContentGenerator {...defaultProps} />)
+
+      expect(screen.queryByText('Pro')).toBeNull()
+      expect(screen.queryByRole('link', { name: /pro plan/i })).toBeNull()
+
+      withFeatures({ seo_optimization: false, fact_check: true })
+      rerender(<ContentGenerator {...defaultProps} />)
+      expect(screen.getAllByText('Pro')).toHaveLength(1)
+      expect(screen.getByText(/^Fact check comes with the/)).toBeInTheDocument()
+    })
+
+    it('leaves them on when the server can run them', () => {
+      withFeatures({ web_research: true, seo_optimization: false, fact_check: true })
+      render(<ContentGenerator {...defaultProps} />)
+
+      expect(screen.getByLabelText(/enable web research/i)).toBeEnabled()
+      expect(screen.getByLabelText(/enable fact checking/i)).toBeEnabled()
+      expect(screen.getByLabelText(/enable seo optimization/i)).toBeDisabled()
+    })
+
+    it('leaves them on when an older server does not say', () => {
+      withFeatures({})
+      render(<ContentGenerator {...defaultProps} />)
+
+      expect(screen.getByLabelText(/enable web research/i)).toBeEnabled()
+    })
+
+    it('does not ask for a pass that turned out to be unavailable', async () => {
+      const { rerender } = render(<ContentGenerator {...defaultProps} />)
+      fireEvent.click(screen.getByLabelText(/enable web research/i))
+      withFeatures({ web_research: false })
+      rerender(<ContentGenerator {...defaultProps} />)
+
+      fireEvent.change(screen.getByLabelText(/what would you like to write about/i), {
+        target: { value: 'Bread' },
+      })
+      fireEvent.submit(screen.getByRole('button', { name: /generate blog post/i }))
+
+      await waitFor(() =>
+        expect(mockGenerateBlogPost).toHaveBeenCalledWith(
+          expect.objectContaining({ research: false }),
+          expect.any(Function)
+        )
+      )
     })
   })
 })

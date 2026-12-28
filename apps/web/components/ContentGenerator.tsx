@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Toggle } from './ui/Toggle';
+import { PassToggle, unavailablePasses } from './PassToggle';
 import { BlogGenerationOptions } from '../types/blog';
 import { BlogGenerationResponse, ContentGenerationResponse } from '../types/content';
-import { API_ENDPOINTS, ApiError, checkServerConnection, apiFetchWithRetry } from '../lib/api';
+import { ApiError, checkServerConnection } from '../lib/api';
+import { generateBlogPost } from '../lib/blog-stream';
 import { historyApi } from '../lib/history-api';
 import { blogContentToPlainText } from '../lib/blog-text';
 import { useUsageCheck } from './UsageIndicator';
 import BrandVoiceSelector from './brand/BrandVoiceSelector'
 import type { BrandProfile } from '../types/brand'
 import type { LlmProviderType } from '../types/llm'
+import type { StageProgress } from '../types/stages'
 import { useLlmConfig } from '../hooks/useLlmConfig'
 import { features } from '../lib/features'
 import { usePlanFeature } from '../hooks/usePlanFeature'
@@ -19,7 +21,13 @@ interface ContentGeneratorProps {
   initialTopic?: string;
   setContent: (content: ContentGenerationResponse) => void;
   setLoading: (loading: boolean) => void;
+  /** A post is being written: a second one can't be started until it is done. */
+  loading?: boolean;
+  /** Called with every stage each time one changes while the post is written. */
+  onProgress?: (stages: StageProgress[]) => void;
 }
+
+const ignoreProgress = () => {};
 
 /** The body of a 429 the API sends when the plan's generation quota is used up. */
 function quotaBody(err: unknown): { error?: unknown; error_code?: unknown } | null {
@@ -41,19 +49,26 @@ function quotaMessage(err: unknown): string {
 const LIMIT_REACHED =
   'You have reached your usage limit. Upgrade your plan to continue generating content.'
 
-function useContentGeneratorView({ conversationId, initialTopic = '', setContent, setLoading }: ContentGeneratorProps) {
+function useContentGeneratorView({
+  conversationId,
+  initialTopic = '',
+  setContent,
+  setLoading,
+  loading = false,
+  onProgress = ignoreProgress,
+}: ContentGeneratorProps) {
   const [topic, setTopic] = useState(initialTopic);
   const [keywords, setKeywords] = useState('');
   const [tone, setTone] = useState<BlogGenerationOptions['tone']>('informative');
   const [useResearch, setUseResearch] = useState(false);
-  const [researchDepth, setResearchDepth] = useState<'basic' | 'deep' | 'comprehensive'>('basic');
   const [proofread, setProofread] = useState(true);
   const [humanize, setHumanize] = useState(true);
   const [seoOptimize, setSeoOptimize] = useState(false);
   const [factCheck, setFactCheck] = useState(false);
   const [brandVoiceEnabled, setBrandVoiceEnabled] = useState(false)
   const [selectedBrandProfile, setSelectedBrandProfile] = useState<BrandProfile | null>(null)
-  const { availableProviders, defaultProvider } = useLlmConfig()
+  const { availableProviders, defaultProvider, features: serverFeatures } = useLlmConfig()
+  const unavailable = unavailablePasses(serverFeatures)
   const [providerType, setProviderType] = useState<LlmProviderType>(defaultProvider)
   const [error, setError] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<
@@ -65,6 +80,12 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
   // SEO optimize and Fact check are Pro, like brand voice (require_pro_tier in
   // the API's routes/blog.py); 'brand_voice' is how /usage/features says Pro.
   const proLocked = usePlanFeature('brand_voice') === 'locked'
+
+  // Don't sell a pass the server can't run on any plan.
+  const proPasses = [
+    unavailable.seo ? null : 'SEO optimize',
+    unavailable.factCheck ? null : 'Fact check',
+  ].filter((name) => name !== null)
 
   const hasUserSelection = useRef(false)
 
@@ -180,6 +201,8 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
+    onProgress([]);
     setLoading(true);
     setError(null);
     setErrorKind('generic');
@@ -219,29 +242,24 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
         return;
       }
 
-      // Server is running, make the real request with retry for transient failures
       const startedAt = Date.now();
-      const data = await apiFetchWithRetry<BlogGenerationResponse>(
-        API_ENDPOINTS.generateBlog,
+      const data = await generateBlogPost(
         {
-          method: 'POST',
-          body: JSON.stringify({
-            topic,
-            keywords: keywords.split(',').map(k => k.trim()).filter(k => k),
-            tone,
-            research: useResearch,
-            research_depth: useResearch ? researchDepth : undefined,
-            provider_type: providerType,
-            proofread,
-            humanize,
-            seo_optimize: seoOptimize && !proLocked,
-            fact_check: factCheck && !proLocked,
-            conversation_id: conversationId,
-            ...(brandVoiceEnabled && selectedBrandProfile?.id
-              ? { brand_profile_id: selectedBrandProfile.id }
-              : {}),
-          }),
-        }
+          topic,
+          keywords: keywords.split(',').map(k => k.trim()).filter(k => k),
+          tone,
+          research: useResearch && !unavailable.research,
+          provider_type: providerType,
+          proofread,
+          humanize,
+          seo_optimize: seoOptimize && !unavailable.seo && !proLocked,
+          fact_check: factCheck && !unavailable.factCheck && !proLocked,
+          conversation_id: conversationId,
+          ...(brandVoiceEnabled && selectedBrandProfile?.id
+            ? { brand_profile_id: selectedBrandProfile.id }
+            : {}),
+        },
+        onProgress
       );
 
       showAndSave(data, startedAt);
@@ -377,62 +395,46 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
           <legend className="sr-only">Extra passes</legend>
           <div className="grid gap-x-10 gap-y-3 sm:grid-cols-2">
             {features.webResearch && (
-              <div className="flex items-center justify-between gap-3">
-                <span id="research-label">Use web research</span>
-                <span className="flex items-center gap-3">
-                  {useResearch && (
-                    <select
-                      name="researchDepth"
-                      aria-label="How deep to research"
-                      value={researchDepth}
-                      onChange={(e) => setResearchDepth(e.target.value as 'basic' | 'deep' | 'comprehensive')}
-                      className="input-field h-9 rounded-xs px-2"
-                    >
-                      <option value="basic">Basic</option>
-                      <option value="deep">Deep</option>
-                      <option value="comprehensive">Comprehensive</option>
-                    </select>
-                  )}
-                  <Toggle checked={useResearch} onChange={setUseResearch} aria-label="Enable web research" />
-                </span>
-              </div>
+              <PassToggle
+                label="Use web research"
+                toggleLabel="Enable web research"
+                checked={useResearch}
+                onChange={setUseResearch}
+                unavailable={unavailable.research}
+              />
             )}
-            <div className="flex items-center justify-between gap-3">
-              <span id="proofread-label">Proofread content</span>
-              <Toggle checked={proofread} onChange={setProofread} aria-label="Enable proofreading" />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span id="humanize-label">Humanize content</span>
-              <Toggle checked={humanize} onChange={setHumanize} aria-label="Enable content humanization" />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span id="seo-label">
-                SEO optimize
-                {proLocked && <span className="ml-2 text-sm text-muted-foreground">Pro</span>}
-              </span>
-              <Toggle
-                checked={seoOptimize && !proLocked}
-                onChange={setSeoOptimize}
-                disabled={proLocked}
-                aria-label="Enable SEO optimization"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <span id="fact-check-label">
-                Fact check
-                {proLocked && <span className="ml-2 text-sm text-muted-foreground">Pro</span>}
-              </span>
-              <Toggle
-                checked={factCheck && !proLocked}
-                onChange={setFactCheck}
-                disabled={proLocked}
-                aria-label="Enable fact checking"
-              />
-            </div>
+            <PassToggle
+              label="Proofread content"
+              toggleLabel="Enable proofreading"
+              checked={proofread}
+              onChange={setProofread}
+            />
+            <PassToggle
+              label="Humanize content"
+              toggleLabel="Enable content humanization"
+              checked={humanize}
+              onChange={setHumanize}
+            />
+            <PassToggle
+              label="SEO optimize"
+              toggleLabel="Enable SEO optimization"
+              checked={seoOptimize}
+              onChange={setSeoOptimize}
+              unavailable={unavailable.seo}
+              proLocked={proLocked}
+            />
+            <PassToggle
+              label="Fact check"
+              toggleLabel="Enable fact checking"
+              checked={factCheck}
+              onChange={setFactCheck}
+              unavailable={unavailable.factCheck}
+              proLocked={proLocked}
+            />
           </div>
-          {proLocked && (
+          {proLocked && proPasses.length > 0 && (
             <p className="mt-3 text-sm text-muted-foreground">
-              SEO optimize and Fact check come with the{' '}
+              {proPasses.join(' and ')} {proPasses.length > 1 ? 'come' : 'comes'} with the{' '}
               <Link href="/pricing" className="label-link">
                 Pro plan
               </Link>
@@ -494,9 +496,10 @@ function useContentGeneratorView({ conversationId, initialTopic = '', setContent
 
         <button
           type="submit"
+          aria-disabled={loading}
           className="cta-primary h-14 w-full rounded-xs text-lg"
         >
-          Generate Blog Post
+          {loading ? 'Writing…' : 'Generate Blog Post'}
         </button>
       </form>
     </div>

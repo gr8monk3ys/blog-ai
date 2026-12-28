@@ -238,9 +238,17 @@ class ResearchSettings(BaseSettings):
         extra="ignore",
     )
 
+    serp_provider: str = Field(
+        default="serpapi",
+        description="Which service answers Google searches: serpapi or serpbase",
+    )
     serp_api_key: Optional[SecretStr] = Field(
         default=None,
-        description="SERP API key for Google search results",
+        description="SerpApi key for Google search results",
+    )
+    serpbase_api_key: Optional[SecretStr] = Field(
+        default=None,
+        description="SerpBase key, used when SERP_PROVIDER=serpbase",
     )
     tavily_api_key: Optional[SecretStr] = Field(
         default=None,
@@ -257,13 +265,21 @@ class ResearchSettings(BaseSettings):
 
     @property
     def has_any_research_api(self) -> bool:
-        """Check if any research API is configured."""
-        return any([
-            self.serp_api_key,
-            self.tavily_api_key,
-            self.metaphor_api_key,
-            self.sec_api_api_key,
-        ])
+        """Whether web research can run: one search provider with a key is enough.
+
+        Mirrors the keys conduct_web_research() reads.
+        """
+        google_key = (
+            self.serpbase_api_key
+            if self.serp_provider.strip().lower() == "serpbase"
+            else self.serp_api_key
+        )
+        return any([google_key, self.tavily_api_key, self.metaphor_api_key])
+
+    @property
+    def has_serp_analysis(self) -> bool:
+        """Whether a draft can be scored against Google's results (SerpApi only)."""
+        return bool(self.serp_api_key)
 
 
 # =============================================================================

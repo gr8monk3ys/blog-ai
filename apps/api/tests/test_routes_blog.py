@@ -10,6 +10,9 @@ Comprehensive integration tests covering:
 - Rate limiting and quota enforcement
 """
 
+import asyncio
+import json
+import threading
 import uuid
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -17,6 +20,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from src.blog.stages import StageEvent
 from src.types.content import BlogPost, Section, SubTopic
 
 
@@ -1247,3 +1251,270 @@ class TestBlogEdgeCases:
             assert response.status_code == 201
             data = response.json()
             assert data["content"]["sections"] == []
+
+
+# =============================================================================
+# Stage events (POST /generate-blog/stream)
+# =============================================================================
+
+
+def read_sse(text):
+    """[(event, data), ...] from a stream, leaving comments out."""
+    events = []
+    for block in text.split("\n\n"):
+        fields = dict(
+            line.split(": ", 1) for line in block.splitlines() if not line.startswith(":")
+        )
+        if fields:
+            events.append((fields["event"], json.loads(fields["data"])))
+    return events
+
+
+class TestBlogStageStream:
+    """The streaming endpoint sends each stage while the post is written."""
+
+    URL = "/api/v1/generate-blog/stream"
+    HEADERS = {"X-API-Key": "test-key"}
+    BODY = {"topic": "Bread", "conversation_id": "conv-stream"}
+
+    def test_stages_come_before_the_post(self, client, sample_blog_post, mock_dependencies):
+        def write(*, on_stage, **_):
+            on_stage(StageEvent("outline", "started"))
+            on_stage(StageEvent("outline", "done"))
+            on_stage(StageEvent("sections", "started", current=1, total=3))
+            return sample_blog_post
+
+        with patch("app.routes.blog.generate_blog_post", side_effect=write):
+            response = client.post(self.URL, json=self.BODY, headers=self.HEADERS)
+
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        events = read_sse(response.text)
+        assert events[:-1] == [
+            ("plan", {"stages": ["outline", "sections"]}),
+            ("stage", {"stage": "outline", "status": "started"}),
+            ("stage", {"stage": "outline", "status": "done"}),
+            (
+                "stage",
+                {"stage": "sections", "status": "started", "current": 1, "total": 3},
+            ),
+        ]
+        name, result = events[-1]
+        assert name == "complete"
+        assert result["content"]["title"] == sample_blog_post.title
+
+    def test_the_result_is_what_the_plain_endpoint_returns(
+        self, client, sample_blog_post, mock_dependencies
+    ):
+        with patch("app.routes.blog.generate_blog_post", return_value=sample_blog_post):
+            plain = client.post("/generate-blog", json=self.BODY, headers=self.HEADERS)
+            stream = client.post(self.URL, json=self.BODY, headers=self.HEADERS)
+
+        assert read_sse(stream.text)[-1] == ("complete", plain.json())
+
+    def test_the_plan_lists_the_passes_that_were_asked_for(
+        self, client, sample_blog_post, mock_dependencies
+    ):
+        body = {
+            **self.BODY,
+            "research": True,
+            "proofread": True,
+            "humanize": True,
+            "seo_optimize": True,
+            "fact_check": True,
+        }
+        with patch(
+            "app.routes.blog.generate_blog_post_with_research",
+            return_value=sample_blog_post,
+        ), patch(
+            "app.routes.blog.post_process_blog_post", return_value=sample_blog_post
+        ), patch(
+            "app.routes.blog.analyze_serp", side_effect=RuntimeError("down")
+        ), patch(
+            "app.routes.blog.check_facts", side_effect=RuntimeError("down")
+        ):
+            response = client.post(self.URL, json=body, headers=self.HEADERS)
+
+        assert read_sse(response.text)[0] == (
+            "plan",
+            {
+                "stages": [
+                    "research",
+                    "outline",
+                    "sections",
+                    "proofread",
+                    "humanize",
+                    "seo",
+                    "fact_check",
+                ]
+            },
+        )
+
+    def test_the_first_stage_arrives_while_the_post_is_still_being_written(
+        self, sample_blog_post, mock_dependencies
+    ):
+        """A stream that buffered everything until the end would hang here."""
+        from app.models import BlogGenerationRequest
+        from app.routes.blog import _stream_post
+
+        stage_was_read = threading.Event()
+
+        def write(*, on_stage, **_):
+            on_stage(StageEvent("outline", "started"))
+            assert stage_was_read.wait(timeout=5), "the stage was held back"
+            return sample_blog_post
+
+        async def read():
+            auth_ctx = MagicMock(user_id="user", organization_id=None)
+            chunks = []
+            async for chunk in _stream_post(
+                BlogGenerationRequest(**self.BODY), auth_ctx, "openai"
+            ):
+                chunks.append(chunk)
+                if "outline" in chunk and chunk.startswith("event: stage"):
+                    stage_was_read.set()
+            return read_sse("".join(chunks))
+
+        with patch("app.routes.blog.generate_blog_post", side_effect=write):
+            events = asyncio.run(read())
+
+        assert [name for name, _ in events] == ["plan", "stage", "complete"]
+
+    def test_closing_the_stream_stops_the_writing(self, mock_dependencies):
+        from app.models import BlogGenerationRequest
+        from app.routes.blog import _stream_post
+
+        reader_left = threading.Event()
+        written = []
+
+        def write(*, on_stage, **_):
+            on_stage(StageEvent("sections", "started", current=1, total=2))
+            reader_left.wait(timeout=5)
+            on_stage(StageEvent("sections", "started", current=2, total=2))
+            written.append("the second section")
+
+        async def leave_early():
+            auth_ctx = MagicMock(user_id="user", organization_id=None)
+            stream = _stream_post(
+                BlogGenerationRequest(**self.BODY), auth_ctx, "openai"
+            )
+            async for chunk in stream:
+                if chunk.startswith("event: stage"):
+                    break
+            await stream.aclose()
+            reader_left.set()
+            await asyncio.sleep(0.1)
+
+        with patch("app.routes.blog.generate_blog_post", side_effect=write):
+            asyncio.run(leave_early())
+
+        assert written == []
+        mock_dependencies["conversations"].append.assert_not_called()
+
+    def test_a_long_silence_sends_a_keepalive(self, sample_blog_post, mock_dependencies):
+        from app.models import BlogGenerationRequest
+        from app.routes.blog import _stream_post
+
+        def write(**_):
+            threading.Event().wait(0.1)
+            return sample_blog_post
+
+        async def read():
+            auth_ctx = MagicMock(user_id="user", organization_id=None)
+            request = BlogGenerationRequest(**self.BODY)
+            return [chunk async for chunk in _stream_post(request, auth_ctx, "openai")]
+
+        with patch("app.routes.blog.generate_blog_post", side_effect=write), patch(
+            "app.routes.blog.STREAM_KEEPALIVE_SECONDS", 0.02
+        ):
+            chunks = asyncio.run(read())
+
+        assert ": still writing\n\n" in chunks
+        assert read_sse("".join(chunks))[-1][0] == "complete"
+
+    def test_a_failure_while_writing_is_an_error_event(self, client, mock_dependencies):
+        from src.text_generation.core import TextGenerationError
+
+        with patch(
+            "app.routes.blog.generate_blog_post",
+            side_effect=TextGenerationError("secret detail"),
+        ):
+            response = client.post(self.URL, json=self.BODY, headers=self.HEADERS)
+
+        assert response.status_code == 200
+        name, data = read_sse(response.text)[-1]
+        assert (name, data["status"]) == ("error", 502)
+        assert "secret detail" not in response.text
+
+    def test_a_refused_request_is_a_plain_http_error(self, client, mock_dependencies):
+        mock_dependencies["conversations"].verify_ownership.return_value = False
+
+        with patch("app.routes.blog.generate_blog_post") as mock_gen:
+            response = client.post(self.URL, json=self.BODY, headers=self.HEADERS)
+
+        assert response.status_code == 403
+        mock_gen.assert_not_called()
+
+    def test_an_exhausted_quota_is_refused_before_writing(self, client, mock_dependencies):
+        from fastapi import HTTPException
+
+        mock_dependencies["quota"].side_effect = HTTPException(429, "Quota exceeded")
+
+        with patch("app.routes.blog.generate_blog_post") as mock_gen:
+            response = client.post(self.URL, json=self.BODY, headers=self.HEADERS)
+
+        assert response.status_code == 429
+        mock_gen.assert_not_called()
+
+    def test_it_needs_a_key(self, client):
+        response = client.post(self.URL, json=self.BODY, headers={"X-API-Key": "wrong"})
+
+        assert response.status_code == 401
+
+
+class TestSkippedStages:
+    """A pass that couldn't run is named in the response, not just in the log."""
+
+    BODY = {"topic": "Bread", "conversation_id": "conv-skip"}
+
+    def _post(self, client, **options):
+        response = client.post(
+            "/generate-blog",
+            json={**self.BODY, **options},
+            headers={"X-API-Key": "test-key"},
+        )
+        assert response.status_code == 201
+        return response.json()
+
+    def test_nothing_skipped_is_an_empty_list(self, client, sample_blog_post, mock_dependencies):
+        with patch("app.routes.blog.generate_blog_post", return_value=sample_blog_post):
+            assert self._post(client)["skipped_stages"] == []
+
+    def test_research_seo_and_fact_check_without_any_search_key(
+        self, client, mock_dependencies, monkeypatch
+    ):
+        """The whole pipeline on a server with a model and no search provider."""
+        from src.config import reload_settings
+        from src.types.fact_check import Claim, ClaimType
+        from tests.test_blog_stages import answer
+
+        for key in ("SERP_API_KEY", "SERPBASE_API_KEY", "TAVILY_API_KEY", "METAPHOR_API_KEY"):
+            monkeypatch.delenv(key, raising=False)
+        reload_settings()
+
+        with patch(
+            "src.text_generation.core.generate_with_openai", side_effect=answer
+        ), patch("src.text_generation.core._check_rate_limit", AsyncMock()), patch(
+            "src.fact_checking.fact_checker.extract_claims",
+            return_value=[Claim(text="Bread is old", claim_type=ClaimType.GENERAL)],
+        ):
+            data = self._post(client, research=True, seo_optimize=True, fact_check=True)
+
+        assert data["skipped_stages"] == [
+            {"stage": "research", "reason": "Web research isn't set up on this server."},
+            {"stage": "seo", "reason": "Google results aren't set up on this server."},
+            {"stage": "fact_check", "reason": "Web research isn't set up on this server."},
+        ]
+        assert len(data["content"]["sections"]) == 5
+        assert "fact_check" not in data["content"]
+        assert "seo_score" not in data["content"]

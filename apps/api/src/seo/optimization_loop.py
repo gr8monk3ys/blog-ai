@@ -59,6 +59,7 @@ def _build_rewrite_prompt(
         f"Rules:\n"
         f"- Preserve the overall structure (headings marked with ## and ###).\n"
         f"- Keep the same tone and voice.\n"
+        f"- Keep citation markers such as [1] after the claims they support.\n"
         f"- Naturally incorporate suggested terms and topics -- do not keyword-stuff.\n"
         f"- Return ONLY the rewritten blog post content, no commentary.\n\n"
         f"--- BLOG POST ---\n{content}"

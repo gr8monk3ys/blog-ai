@@ -62,7 +62,7 @@ per-operation rate limits. Brand voice is trained from the user's own samples an
   per-tool pages), templates, images, history, analytics, remix, plagiarism, social
   (accounts, campaigns, schedule), team, knowledge base (behind `ENABLE_KNOWLEDGE_BASE`,
   default off), settings/webhooks, admin/blog, privacy, terms.
-- Long-running generation is streamed; the UI carries loading, empty, error and
+- Writing a blog post is streamed stage by stage; the UI carries loading, empty, error and
   "still loading?" states (`components/RouteLoading.tsx`, `components/ErrorBoundary.tsx`).
 - Browser extension sends selected page text into the API with a user API key.
 - Development: Clerk optional (every route public without a publishable key); without

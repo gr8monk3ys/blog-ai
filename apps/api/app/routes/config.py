@@ -31,6 +31,18 @@ class FeatureFlags(BaseModel):
         default=False,
         description="Knowledge base (needs an embeddings key)",
     )
+    web_research: bool = Field(
+        default=False,
+        description="Web research (needs a SERP, Tavily or Metaphor key)",
+    )
+    seo_optimization: bool = Field(
+        default=False,
+        description="SEO pass, scored against Google's results (needs a SerpApi key)",
+    )
+    fact_check: bool = Field(
+        default=False,
+        description="Fact check, which looks claims up with web research",
+    )
 
 
 class LLMConfigResponse(BaseModel):
@@ -75,6 +87,9 @@ async def get_llm_config(_: str = Depends(verify_api_key)) -> LLMConfigResponse:
         features=FeatureFlags(
             image_generation=is_image_generation_available(),
             knowledge_base=is_knowledge_base_available(),
+            web_research=settings.has_research_api,
+            seo_optimization=settings.research.has_serp_analysis,
+            fact_check=settings.has_research_api,
         ),
     )
 

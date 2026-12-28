@@ -64,8 +64,10 @@ Blog AI implements **three complementary rate limiting systems**:
 
 **Generation Endpoints (stricter limits):**
 - `/generate-blog`
+- `/generate-blog/stream`
 - `/generate-book`
 - `/api/v1/generate-blog`
+- `/api/v1/generate-blog/stream`
 - `/api/v1/generate-book`
 
 **Excluded Paths (no rate limiting):**

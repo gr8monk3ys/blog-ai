@@ -57,6 +57,8 @@ export interface BlogGenerationResponse {
   success: boolean
   type: 'blog'
   content: BlogContent
+  /** Passes that were asked for and could not run. Absent on older backends. */
+  skipped_stages?: import('./stages').SkippedStage[]
   file_path?: string
   title?: string
   message?: string

@@ -5,6 +5,7 @@ Web research functionality.
 import logging
 import os
 import json
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -25,10 +26,25 @@ from ..types.research import (
 from .cache import get_research_cache
 
 
+# Seconds to wait for a search service before going on without it.
+SEARCH_TIMEOUT = 30
+
+
 class ResearchError(Exception):
     """Exception raised for errors in the research process."""
 
     pass
+
+
+class ResearchNotConfigured(ResearchError):
+    """No key is set for the search provider, or for any of them."""
+
+    pass
+
+
+def _without_key(error: Exception) -> str:
+    """The error's text without the API key that SERP request URLs carry."""
+    return re.sub(r"(api_key=)[^&\s]+", r"\1[redacted]", str(error))
 
 
 def extract_research_sources(
@@ -147,7 +163,10 @@ def conduct_web_research(
     keywords: List[str], options: Optional[SearchOptions] = None
 ) -> ResearchResults:
     """
-    Conduct web research using multiple sources.
+    Conduct web research with every search provider that has a key.
+
+    One provider is enough: one without a key is left out, and one that fails
+    is logged and the others are used.
 
     Args:
         keywords: The keywords to research.
@@ -157,7 +176,8 @@ def conduct_web_research(
         The research results.
 
     Raises:
-        ResearchError: If an error occurs during research.
+        ResearchNotConfigured: If no search provider has a key.
+        ResearchError: If every configured provider failed.
     """
     options = options or SearchOptions()
     cache = get_research_cache()
@@ -173,17 +193,40 @@ def conduct_web_research(
             if cached is not None:
                 return cached
 
-        # Conduct research using different sources
-        google_results = google_serp_search(search_query, options)
-        tavily_results = tavily_ai_search(search_query, options)
-        metaphor_results = metaphor_ai_search(search_query, options)
-        trends_results = google_trends_analysis(keywords, options)
+        found: Dict[str, Any] = {}
+        failed: List[str] = []
+        for name, search in (
+            ("google", google_serp_search),
+            ("tavily", tavily_ai_search),
+            ("metaphor", metaphor_ai_search),
+        ):
+            try:
+                found[name] = search(search_query, options)
+            except ResearchNotConfigured:
+                continue
+            except ResearchError as e:
+                logger.warning("Research goes on without %s: %s", name, e)
+                failed.append(name)
 
-        # Combine results
+        if not found and failed:
+            raise ResearchError(f"Every search provider failed: {', '.join(failed)}")
+        if not found:
+            raise ResearchNotConfigured(
+                "Web research needs SERP_API_KEY, TAVILY_API_KEY or METAPHOR_API_KEY"
+            )
+
+        # Trends only add colour to the prompt, and pytrends is not installed
+        # by default.
+        try:
+            trends_results = google_trends_analysis(keywords, options)
+        except ResearchError as e:
+            logger.debug("Research goes on without Google Trends: %s", e)
+            trends_results = None
+
         results = ResearchResults(
-            google=google_results,
-            tavily=tavily_results,
-            metaphor=metaphor_results,
+            google=found.get("google"),
+            tavily=found.get("tavily"),
+            metaphor=found.get("metaphor"),
             trends=trends_results,
         )
         if cache_enabled:
@@ -250,7 +293,7 @@ def google_serp_search(
         if provider == "serpbase":
             api_key = os.environ.get("SERPBASE_API_KEY")
             if not api_key:
-                raise ResearchError(
+                raise ResearchNotConfigured(
                     "SERPBASE_API_KEY environment variable not set "
                     "(required when SERP_PROVIDER=serpbase)"
                 )
@@ -264,7 +307,7 @@ def google_serp_search(
         else:
             api_key = os.environ.get("SERP_API_KEY")
             if not api_key:
-                raise ResearchError("SERP_API_KEY environment variable not set")
+                raise ResearchNotConfigured("SERP_API_KEY environment variable not set")
 
             url = "https://serpapi.com/search"
             params = {
@@ -279,7 +322,7 @@ def google_serp_search(
                 ),
             }
 
-        response = requests.get(url, params=params)
+        response = requests.get(url, params=params, timeout=SEARCH_TIMEOUT)
         response.raise_for_status()
 
         data = response.json()
@@ -319,13 +362,13 @@ def google_serp_search(
             "Requests package not installed. Install it with 'pip install requests'."
         )
     except requests.Timeout as e:
-        raise ResearchError(f"Google SERP request timed out: {str(e)}") from e
+        raise ResearchError(f"Google SERP request timed out: {_without_key(e)}") from None
     except requests.ConnectionError as e:
-        raise ResearchError(f"Network error connecting to Google SERP: {str(e)}") from e
+        raise ResearchError(f"Network error connecting to Google SERP: {_without_key(e)}") from None
     except requests.HTTPError as e:
-        raise ResearchError(f"Google SERP HTTP error: {str(e)}") from e
+        raise ResearchError(f"Google SERP HTTP error: {_without_key(e)}") from None
     except requests.RequestException as e:
-        raise ResearchError(f"Google SERP request failed: {str(e)}") from e
+        raise ResearchError(f"Google SERP request failed: {_without_key(e)}") from None
     except KeyError as e:
         raise ResearchError(f"Unexpected response format from Google SERP, missing key: {str(e)}") from e
     except (TypeError, ValueError) as e:
@@ -353,7 +396,7 @@ def tavily_ai_search(
 
         api_key = os.environ.get("TAVILY_API_KEY")
         if not api_key:
-            raise ResearchError("TAVILY_API_KEY environment variable not set")
+            raise ResearchNotConfigured("TAVILY_API_KEY environment variable not set")
 
         url = "https://api.tavily.com/search"
 
@@ -372,7 +415,9 @@ def tavily_ai_search(
             "include_images": False,
         }
 
-        response = requests.post(url, headers=headers, json=data)
+        response = requests.post(
+            url, headers=headers, json=data, timeout=SEARCH_TIMEOUT
+        )
         response.raise_for_status()
 
         result = response.json()
@@ -432,7 +477,7 @@ def metaphor_ai_search(
 
         api_key = os.environ.get("METAPHOR_API_KEY")
         if not api_key:
-            raise ResearchError("METAPHOR_API_KEY environment variable not set")
+            raise ResearchNotConfigured("METAPHOR_API_KEY environment variable not set")
 
         url = "https://api.metaphor.systems/search"
 
@@ -448,7 +493,9 @@ def metaphor_ai_search(
             data["type"] = "neural"
             data["url"] = options.similar_url
 
-        response = requests.post(url, headers=headers, json=data)
+        response = requests.post(
+            url, headers=headers, json=data, timeout=SEARCH_TIMEOUT
+        )
         response.raise_for_status()
 
         result = response.json()
@@ -461,7 +508,10 @@ def metaphor_ai_search(
             content_data = {"ids": [item.get("id")]}
 
             content_response = requests.post(
-                content_url, headers=headers, json=content_data
+                content_url,
+                headers=headers,
+                json=content_data,
+                timeout=SEARCH_TIMEOUT,
             )
             content_response.raise_for_status()
 
@@ -510,6 +560,7 @@ def google_trends_analysis(
         ResearchError: If an error occurs during analysis.
     """
     try:
+        import requests
         from pytrends.request import TrendReq
 
         # Use the first keyword for trends analysis

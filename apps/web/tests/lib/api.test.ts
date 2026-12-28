@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   API_BASE_URL,
   API_V1_BASE_URL,
-  WS_BASE_URL,
   API_ENDPOINTS,
   ApiError,
   getDefaultHeaders,
@@ -24,20 +23,6 @@ describe('API Configuration', () => {
 
     it('should have correct generateBook endpoint', () => {
       expect(API_ENDPOINTS.generateBook).toBe(`${API_V1_BASE_URL}/generate-book`)
-    })
-
-    it('should generate correct conversation endpoint', () => {
-      const conversationId = 'test-123'
-      expect(API_ENDPOINTS.conversation(conversationId)).toBe(
-        `${API_V1_BASE_URL}/conversations/${conversationId}`
-      )
-    })
-
-    it('should generate correct websocket endpoint', () => {
-      const conversationId = 'test-456'
-      expect(API_ENDPOINTS.websocket(conversationId)).toBe(
-        `${WS_BASE_URL}/ws/conversation/${conversationId}`
-      )
     })
 
     it('should generate all dynamic endpoint routes', () => {

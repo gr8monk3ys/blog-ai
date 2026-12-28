@@ -1,0 +1,3 @@
+# A post's stages are sent over the request that writes it
+
+`POST /generate-blog/stream` writes the post and reports each stage as server-sent events in the same response. The API runs on Vercel's Python functions, where the next request can reach another instance, so progress kept in memory for a WebSocket or a polling endpoint would often be on the wrong one, and a shared store would add Redis to the main path. Progress only goes one way, so it needs no socket. The cost is that a dropped connection ends the writing: nothing resumes it, and the reader starts again. The web app falls back to `POST /generate-blog` when the API it talks to has no stream, because the two deploy separately (ADR 0002).

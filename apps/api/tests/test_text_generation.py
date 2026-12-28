@@ -156,7 +156,7 @@ class TestGenerateWithOpenAI:
 
         assert result == "Generated OpenAI content"
         mock_openai_client.OpenAI.assert_called_once_with(
-            api_key="test-key", timeout=LLM_API_TIMEOUT
+            api_key="test-key", timeout=LLM_API_TIMEOUT, max_retries=0
         )
 
     def test_empty_response_raises_error(self, mock_openai_client):
