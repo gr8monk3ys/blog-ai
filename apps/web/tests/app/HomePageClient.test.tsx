@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach, vi } 
 import { render, screen } from '@testing-library/react'
 import { ThemeProvider } from '../../hooks/useTheme'
 import Home from '../../app/HomePageClient'
+import { PROTECTED_ROUTE_PATTERNS } from '../../lib/protected-routes'
 
 /**
  * The hero CTA must never disappear.
@@ -185,5 +186,27 @@ describe('HomePageClient hero claim', () => {
     expect(claim.textContent).toMatch(/on Pro/i)
     const sentence = claim.textContent?.split('.').find((s) => /scores every draft/i.test(s))
     expect(sentence).toMatch(/on Pro/i)
+  })
+})
+
+describe('HomePageClient links for a signed-out visitor', () => {
+  // "See how brand voice works" and the footer's Brand Voice, Content History,
+  // Analytics and Templates all landed a stranger on "Sign in to blog-ai,
+  // Welcome back!" A page a visitor has not asked to sign in for must not
+  // link them to one.
+  const isProtected = (path: string) =>
+    PROTECTED_ROUTE_PATTERNS.some((pattern) =>
+      typeof pattern === 'string'
+        ? path.startsWith(pattern.replace('(.*)', ''))
+        : pattern.test(path)
+    )
+
+  it('links only to pages a signed-out visitor can open', () => {
+    renderHome()
+    const gated = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter((href) => href.startsWith('/') && isProtected(href.split('#')[0]))
+    expect(gated).toEqual([])
   })
 })

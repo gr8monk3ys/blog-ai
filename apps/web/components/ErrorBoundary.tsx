@@ -78,7 +78,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <p className="text-sm text-destructive">Error</p>
             <h2 className="text-card-title mt-3">Something Went Wrong</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              An unexpected error occurred. Our team has been notified.
+              An unexpected error occurred. Try again, or reload the page.
             </p>
             {/* Show event ID for support reference without exposing error details */}
             {this.state.eventId && (
