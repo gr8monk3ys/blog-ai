@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bars3Icon, XMarkIcon, SunIcon, MoonIcon, ComputerDesktopIcon } from '@heroicons/react/24/outline'
+import { Bars3Icon, XMarkIcon, SunIcon, MoonIcon, ComputerDesktopIcon, Cog6ToothIcon } from '@heroicons/react/24/outline'
 import { useTheme } from '../hooks/useTheme'
-import { SignedIn, SignedOut, UserButton } from '../lib/clerk-ui'
+import { SignedIn, SignedOut, UserButton, UserButtonLink, UserButtonMenuItems } from '../lib/clerk-ui'
 import { Wordmark } from './brand/Wordmark'
 import { useShowBlogInNav } from '../lib/blog-nav'
 import { features } from '../lib/features'
@@ -144,7 +144,15 @@ export default function SiteHeader(): React.ReactElement {
               <>
                 <SignedIn>
                   <span className="inline-flex size-9 items-center justify-center">
-                    <UserButton afterSignOutUrl="/" />
+                    <UserButton afterSignOutUrl="/">
+                      <UserButtonMenuItems>
+                        <UserButtonLink
+                          label="Account and deletion"
+                          labelIcon={<Cog6ToothIcon className="size-4" aria-hidden="true" />}
+                          href="/settings/account"
+                        />
+                      </UserButtonMenuItems>
+                    </UserButton>
                   </span>
                 </SignedIn>
                 <SignedOut>{signInLink('/sign-in')}</SignedOut>

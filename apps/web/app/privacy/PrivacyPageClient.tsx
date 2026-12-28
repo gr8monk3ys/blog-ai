@@ -1,7 +1,8 @@
+import Link from 'next/link'
 import AppShell from '../../components/AppShell'
 import { PageTop } from '../../components/PageTop'
 
-const LAST_UPDATED = 'November 1, 2026'
+const LAST_UPDATED = 'December 28, 2026'
 const PRIVACY_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@lscaturchio.xyz'
 
 export default function PrivacyPageClient(): React.ReactElement {
@@ -133,8 +134,11 @@ export default function PrivacyPageClient(): React.ReactElement {
             <h2>7. Data Retention</h2>
             <p>
               We retain your account information and generated content for as
-              long as your account is active. You may request deletion of your
-              account and associated data at any time by contacting us. Usage
+              long as your account is active. You can delete your account and
+              the content you made at any time on{' '}
+              <Link href="/settings/account">your account page</Link> (in the
+              account menu); this also cancels any subscription straight away.
+              We keep the record of past payments, as the law requires. Usage
               logs are retained for up to 90&nbsp;days.
             </p>
 
