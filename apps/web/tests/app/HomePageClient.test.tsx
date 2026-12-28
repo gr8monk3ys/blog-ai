@@ -28,6 +28,8 @@ vi.mock('../../lib/clerk-ui', () => ({
   SignedIn: () => null,
   SignedOut: () => null,
   UserButton: () => null,
+  UserButtonMenuItems: () => null,
+  UserButtonLink: () => null,
 }))
 
 function renderHome() {

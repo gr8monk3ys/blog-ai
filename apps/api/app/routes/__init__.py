@@ -1,5 +1,6 @@
 """API routes for the Blog AI application."""
 
+from .account import router as account_router
 from .analytics import router as analytics_router
 from .batch import router as batch_router
 from .batch_export import router as batch_export_router
@@ -31,6 +32,7 @@ from .templates_marketing import router as templates_marketing_router
 from .zapier import router as zapier_router
 
 __all__ = [
+    "account_router",
     "analytics_router",
     "batch_router",
     "batch_export_router",

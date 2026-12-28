@@ -150,6 +150,10 @@ export function UserButton(props: Record<string, unknown>): ReactNode {
   return <UserButtonImpl {...props} />
 }
 
+// Clerk reads these as direct children of <UserButton>, so they are the real components.
+export const UserButtonMenuItems = UserButtonImpl.MenuItems
+export const UserButtonLink = UserButtonImpl.Link
+
 export function SignIn(props: Record<string, unknown>): ReactNode {
   if (!isClerkConfigured()) {
     return null

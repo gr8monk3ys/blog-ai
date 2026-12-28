@@ -69,6 +69,7 @@ from app.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.routes import (
+    account_router,
     analytics_router,
     batch_router,
     batch_export_router,
@@ -567,6 +568,7 @@ app.add_middleware(
 app.include_router(health_router)
 
 # Main API routes (at root level for backward compatibility)
+app.include_router(account_router)
 app.include_router(analytics_router)
 app.include_router(batch_router)
 app.include_router(batch_export_router)
@@ -621,6 +623,7 @@ else:
 api_v1_router = APIRouter(prefix="/api/v1", tags=["v1"])
 
 # Add versioned routes
+api_v1_router.include_router(account_router)
 api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(batch_router)
 api_v1_router.include_router(batch_export_router)

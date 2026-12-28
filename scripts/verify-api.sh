@@ -26,9 +26,9 @@ for stage in "$@"; do
           SENTRY_ENVIRONMENT=development RATE_LIMIT_ENABLED=false OPENAI_API_KEY=test
         run api-routes \
           tests/test_routes_blog.py tests/test_routes_book.py tests/test_routes_webhooks.py \
-          tests/test_routes_payments.py tests/test_routes_usage.py \
+          tests/test_routes_payments.py tests/test_routes_usage.py tests/test_routes_account.py \
           --cov=app.routes.blog --cov=app.routes.book --cov=app.routes.webhooks \
-          --cov=app.routes.payments --cov=app.routes.usage \
+          --cov=app.routes.payments --cov=app.routes.usage --cov=app.routes.account \
           --cov-fail-under=85 --cov-report=xml --cov-report=term-missing
         # Ratchet floor for routes not yet at 85%. Only ever raise it.
         run api-routes-ratchet \
@@ -49,7 +49,7 @@ for stage in "$@"; do
         tests/test_version_service.py tests/test_knowledge_metadata.py \
         tests/test_analytics_neon.py tests/test_quota_usage_db.py \
         tests/test_durable_storage.py tests/test_stripe_webhook_events_db.py \
-        tests/test_brand_voice_storage_db.py
+        tests/test_brand_voice_storage_db.py tests/test_account_deletion_db.py
       ;;
     *)
       echo "verify-api.sh: unknown stage '$stage' (smoke|routes|full|db)" >&2

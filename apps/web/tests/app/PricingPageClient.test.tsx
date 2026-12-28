@@ -19,6 +19,8 @@ vi.mock('../../lib/clerk-ui', () => ({
   SignedIn: () => null,
   SignedOut: () => null,
   UserButton: () => null,
+  UserButtonMenuItems: () => null,
+  UserButtonLink: () => null,
 }))
 
 const fetchMock = vi.fn(async () => new Response(JSON.stringify({}), { status: 200 }))
