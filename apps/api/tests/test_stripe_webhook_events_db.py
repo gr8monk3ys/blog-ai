@@ -14,6 +14,7 @@ import os
 import sys
 import unittest
 import uuid
+from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -241,6 +242,31 @@ class WebhookEventClaimPostgres(unittest.IsolatedAsyncioTestCase):
             sorted(ids),
             sorted(f"{s}{self.user_id}" for s in ("sub_db_active", "sub_db_past_due")),
         )
+
+    async def test_checkout_customer_is_recorded_and_reused(self):
+        """
+        Checkout records the customer it makes in stripe_customers, so the next
+        checkout and the webhooks find it here: Stripe's search can take up to
+        a minute to return a new customer.
+        """
+        from src.payments.stripe_service import stripe_service
+
+        service_globals = type(stripe_service).get_or_create_customer.__globals__
+        created = []
+        lagging_stripe = SimpleNamespace(Customer=SimpleNamespace(
+            search=lambda query: SimpleNamespace(data=[]),
+            create=lambda **kw: created.append(kw) or SimpleNamespace(id=f"cus_{self.user_id}"),
+            retrieve=lambda customer_id: SimpleNamespace(id=customer_id),
+        ))
+        with patch.dict(service_globals, {"stripe": lagging_stripe}), patch.object(
+            stripe_service, "_api_key", "sk_test_db"
+        ):
+            first = await stripe_service.get_or_create_customer(self.user_id)
+            second = await stripe_service.get_or_create_customer(self.user_id)
+
+        self.assertEqual((first, second), (f"cus_{self.user_id}",) * 2)
+        self.assertEqual(len(created), 1)
+        self.assertEqual(await self._service()._get_user_id_from_customer(first), self.user_id)
 
     async def test_reconciliation_repairs_a_paying_user_stuck_on_free(self):
         """

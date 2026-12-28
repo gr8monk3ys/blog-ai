@@ -365,11 +365,8 @@ class Run:
     def step_checkout(self) -> None:
         starter = self.checkout(self.starter)
         self.ok(f"Starter: test Checkout session for ${starter.amount_total / 100:.2f}/month")
-        # The app finds the customer again through Stripe's search, which takes
-        # a little while to see a new one; a real customer is slower than this.
-        self.wait_for("Stripe's search finds the new customer", lambda: any(
-            c.id == starter.customer for c in self.stripe.Customer.search(
-                query=f'metadata["user_id"]:"{self.user_id}"').data))
+        # Straight away, before Stripe's search (eventually consistent) can see
+        # the new customer: the app must reuse the one it recorded.
         pro = self.checkout(self.pro)
         check(pro.customer == starter.customer, "the app reuses the customer it made")
         check(pro.amount_total == 4900, "Pro is $49.00")
