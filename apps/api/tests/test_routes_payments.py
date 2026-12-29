@@ -12,6 +12,7 @@ These tests exercise API behavior (status codes + payloads) for:
 import os
 import sys
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 # Set environment before imports
@@ -33,6 +34,9 @@ CHECKOUT_PAYLOAD = {
     "success_url": "https://app.example.com/success",
     "cancel_url": "https://app.example.com/cancel",
 }
+
+# The user DEV_API_KEY signs in as (app/auth/api_key.py).
+DEV_USER = "dev_user"
 
 PORTAL_PAYLOAD = {
     "return_url": "https://app.example.com/settings/billing"
@@ -216,6 +220,163 @@ def _org_service(role=None, error=None):
     service = AsyncMock()
     service.get_member_role = AsyncMock(return_value=role, side_effect=error)
     return patch("app.routes.payments.get_organization_service", return_value=service)
+
+
+class _LaggingStripe:
+    """
+    Stripe as checkout sees it, with a Customer.search that lags.
+
+    Stripe documents search as eventually consistent: a customer created moments
+    ago may not be returned for up to a minute. Here search returns only the
+    customers in `searchable`, so a new customer is never found by search.
+    """
+
+    def __init__(self, error_cls):
+        self._error_cls = error_cls
+        self.customers: dict[str, dict] = {}  # id -> create kwargs
+        self.searchable: list[str] = []
+        self.subscriptions: list[tuple[str, str, str]] = []  # (id, customer, status)
+        self.session_customers: list[str] = []
+        self.api_key = None
+        self.Customer = SimpleNamespace(
+            search=self._search, create=self._create, retrieve=self._retrieve
+        )
+        self.Subscription = SimpleNamespace(list=self._list_subscriptions)
+        self.checkout = SimpleNamespace(Session=SimpleNamespace(create=self._create_session))
+
+    def _search(self, query):
+        return SimpleNamespace(data=[SimpleNamespace(id=c) for c in self.searchable])
+
+    def _create(self, **kwargs):
+        customer_id = f"cus_test_{len(self.customers) + 1}"
+        self.customers[customer_id] = kwargs
+        return SimpleNamespace(id=customer_id)
+
+    def _retrieve(self, customer_id):
+        if customer_id not in self.customers:
+            error = self._error_cls(f"No such customer: '{customer_id}'")
+            error.code = "resource_missing"
+            raise error
+        return SimpleNamespace(id=customer_id, deleted=False)
+
+    def _list_subscriptions(self, customer, status, limit):
+        return SimpleNamespace(data=[
+            SimpleNamespace(id=sid, status=state)
+            for sid, owner, state in self.subscriptions
+            if owner == customer
+        ])
+
+    def _create_session(self, **kwargs):
+        self.session_customers.append(kwargs["customer"])
+        n = len(self.session_customers)
+        return SimpleNamespace(id=f"cs_test_{n}", url=f"https://checkout.stripe.com/c/pay/cs_test_{n}")
+
+
+class _CustomerTable:
+    """The stripe_customers table behind src.db, as an asyncpg pool would serve it."""
+
+    def __init__(self, rows=None):
+        self.rows: dict[str, str] = dict(rows or {})  # user_id -> customer_id
+
+    def acquire(self):
+        return self
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def fetchrow(self, query, *args):
+        if "stripe_customers" in query and "user_id = $1" in query and args[0] in self.rows:
+            return {"customer_id": self.rows[args[0]]}
+        return None
+
+    async def fetch(self, query, *args):
+        return []
+
+    async def execute(self, query, *args):
+        if "INSERT INTO stripe_customers" in query:
+            self.rows[args[0]] = args[1]
+
+
+@patch("app.routes.payments.stripe_service.get_tier_for_price_id", return_value=SubscriptionTier.PRO)
+@patch("app.routes.payments.stripe_service.is_configured_price_id", return_value=True)
+@patch("app.routes.payments.stripe_service._api_key", "sk_test_123")
+class TestCheckoutReusesTheCustomer(unittest.TestCase):
+    """
+    A user's second checkout uses the Stripe customer their first one made.
+
+    The purchase test caught this: two checkouts 17 seconds apart made two
+    customers, because the app found the customer only through Stripe's search.
+    The already-subscribed check reads one customer's subscriptions, so a
+    second customer let one person pay for two subscriptions.
+    """
+
+    def setUp(self):
+        from server import app
+
+        self.client = TestClient(app)
+        self.client.headers.update({"X-API-Key": "test-key"})
+        # The globals the route's service runs with: other tests reload or
+        # re-import the service module, so sys.modules may hold another copy.
+        service_globals = type(_payments_route().stripe_service).get_or_create_customer.__globals__
+        self.stripe = _LaggingStripe(service_globals["StripeError"])
+        self.table = _CustomerTable()
+        for patcher in (
+            patch.dict(service_globals, {"stripe": self.stripe}),
+            patch.object(service_globals["db"], "get_pool", AsyncMock(side_effect=lambda: self.table)),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _checkout(self):
+        return self.client.post("/api/payments/create-checkout-session", json=CHECKOUT_PAYLOAD)
+
+    def test_second_checkout_uses_the_customer_the_first_made(self, *_):
+        self.assertEqual(self._checkout().status_code, 200)
+        self.assertEqual(self._checkout().status_code, 200)
+
+        self.assertEqual(len(self.stripe.customers), 1, "one user, one Stripe customer")
+        first, second = self.stripe.session_customers
+        self.assertEqual(first, second)
+
+    def test_paying_first_checkout_blocks_a_second_before_its_webhook(self, *_):
+        self.assertEqual(self._checkout().status_code, 200)
+        # The user pays; no webhook has been recorded yet, and search still lags.
+        self.stripe.subscriptions.append(("sub_paid", self.stripe.session_customers[0], "active"))
+
+        response = self._checkout()
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["error_code"], "ALREADY_SUBSCRIBED")
+        self.assertEqual(len(self.stripe.session_customers), 1)
+
+    def test_new_customer_is_stored_and_created_idempotently(self, *_):
+        self.assertEqual(self._checkout().status_code, 200)
+
+        ((customer_id, kwargs),) = self.stripe.customers.items()
+        self.assertEqual(self.table.rows, {DEV_USER: customer_id})
+        self.assertIn(DEV_USER, kwargs["idempotency_key"])
+
+    def test_customer_found_by_search_is_stored_and_used(self, *_):
+        self.stripe.customers["cus_earlier"] = {}
+        self.stripe.searchable.append("cus_earlier")
+
+        self.assertEqual(self._checkout().status_code, 200)
+
+        self.assertEqual(self.stripe.session_customers, ["cus_earlier"])
+        self.assertEqual(list(self.table.rows.values()), ["cus_earlier"])
+
+    def test_stored_customer_stripe_does_not_know_is_replaced(self, *_):
+        # Say, a test-mode customer id left in the table when the live key is in use.
+        self.table.rows = {DEV_USER: "cus_gone"}
+
+        self.assertEqual(self._checkout().status_code, 200)
+
+        (customer_id,) = self.stripe.customers
+        self.assertEqual(self.stripe.session_customers, [customer_id])
+        self.assertEqual(self.table.rows, {DEV_USER: customer_id})
 
 
 @patch("app.routes.payments.stripe_service.get_tier_for_price_id", return_value=SubscriptionTier.PRO)

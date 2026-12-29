@@ -16,6 +16,8 @@ from typing import Any, Optional
 
 import stripe
 
+from src import db
+
 # Stripe's Python SDK has changed where errors live across major versions.
 # - Older versions: `stripe.error` is an importable module.
 # - Newer versions (e.g. stripe>=14): errors are exposed at top-level and
@@ -246,6 +248,13 @@ class StripeService:
         """
         Get existing Stripe customer or create a new one.
 
+        The customer recorded in stripe_customers comes first. Customer.search
+        is only the fallback: Stripe documents it as eventually consistent (a
+        new customer can take up to a minute to appear), so a second checkout
+        soon after the first would otherwise make a second customer, and the
+        already-subscribed check, which reads one customer, would miss the
+        first one's subscription.
+
         Args:
             user_id: Internal user identifier
             email: User's email address (optional)
@@ -255,6 +264,10 @@ class StripeService:
         """
         self._ensure_configured()
 
+        customer_id = await self._recorded_customer_id(user_id)
+        if customer_id:
+            return customer_id
+
         # Search for existing customer by metadata (run sync Stripe call in thread pool)
         try:
             customers = await asyncio.to_thread(
@@ -262,24 +275,70 @@ class StripeService:
                 query=f'metadata["user_id"]:"{user_id}"',
             )
             if customers.data:
+                await self._record_customer_id(user_id, customers.data[0].id)
                 return customers.data[0].id
         except StripeError as e:
             logger.warning(f"Error searching for customer: {e}")
 
-        # Create new customer (run sync Stripe call in thread pool)
+        # Create new customer (run sync Stripe call in thread pool). The
+        # idempotency key returns the same customer if this is retried within
+        # Stripe's 24 hours, even when recording it below failed.
         try:
             customer = await asyncio.to_thread(
                 partial(
                     stripe.Customer.create,
                     email=email,
                     metadata={"user_id": user_id},
+                    idempotency_key=f"customer-for-user-{user_id}",
                 )
             )
             logger.info(f"Created Stripe customer {customer.id} for user {user_id}")
-            return customer.id
         except StripeError as e:
             logger.error(f"Error creating customer: {e}")
             raise
+        await self._record_customer_id(user_id, customer.id)
+        return customer.id
+
+    async def _recorded_customer_id(self, user_id: str) -> Optional[str]:
+        """
+        The customer stripe_customers records for the user, if Stripe has it.
+
+        None without a database. A database error raises, so checkout fails
+        rather than risk a second customer.
+        """
+        row = await db.fetchrow(
+            "SELECT customer_id FROM stripe_customers WHERE user_id = $1", user_id
+        )
+        if not row:
+            return None
+        customer_id = row["customer_id"]
+        try:
+            customer = await asyncio.to_thread(stripe.Customer.retrieve, customer_id)
+        except StripeError as e:
+            # A recorded id Stripe does not know (say, from test mode) is skipped.
+            if getattr(e, "code", None) == "resource_missing":
+                return None
+            raise
+        if getattr(customer, "deleted", False):
+            return None
+        return customer_id
+
+    async def _record_customer_id(self, user_id: str, customer_id: str) -> None:
+        """Record the user's customer in stripe_customers (no-op without a database)."""
+        try:
+            await db.execute(
+                """
+                INSERT INTO stripe_customers (user_id, customer_id, created_at, updated_at)
+                VALUES ($1, $2, NOW(), NOW())
+                ON CONFLICT (user_id) DO UPDATE SET
+                    customer_id = EXCLUDED.customer_id,
+                    updated_at = NOW()
+                """,
+                user_id,
+                customer_id,
+            )
+        except Exception as e:
+            logger.error(f"Failed to record Stripe customer for user {user_id}: {e}")
 
     async def create_checkout_session(
         self,
