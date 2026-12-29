@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.4.0](https://github.com/gr8monk3ys/blog-ai/compare/v1.3.0...v1.4.0) (2026-12-29)
+
+
+### Features
+
+* show each writing stage live, keep sources, and retry provider failures ([#324](https://github.com/gr8monk3ys/blog-ai/issues/324)) ([bf3e039](https://github.com/gr8monk3ys/blog-ai/commit/bf3e03958173cccd4632a75ca50913515eb671d2))
+
+
+### Bug Fixes
+
+* **api:** replace the shut-down OpenAI and Gemini models, images included ([#316](https://github.com/gr8monk3ys/blog-ai/issues/316)) ([16dabbb](https://github.com/gr8monk3ys/blog-ai/commit/16dabbbf1e8c937f34b7725fdd2108cd44eeb25b))
+* **api:** reuse the Stripe customer a checkout made instead of searching for it ([#330](https://github.com/gr8monk3ys/blog-ai/issues/330)) ([9d4ce0b](https://github.com/gr8monk3ys/blog-ai/commit/9d4ce0b32d886294e674f1cfc0213d084ae95f43))
+* **api:** scope chat conversations to their owner ([#323](https://github.com/gr8monk3ys/blog-ai/issues/323)) ([6aa5dea](https://github.com/gr8monk3ys/blog-ai/commit/6aa5deac54315b4949367997f79271395b77e4d6))
+* **api:** stop drawing a picture no page shows for every article and book ([#317](https://github.com/gr8monk3ys/blog-ai/issues/317)) ([0e39dcc](https://github.com/gr8monk3ys/blog-ai/commit/0e39dccc5a79319b041f288da4df998f1f3a7262))
+* no sign-in walls for strangers on the home page; renewal terms beside the plans ([b5cc6d2](https://github.com/gr8monk3ys/blog-ai/commit/b5cc6d270cefc2646ec04d9196a2a5e33e2ee516))
+* **web:** end onboarding at the generator every plan can use ([#321](https://github.com/gr8monk3ys/blog-ai/issues/321)) ([5a038aa](https://github.com/gr8monk3ys/blog-ai/commit/5a038aa574d5891082738bc41fbb17da4bb2c16c))
+* **web:** keep the paragraphs of a finished draft apart ([#318](https://github.com/gr8monk3ys/blog-ai/issues/318)) ([270e912](https://github.com/gr8monk3ys/blog-ai/commit/270e9120a74b5c705b385323c57084ce09c2d58e))
+* **web:** save posts from the main generator to History ([#319](https://github.com/gr8monk3ys/blog-ai/issues/319)) ([a08c581](https://github.com/gr8monk3ys/blog-ai/commit/a08c58161611bacca57548f0a56d9e3f12380a56))
+* **web:** stop showing paying users features this deployment can't serve ([#326](https://github.com/gr8monk3ys/blog-ai/issues/326)) ([3851a86](https://github.com/gr8monk3ys/blog-ai/commit/3851a864b9e5db0431dbccb7acc49607fee86b76))
+* **web:** stop telling writers a team was notified ([#325](https://github.com/gr8monk3ys/blog-ai/issues/325)) ([f6168fe](https://github.com/gr8monk3ys/blog-ai/commit/f6168fe06c04f2c16685072960f4a02bb9db0ae7))
+
 ## [1.3.0](https://github.com/gr8monk3ys/blog-ai/compare/v1.2.0...v1.3.0) (2026-12-23)
 
 
