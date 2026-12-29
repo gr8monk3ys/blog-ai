@@ -5,6 +5,7 @@
 
 ### Features
 
+* let people delete their account from Settings ([#331](https://github.com/gr8monk3ys/blog-ai/issues/331)) ([6255c9f](https://github.com/gr8monk3ys/blog-ai/commit/6255c9f31baf0e03e346a14cc1ef72ad875fba4c))
 * show each writing stage live, keep sources, and retry provider failures ([#324](https://github.com/gr8monk3ys/blog-ai/issues/324)) ([bf3e039](https://github.com/gr8monk3ys/blog-ai/commit/bf3e03958173cccd4632a75ca50913515eb671d2))
 
 
