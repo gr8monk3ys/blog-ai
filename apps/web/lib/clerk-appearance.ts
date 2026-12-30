@@ -26,11 +26,26 @@ export const clerkAppearance = {
     fontFamily: 'var(--font-proof), ui-sans-serif, system-ui, sans-serif',
     fontFamilyButtons: 'var(--font-proof), ui-sans-serif, system-ui, sans-serif',
   },
+  // Style objects, not Tailwind class names: Tailwind 4 puts its utilities in
+  // a cascade layer, and Clerk's unlayered styles beat every layered rule, so
+  // `w-full` and friends never applied. Clerk's 25rem card with its own shadow
+  // sat inside the sheet, offset on desktop and off the right edge on phones.
   elements: {
-    rootBox: 'w-full',
-    cardBox: 'w-full',
-    card: 'bg-transparent px-0 py-0',
-    footer: 'bg-transparent',
+    rootBox: { width: '100%' },
+    cardBox: {
+      width: '100%',
+      maxWidth: '100%',
+      boxShadow: 'none',
+      border: 'none',
+      borderRadius: 0,
+    },
+    card: {
+      background: 'transparent',
+      boxShadow: 'none',
+      border: 'none',
+      padding: 0,
+    },
+    footer: { background: 'transparent' },
     // The title has to vanish when the start step's is blanked below (Clerk
     // already hides an empty subtitle the same way).
     headerTitle: {

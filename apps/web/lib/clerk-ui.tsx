@@ -9,6 +9,7 @@ import {
   useAuth as useAuthImpl,
 } from '@clerk/nextjs'
 import { clerkLocalization } from './clerk-appearance'
+import { SIGN_IN_PATH, SIGN_UP_PATH } from './protected-routes'
 
 type UseAuthResult = {
   isLoaded: boolean
@@ -104,7 +105,12 @@ export function ClerkProvider({
   }
 
   return (
-    <ClerkProviderImpl publishableKey={publishableKey} localization={clerkLocalization}>
+    <ClerkProviderImpl
+      publishableKey={publishableKey}
+      localization={clerkLocalization}
+      signInUrl={SIGN_IN_PATH}
+      signUpUrl={SIGN_UP_PATH}
+    >
       {children}
     </ClerkProviderImpl>
   )

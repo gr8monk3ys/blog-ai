@@ -1,6 +1,10 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextFetchEvent, NextRequest, NextResponse } from 'next/server'
-import { PROTECTED_ROUTE_PATTERNS } from './lib/protected-routes'
+import {
+  PROTECTED_ROUTE_PATTERNS,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+} from './lib/protected-routes'
 
 const isProtectedRoute = createRouteMatcher(PROTECTED_ROUTE_PATTERNS)
 
@@ -40,11 +44,17 @@ if (!clerkEnabled && !isProduction && !suppressAuthWarning) {
   )
 }
 
-const configuredClerkMiddleware = clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
-    await auth.protect()
-  }
-})
+// Without these, `auth.protect()` sends a signed-out visitor to Clerk's hosted
+// Account Portal ("Sign in to blog-ai" on accounts.vivancedata.com) instead of
+// the app's own pages. Clerk adds `redirect_url` so sign-in returns to the page.
+const configuredClerkMiddleware = clerkMiddleware(
+  async (auth, req) => {
+    if (isProtectedRoute(req)) {
+      await auth.protect()
+    }
+  },
+  { signInUrl: SIGN_IN_PATH, signUpUrl: SIGN_UP_PATH },
+)
 
 // ---------------------------------------------------------------------------
 // CSP nonce helper
