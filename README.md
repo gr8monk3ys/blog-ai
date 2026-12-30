@@ -1,24 +1,62 @@
 # Blog AI
 
-Generates long-form blog posts and books in a trained brand voice, then publishes them.
-Live at https://blog-ai.vivancedata.com. Next.js web app, FastAPI backend, browser extension.
+Drafts long-form blog posts and books in a brand's own voice, and shows each stage of the
+writing as it happens.
 
-The design decision that matters: generation is a pipeline of small LLM calls, not one
-prompt. A post is researched (web search, up to 8 cited sources), outlined, written one
-section at a time with the brand voice summary and research context, then proofread and
-humanized. Two opt-in stages follow: an SEO loop that rewrites until a score threshold is
-met, and a claim-by-claim fact check. Each stage is a plain function in `apps/api/src/` with
-its own tests, so a bad stage is diagnosable and swappable. The generator shows each stage as
-it happens (server-sent events), and names any stage that couldn't run and why.
+[Live site](https://blog-ai.vivancedata.com) · [HTTP API](docs/API.md) · [Feature map](docs/feature-map.md) · [Changelog](CHANGELOG.md)
 
-Providers (OpenAI, Anthropic, and Gemini as an optional install) sit behind one
-`generate_text()`: rate limits, timeouts, dropped connections and server errors are tried up
-to three times, refused requests once. Research runs on whichever of SerpApi (or SerpBase),
-Tavily and Metaphor has a key.
+![Blog AI home page: the headline "Drafts your editor doesn't have to rewrite" above a sample draft marked up in red pencil, with a 91% voice match score](docs/screenshot.png)
 
-![Blog AI homepage](docs/screenshot.png)
+## The decision that matters
 
-## Layout
+Generation is a pipeline of small LLM calls, never one prompt. A post goes through these stages:
+
+| Stage | What it does | Runs |
+|---|---|---|
+| Research | Web search, up to 8 cited sources | opt-in, needs a search key |
+| Outline | Plans the sections | always |
+| Sections | Writes one section at a time, with the voice summary and the research | always |
+| Proofread, humanize | Two rewrite passes | on unless you switch them off |
+| SEO loop | Scores and rewrites until a threshold is met | opt-in |
+| Fact check | Pulls out each claim and checks it | opt-in |
+
+Each stage is a plain function in `apps/api/src/` with its own tests, so a bad stage can be found
+and swapped. The generator page streams the stages over server-sent events. A stage that could not
+run is named, with the reason, instead of being skipped quietly.
+
+## What it does
+
+- **Brand voice.** Trains on writing you already published, then scores a draft against it for tone,
+  vocabulary and style.
+- **Books**, written chapter by chapter.
+- **Bulk drafts** from a CSV of topics.
+- **29 single-purpose tools** for email, SEO, social, naming and rewriting.
+- **Export** to Markdown, HTML, text and PDF, or as WordPress blocks and Medium HTML to paste in.
+- **A browser extension** that sends selected page text to the API. It is loaded unpacked from
+  `apps/extension`.
+
+Free covers 5 drafts a month. Starter is $19 for 50. Pro is $49 for 200, and adds voice training and bulk.
+
+## Run it
+
+Needs Bun 1.4.3 (pinned in `packageManager`), [uv](https://docs.astral.sh/uv/), Python 3.12 and one
+LLM API key.
+
+```bash
+git clone https://github.com/gr8monk3ys/blog-AI.git && cd blog-AI
+bun install
+cp .env.example .env                       # set OPENAI_API_KEY and DEV_API_KEY (any string)
+cp .env.local.example apps/web/.env.local  # set NEXT_PUBLIC_API_KEY to the same string
+
+(cd apps/api && uv run --env-file ../../.env python server.py)   # API on :8000
+bun dev                                                          # web on :3000, second terminal
+```
+
+Clerk is optional in development: with no `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` every page is public.
+Without `DATABASE_URL`, history, brand profiles and analytics are kept in memory.
+[docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) lists every variable.
+
+## How it is put together
 
 ```
 apps/web/        Next.js 16 app (Clerk auth, Sentry, Neon via route handlers)
@@ -28,40 +66,31 @@ db/migrations/   SQL schema, applied by `bun run db:migrate`
 scripts/         migrate, seed, runtime audit, post-deploy health check
 ```
 
-## Run locally
+OpenAI, Anthropic and Gemini (an optional install) sit behind one `generate_text()`. Rate limits,
+timeouts, dropped connections and server errors are tried up to three times. A refused request is
+tried once. Research uses whichever of SerpApi (or SerpBase), Tavily and Metaphor has a key.
 
-Needs Bun 1.4.3 (the pinned version; see `packageManager`), Python 3.12, and one LLM API key.
+## Limits
 
-```bash
-git clone https://github.com/gr8monk3ys/blog-AI.git && cd blog-AI
-bun install
-cp .env.example .env                       # set OPENAI_API_KEY (or another provider key)
-cp .env.local.example apps/web/.env.local  # NEXT_PUBLIC_API_URL=http://localhost:8000
+- The live site had no search key when its API was last checked (13 October 2026), so research, cited
+  sources and the sources behind a fact check were off there.
+- Progress is sent over the request that writes the post. If the connection drops, the draft is lost and
+  you start again ([ADR 0004](docs/adr/0004-post-stages-over-one-streamed-request.md)).
+- Nothing is published for you. Export gives you the text in the right shape; you paste it.
 
-cd apps/api
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python server.py                           # API on :8000
-
-cd ../.. && bun dev                        # web on :3000
-```
-
-Clerk is optional in development: with no `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` every route
-is public. Without `DATABASE_URL`, history, brand profiles, and analytics fall back to
-in-memory storage. See [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) for the full list.
-
-## Test
+## Development
 
 ```bash
 bun run lint && bun run type-check && bun run test:run && bun run build   # web
 bun run test:e2e                                                          # Playwright
-cd apps/api && DEV_MODE=true OPENAI_API_KEY=test pytest -q                # API
+cd apps/api && DEV_MODE=true OPENAI_API_KEY=test uv run pytest -q         # API
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of the above plus per-route coverage floors,
-a fresh-install migration smoke test, and DB-backed tests against Postgres 16.
+`bun run verify` runs the web and API checks together. CI (`.github/workflows/ci.yml`) adds per-route
+coverage floors, a fresh-install migration test and tests against Postgres 16.
 
-## Test purchase
+<details>
+<summary><b>Test purchase</b>: one command that walks the paid path in Stripe test mode</summary>
 
 One command walks the paid path in Stripe **test mode**, server-side against the API
 it starts on your machine (no browser): a fresh Free user, the Free limit, Checkout
@@ -91,17 +120,23 @@ Add `--ref <branch>` to test a branch, `--dry-run` to only check the machine. Th
 is `scripts/purchase_test.py`; its guards are tested in
 `apps/api/tests/test_purchase_test_script.py`.
 
-## Deploy
+</details>
 
-Both apps run on Vercel: the web app as project `blog-ai`
-(https://blog-ai.vivancedata.com) and the FastAPI backend as project `blog-ai-api` on
-Vercel's Python runtime (`apps/api/vercel.json`). Database on Neon, auth Clerk
-(`clerk.vivancedata.com`), billing Stripe. `Dockerfile.backend` / `railway.json` and the
-GHCR image `deploy.yml` publishes are an alternative container path, not what production
-runs. An hourly workflow probes the site's `/api/health` and the API's `/health`. Details
-in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), env in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md),
-schema in [docs/DATABASE.md](docs/DATABASE.md), HTTP API in [docs/API.md](docs/API.md).
+<details>
+<summary><b>Deploy</b>: what production runs</summary>
+
+Both apps run on Vercel: the web app as project `blog-ai` (https://blog-ai.vivancedata.com) and the
+FastAPI backend as project `blog-ai-api` on Vercel's Python runtime (`apps/api/vercel.json`). The
+database is on Neon, auth is Clerk (`clerk.vivancedata.com`) and billing is Stripe.
+`Dockerfile.backend`, `railway.json` and the GHCR image `deploy.yml` publishes are an alternative
+container path, not what production runs. An hourly workflow probes the site's `/api/health` and the
+API's `/health`.
+
+More in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/DATABASE.md](docs/DATABASE.md),
+[docs/MONITORING.md](docs/MONITORING.md) and [docs/RATE-LIMITING.md](docs/RATE-LIMITING.md).
+
+</details>
 
 ## License
 
-AGPL-3.0. See [LICENSE](LICENSE).
+AGPL-3.0. See [LICENSE](LICENSE). Made by [Lorenzo Scaturchio](https://lscaturchio.xyz).
