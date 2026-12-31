@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/gr8monk3ys/blog-ai/compare/v1.4.0...v1.4.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **web:** keep sign-in on the app's own pages and fit the card on phones ([#333](https://github.com/gr8monk3ys/blog-ai/issues/333)) ([3fe4b32](https://github.com/gr8monk3ys/blog-ai/commit/3fe4b32f67ff2a1256c34ad5570350c9026aa031))
+
 ## [1.4.0](https://github.com/gr8monk3ys/blog-ai/compare/v1.3.0...v1.4.0) (2026-12-29)
 
 
