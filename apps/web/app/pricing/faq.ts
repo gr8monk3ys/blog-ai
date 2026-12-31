@@ -6,6 +6,10 @@ export const PRICING_FAQ = [
     a: 'Yes, you can change your plan at any time. When upgrading, you will get immediate access to the new features. When downgrading, the change will take effect at the end of your current billing period.',
   },
   {
+    q: 'How do I cancel?',
+    a: 'Choose “Manage or cancel” under your plan on this page. It opens your Stripe billing page, where you can cancel. Your plan stays on until the end of the period you have paid for.',
+  },
+  {
     q: 'How should I choose between Starter and Pro?',
     a: 'Choose Starter if one person is running the content workflow and mostly needs more volume and exports. Choose Pro if you need brand voice controls, bulk generation, and enough capacity for a recurring team workflow.',
   },
