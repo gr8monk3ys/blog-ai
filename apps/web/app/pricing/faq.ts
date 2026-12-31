@@ -11,15 +11,11 @@ export const PRICING_FAQ = [
   },
   {
     q: 'What happens when I reach my limit?',
-    a: 'When you hit your daily or monthly limit, new generations stop until the limit resets or you upgrade. That makes plan limits a real workflow boundary, not just a billing detail.',
+    a: 'When you hit your daily or monthly limit, new generations stop until the limit resets or you upgrade.',
   },
   {
     q: 'Do unused generations roll over?',
-    a: 'No. Limits reset on the normal schedule for your plan, so the right way to buy is based on your steady publishing volume, not occasional spikes.',
-  },
-  {
-    q: 'Why is Business not listed here?',
-    a: 'Business stays off the public pricing page until the team and admin surface is strong enough to support it. The current public plans are the ones we are ready to sell confidently.',
+    a: 'No. Limits reset on the normal schedule for your plan, so pick the plan that fits your usual publishing volume, not an occasional spike.',
   },
   {
     q: 'What payment methods do you accept?',

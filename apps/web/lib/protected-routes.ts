@@ -38,3 +38,7 @@ export const PROTECTED_ROUTE_PATTERNS: (string | RegExp)[] = [
   '/knowledge(.*)',
   '/team(.*)',
 ]
+
+/** The app's own auth pages; protected routes send signed-out visitors here. */
+export const SIGN_IN_PATH = '/sign-in'
+export const SIGN_UP_PATH = '/sign-up'
